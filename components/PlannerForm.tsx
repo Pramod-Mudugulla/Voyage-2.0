@@ -1,0 +1,257 @@
+import React, { useState, useCallback, useMemo } from 'react';
+import { TripPlanForm, PlanType, InterCityTravel, RentalVehicle, LocalCommute, MultiCityDestination } from '../types';
+import { PLAN_TYPES, INTER_CITY_TRAVEL_MODES, RENTAL_VEHICLES, LOCAL_COMMUTE_MODES, MOODS, CURRENCIES, ICONS } from '../constants';
+import Button from './ui/Button';
+import Input from './ui/Input';
+import Select from './ui/Select';
+import { motion, AnimatePresence } from 'framer-motion';
+
+interface PlannerFormProps {
+    onGeneratePlan: (formData: TripPlanForm) => void;
+    isLoading: boolean;
+    apiError: string | null;
+}
+
+const FormSection: React.FC<{title: string; children: React.ReactNode}> = ({ title, children }) => (
+    <div className="space-y-4 border-t border-gray-700 pt-6 first:border-t-0 first:pt-0">
+        <h3 className="text-lg font-semibold text-gray-200">{title}</h3>
+        {children}
+    </div>
+);
+
+const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, apiError }) => {
+    const [formData, setFormData] = useState<TripPlanForm>({
+        planType: PlanType.DestinationOnly,
+        destinations: [{ id: 1, name: '' }],
+        budget: 1000,
+        currency: 'USD',
+        people: 1,
+        startDate: '',
+        endDate: '',
+        travelRadius: 50,
+        moods: ['Adventurous'],
+        rentalVehicle: RentalVehicle.None,
+        rentalVehicleCount: 0,
+        localCommute: [LocalCommute.PublicTransport, LocalCommute.Walking],
+    });
+    const [errors, setErrors] = useState<Record<string, string>>({});
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handlePlanTypeChange = (value: PlanType) => {
+        setFormData(prev => ({
+            ...prev,
+            planType: value,
+            origin: value === PlanType.DestinationOnly ? undefined : prev.origin,
+            interCityTravel: (value === PlanType.FullTrip || value === PlanType.MultiCity) ? (prev.interCityTravel || InterCityTravel.Flight) : undefined,
+        }));
+    };
+    
+    const handleMoodChange = (mood: string) => {
+        setFormData(prev => ({
+            ...prev,
+            moods: prev.moods.includes(mood)
+                ? prev.moods.filter(m => m !== mood)
+                : [...prev.moods, mood],
+        }));
+    };
+
+    const handleDestinationChange = (id: number, value: string) => {
+        setFormData(prev => ({
+            ...prev,
+            destinations: prev.destinations.map(d => d.id === id ? { ...d, name: value } : d),
+        }));
+    };
+
+    const addDestination = () => {
+        setFormData(prev => ({
+            ...prev,
+            destinations: [...prev.destinations, { id: Date.now(), name: '' }],
+        }));
+    };
+
+    const removeDestination = (id: number) => {
+        setFormData(prev => ({
+            ...prev,
+            destinations: prev.destinations.filter(d => d.id !== id),
+        }));
+    };
+
+    const handleLocalCommuteChange = (mode: LocalCommute) => {
+        setFormData(prev => ({
+            ...prev,
+            localCommute: prev.localCommute.includes(mode)
+                ? prev.localCommute.filter(m => m !== mode)
+                : [...prev.localCommute, mode],
+        }));
+    };
+    
+    const isFormValid = useMemo(() => {
+        const newErrors: Record<string, string> = {};
+        if (formData.planType !== PlanType.DestinationOnly && !formData.origin?.trim()) {
+            newErrors.origin = "Origin is required for this plan type.";
+        }
+        if (formData.destinations.some(d => !d.name.trim())) {
+            newErrors.destinations = "All destination fields must be filled.";
+        }
+        if (!formData.startDate) newErrors.startDate = "Start date is required.";
+        if (!formData.endDate) newErrors.endDate = "End date is required.";
+        if (formData.startDate && formData.endDate && formData.startDate > formData.endDate) {
+            newErrors.endDate = "End date cannot be before start date.";
+        }
+        if (formData.budget <= 0) newErrors.budget = "Budget must be positive.";
+        if (formData.people <= 0) newErrors.people = "At least one person is required.";
+        if (formData.moods.length === 0) newErrors.moods = "Select at least one mood.";
+        
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    }, [formData]);
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (isFormValid) {
+            onGeneratePlan(formData);
+        }
+    };
+
+    return (
+        <div className="bg-gray-800/50 p-6 md:p-8 rounded-2xl border border-gray-700 backdrop-blur-sm">
+            <h2 className="text-3xl font-bold text-white mb-2">Plan Your Next Adventure</h2>
+            <p className="text-gray-400 mb-6">Fill in the details below to get a personalized itinerary.</p>
+            <form onSubmit={handleSubmit} className="space-y-8">
+                
+                <FormSection title="Trip Basics">
+                    <div className="grid grid-cols-3 gap-2 bg-gray-900 p-1 rounded-lg">
+                        {PLAN_TYPES.map(pt => (
+                            <button type="button" key={pt.value} onClick={() => handlePlanTypeChange(pt.value)} className={`px-3 py-2 text-sm rounded-md transition-colors ${formData.planType === pt.value ? 'bg-teal-500 text-white font-semibold' : 'text-gray-300 hover:bg-gray-700'}`}>
+                                {pt.label}
+                            </button>
+                        ))}
+                    </div>
+
+                    <AnimatePresence>
+                    {(formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity) && (
+                        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} >
+                            <Input label="Origin" name="origin" value={formData.origin || ''} onChange={handleInputChange} placeholder="e.g., New York" error={errors.origin} />
+                        </motion.div>
+                    )}
+                    </AnimatePresence>
+
+                    <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-1">Destination(s)</label>
+                        {formData.destinations.map((dest, index) => (
+                            <div key={dest.id} className="flex items-center gap-2 mb-2">
+                                <Input name={`destination-${dest.id}`} value={dest.name} onChange={(e) => handleDestinationChange(dest.id, e.target.value)} placeholder={index === 0 ? "e.g., Paris" : "Add another city"} className="flex-grow" />
+                                {formData.planType === PlanType.MultiCity && formData.destinations.length > 1 && (
+                                    <button type="button" onClick={() => removeDestination(dest.id)} className="p-2 text-gray-400 hover:text-red-400"><ICONS.XIcon className="w-4 h-4" /></button>
+                                )}
+                            </div>
+                        ))}
+                        {errors.destinations && <p className="text-red-400 text-xs mt-1">{errors.destinations}</p>}
+                        {formData.planType === PlanType.MultiCity && (
+                            <Button type="button" onClick={addDestination} variant="outline" size="sm" className="mt-2 w-full">
+                               <ICONS.PlusIcon className="mr-2"/> Add Destination
+                            </Button>
+                        )}
+                    </div>
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <Input label="Start Date" name="startDate" type="date" value={formData.startDate} onChange={handleInputChange} error={errors.startDate} />
+                        <Input label="End Date" name="endDate" type="date" value={formData.endDate} onChange={handleInputChange} error={errors.endDate} />
+                    </div>
+                </FormSection>
+
+                <FormSection title="Budget & Group">
+                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <Input label="Total Budget" name="budget" type="number" value={formData.budget} onChange={handleInputChange} error={errors.budget} />
+                        <Select label="Currency" name="currency" value={formData.currency} onChange={handleInputChange}>
+                            {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+                        </Select>
+                         <Input label="People" name="people" type="number" min="1" value={formData.people} onChange={handleInputChange} error={errors.people} />
+                    </div>
+                </FormSection>
+
+                <FormSection title="Your Preferences">
+                    <AnimatePresence>
+                    {(formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity) && (
+                        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="space-y-2">
+                             <label className="block text-sm font-medium text-gray-300">Inter-City Travel</label>
+                            <div className="grid grid-cols-3 gap-2">
+                               {INTER_CITY_TRAVEL_MODES.map(mode => (
+                                   <button type="button" key={mode.value} onClick={() => setFormData(p => ({...p, interCityTravel: mode.value}))} className={`flex flex-col items-center justify-center p-3 rounded-lg border-2 transition-colors ${formData.interCityTravel === mode.value ? 'bg-teal-500/20 border-teal-500' : 'bg-gray-700 border-transparent hover:border-gray-500'}`}>
+                                        {mode.icon}
+                                        <span className="text-xs mt-1">{mode.label}</span>
+                                    </button>
+                               ))}
+                            </div>
+                        </motion.div>
+                    )}
+                    </AnimatePresence>
+
+                    <div className="space-y-2">
+                        <label className="block text-sm font-medium text-gray-300">Mood / Vibe</label>
+                         <div className="flex flex-wrap gap-2">
+                            {MOODS.map(mood => (
+                                <button type="button" key={mood} onClick={() => handleMoodChange(mood)} className={`px-3 py-1.5 text-sm rounded-full transition-colors ${formData.moods.includes(mood) ? 'bg-teal-500 text-white font-semibold' : 'bg-gray-700 hover:bg-gray-600'}`}>
+                                    {mood}
+                                </button>
+                            ))}
+                        </div>
+                        {errors.moods && <p className="text-red-400 text-xs mt-1">{errors.moods}</p>}
+                    </div>
+
+                    <div className="space-y-2">
+                        <label htmlFor="travelRadius" className="block text-sm font-medium text-gray-300">Travel Radius: {formData.travelRadius} km</label>
+                        <input id="travelRadius" name="travelRadius" type="range" min="10" max="200" step="10" value={formData.travelRadius} onChange={handleInputChange} className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-teal-500" />
+                    </div>
+                 
+                     <div className="space-y-2">
+                        <label className="block text-sm font-medium text-gray-300">Rental Vehicle</label>
+                        <div className="grid grid-cols-3 gap-2">
+                            {RENTAL_VEHICLES.map(v => (
+                                 <button type="button" key={v.value} onClick={() => setFormData(p => ({...p, rentalVehicle: v.value, rentalVehicleCount: v.value === RentalVehicle.None ? 0 : p.rentalVehicleCount || 1}))} className={`flex flex-col items-center justify-center p-3 rounded-lg border-2 transition-colors ${formData.rentalVehicle === v.value ? 'bg-teal-500/20 border-teal-500' : 'bg-gray-700 border-transparent hover:border-gray-500'}`}>
+                                    {v.icon}
+                                    <span className="text-xs mt-1">{v.label}</span>
+                                </button>
+                            ))}
+                        </div>
+                     </div>
+
+                     <AnimatePresence>
+                     {formData.rentalVehicle !== RentalVehicle.None && (
+                         <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} >
+                            <Input label={`Number of ${formData.rentalVehicle}s`} name="rentalVehicleCount" type="number" min="1" value={formData.rentalVehicleCount} onChange={handleInputChange} />
+                         </motion.div>
+                     )}
+                    </AnimatePresence>
+
+                    <div className="space-y-2">
+                        <label className="block text-sm font-medium text-gray-300">Local Commute Preferences</label>
+                        <div className="flex flex-wrap gap-2">
+                            {LOCAL_COMMUTE_MODES.map(mode => (
+                                <button type="button" key={mode.value} onClick={() => handleLocalCommuteChange(mode.value)} className={`flex items-center gap-2 px-3 py-2 text-sm rounded-full transition-colors ${formData.localCommute.includes(mode.value) ? 'bg-teal-500 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}>
+                                    {mode.icon} {mode.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </FormSection>
+                
+                {apiError && (
+                    <div className="bg-red-900/30 border border-red-700 text-red-300 px-4 py-3 rounded-lg text-center">
+                        <p className="font-semibold">Generation Failed</p>
+                        <p className="text-sm">{apiError}</p>
+                    </div>
+                )}
+
+                <Button type="submit" disabled={isLoading || !isFormValid} className="w-full" size="lg">
+                    {isLoading ? 'Generating...' : 'Generate My Voyage'}
+                </Button>
+            </form>
+        </div>
+    );
+};
+
+export default PlannerForm;

@@ -1,0 +1,74 @@
+
+import React, { useState, useRef, useEffect } from 'react';
+import { ICONS, VOYAGE_LOGO_ICON } from '../constants';
+
+const ProfileDropdown: React.FC = () => {
+    const [isOpen, setIsOpen] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const menuItems = [
+        { label: 'My Trips', icon: <ICONS.BookOpenIcon /> },
+        { label: 'Settings', icon: <ICONS.SettingsIcon /> },
+        { label: 'Share App', icon: <ICONS.ShareIcon /> },
+        { label: 'Logout', icon: <ICONS.LogOutIcon /> },
+    ];
+
+    return (
+        <div className="relative" ref={dropdownRef}>
+            <button
+                onClick={() => setIsOpen(!isOpen)}
+                className="w-10 h-10 rounded-full bg-gray-700 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 focus:ring-teal-500 transition-all duration-200 flex items-center justify-center"
+            >
+                <img src="https://picsum.photos/100/100" alt="Profile" className="w-full h-full rounded-full object-cover" />
+            </button>
+            {isOpen && (
+                <div className="absolute right-0 mt-2 w-56 origin-top-right bg-gray-800 border border-gray-700 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 z-10">
+                    <div className="py-1" role="menu" aria-orientation="vertical" aria-labelledby="options-menu">
+                        {menuItems.map((item, index) => (
+                            <a
+                                key={index}
+                                href="#"
+                                className="flex items-center gap-3 px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-teal-400 transition-colors"
+                                role="menuitem"
+                            >
+                                {item.icon}
+                                {item.label}
+                            </a>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
+
+const Header: React.FC = () => {
+    return (
+        <header className="p-4 md:px-8 border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm sticky top-0 z-20">
+            <div className="flex justify-between items-center max-w-screen-2xl mx-auto">
+                <div className="flex items-center gap-3">
+                     <div className="w-10 h-10 text-teal-400">
+                        {VOYAGE_LOGO_ICON}
+                    </div>
+                    <h1 className="text-2xl md:text-3xl font-bold tracking-wider text-white">
+                        VOYAGE
+                    </h1>
+                </div>
+                <ProfileDropdown />
+            </div>
+        </header>
+    );
+};
+
+export default Header;
