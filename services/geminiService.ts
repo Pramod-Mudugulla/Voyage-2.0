@@ -8,7 +8,18 @@ if (!process.env.API_KEY) {
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
 function buildPrompt(formData: TripPlanForm): string {
-    let prompt = `You are VOYAGE, an expert trip planner AI. Create a detailed, luxurious, and practical travel itinerary based on the following user preferences. The response MUST be a valid JSON object that adheres to the provided schema. Provide realistic booking links and cost estimates.
+    let prompt = `You are VOYAGE, an expert trip planner AI. Create a detailed, luxurious, and practical travel itinerary based on the following user preferences. The response MUST be a valid JSON object that adheres to the provided schema.
+
+**CRITICAL Instructions on Budget and Pricing:**
+
+1.  **Strict Budget Adherence:** The absolute top priority is to create an itinerary where the \`totalEstimatedCost\` is LESS THAN OR EQUAL TO the user's **Total Budget**. The final cost can exceed the budget by a maximum of 5% only if absolutely necessary. Make choices for flights, lodging, and activities that fit within this financial constraint.
+2.  **Price Realism & Tiered Planning:** First, classify the budget as 'Budget-Friendly', 'Mid-Range', or 'Luxury' for the given destination and trip duration. All your recommendations must align with this tier. For a 'Budget-Friendly' trip, suggest hostels or 2-3 star hotels, cheaper dining, and free activities. For 'Luxury', suggest 5-star hotels and fine dining. To ensure cost accuracy, act as if you are searching real travel aggregator websites (like Google Flights, Skyscanner, Booking.com) for prices on the given dates. Factor in seasonality, booking lead time, and class of travel (e.g., economy for flights, 2nd class for trains on budget trips). The prices must be realistic for that time of travel.
+3.  **Zero-Tolerance for Missing Costs:**
+    *   **Mandatory Pricing:** Every single item that requires payment MUST have a non-zero \`cost\` or \`estimatedCost\`. This includes, but is not limited to: flights, trains, buses, car rentals, taxis, ride-shares (like Uber), rickshaws, ferries, public transport passes, hotel stays, paid tours, museum tickets, and any ticketed event.
+    *   **Estimation is Required:** If an exact price is not readily available for smaller transit options (like a specific rickshaw ride or a local bus), you MUST provide a *reasonable and realistic estimated cost*. Do not use \`0\` as a placeholder. For example, estimate a short rickshaw ride at $2-$5, not $0.
+    *   **Free Items:** The only time a cost can be \`0\` is for genuinely free activities (e.g., 'Walk in Central Park', 'Visit the beach'). The description for such items must explicitly state that they are free.
+4.  **Final Cost Validation:** Before outputting the JSON, perform a final validation pass. The \`totalEstimatedCost\` MUST be the exact mathematical sum of all individual \`cost\` and \`estimatedCost\` fields throughout the entire itinerary. As part of this check, you must verify that no item from the 'Mandatory Pricing' list in rule #3 has a cost of \`0\`. If you find a zero-cost item, you must go back and assign a realistic estimated cost before finalizing the response.
+5.  **Budget Feedback as a Last Resort:** Only if it is completely impossible to create a feasible trip within the budget should you suggest a higher one. In this case, the \`budgetFeedback\` must clearly explain *why* the budget is insufficient (e.g., "The average round-trip flight cost of $XXX alone consumes 80% of your budget, leaving little for accommodation and activities.").
 
 **User Preferences:**
 
@@ -31,29 +42,43 @@ function buildPrompt(formData: TripPlanForm): string {
     prompt += `
 *   **Dates:** From ${formData.startDate} to ${formData.endDate}
 *   **Group Size:** ${formData.people} people
-*   **Total Budget:** ${formData.budget} ${formData.currency}
-*   **Mood/Vibe:** ${formData.moods.join(', ')}
+*   **Total Budget:** ${formData.budget} ${formData.currency} (This is a strict constraint)
+*   **Pace:** ${formData.pace}. (Adjust the number of activities per day accordingly: Relaxed means fewer activities with more downtime, Moderate is a balanced schedule, Packed means a very busy schedule to see as much as possible.)
+*   **Mood/Vibe:** ${formData.moods.join(', ')}`;
+    
+    if (formData.interests && formData.interests.length > 0) {
+        prompt += `
+*   **Interests:** ${formData.interests.join(', ')}. (Prioritize activities, sights, and dining related to these interests.)`;
+    }
+
+    if (formData.dietaryPreferences && formData.dietaryPreferences.length > 0) {
+        prompt += `
+*   **Dietary Preferences:** ${formData.dietaryPreferences.join(', ')}. (All dining recommendations must cater to these dietary needs.)`;
+    }
+
+    prompt += `
 *   **Travel Radius around destination cities:** ${formData.travelRadius} km
 *   **Rental Vehicle:** ${formData.rentalVehicle} (${formData.rentalVehicleCount > 0 ? formData.rentalVehicleCount : 'N/A'})
 *   **Local Commute Preferences:** ${formData.localCommute.join(', ')}
 
-**Instructions:**
+**JSON Output Instructions:**
 
 1.  **Trip Title:** Create a catchy title for the trip.
 2.  **Summary:**
-    *   Calculate the total estimated cost for the entire trip.
-    *   Provide feedback on the user's budget. If the budget is too low, state it clearly and suggest a more realistic budget.
-    *   Provide a day-by-day weather forecast for each destination for the given dates. Include high and low temperatures in Celsius and a brief condition description (e.g., "Sunny", "Partly Cloudy").
+    *   Calculate the \`totalEstimatedCost\` for the entire trip, ensuring it respects the budget constraint.
+    *   Provide \`budgetFeedback\` based on the rules above.
+    *   Provide a day-by-day weather forecast for each destination for the given dates. Include high and low temperatures in Celsius and a brief condition description.
 3.  **Travel & Stay:**
-    *   Detail the main travel arrangements (flights, trains, buses from origin and between cities) with specific details (e.g., "Flight Indigo 6E-2047", "Train 12951 Tejas Rajdhani, Class 2A"). Include realistic booking links and prices.
-    *   Suggest 1-2 lodging options (hotels, resorts) per city with details, realistic booking links, and prices.
+    *   Detail main travel arrangements (flights, trains) with specific, realistic details and prices that fit the budget tier. Include realistic booking links.
+    *   Suggest 1-2 lodging options per city that fit the budget tier, with details, realistic booking links, and prices.
 4.  **Daily Itinerary:**
-    *   Create a day-by-day plan. For each day, provide a brief summary of the day's theme.
-    *   For each event (activity, dining, etc.), provide a time, title, description, category, estimated cost per person, and a precise location with name, latitude, and longitude.
-    *   Generate real-looking but placeholder booking links where applicable (e.g., "https://booking.example.com/tour/123").
-    *   Ensure all costs are broken down and contribute to the total estimated cost.
-    *   Give accurate information of prices of flights, buses, trains, and rentals. and also include what train what coach (sleeper, 3ac, 2ac), train name, etc..
-    *   Categories must be one of: 'Dining', 'Activity', 'Travel', 'Lodging', 'Other'.
+    *   Create a day-by-day plan with a daily summary.
+    *   For each event, provide a time, title, description, category, estimated cost per person, and a precise location (name, latitude, longitude).
+    *   Generate real-looking but placeholder booking links where applicable.
+    *   Ensure all costs are broken down and accurately contribute to the \`totalEstimatedCost\`.
+    *   Categories must be one of the following exact strings: 'Dining', 'Activity', 'Travel', 'Lodging', 'Other'.
+    *   Use the 'Lodging' category specifically for events like hotel check-in and check-out.
+    *   Use the 'Travel' category for flights, train journeys, bus trips, or moving between locations.
 `;
     return prompt;
 }

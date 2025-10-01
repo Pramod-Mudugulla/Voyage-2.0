@@ -1,9 +1,10 @@
-import { PlanType, InterCityTravel, RentalVehicle, LocalCommute, ActivityCategory } from './types';
+import { PlanType, InterCityTravel, RentalVehicle, LocalCommute, ActivityCategory, Pace } from './types';
 import { 
     CalendarIcon, UsersIcon, MapPinIcon, SunIcon, DollarSignIcon, PlaneIcon, TrainIcon, BusIcon, CarIcon, BikeIcon, 
     FootprintsIcon, BuildingIcon, UtensilsIcon, SparklesIcon, ShareIcon, CopyIcon, SettingsIcon, LogOutIcon, BookOpenIcon, 
     ChevronDownIcon, XIcon, PlusIcon, FilterIcon, MapIcon, ListIcon, BedDoubleIcon, TicketIcon, CloudIcon, ThermometerIcon,
-    WindIcon, MountainIcon, BeachIcon, CityscapeIcon
+    WindIcon, MountainIcon, BeachIcon, CityscapeIcon, LandmarkIcon, PaletteIcon, MoonIcon, ShoppingBagIcon, DumbbellIcon,
+    LeafIcon, UtensilsCrossIcon
 } from './components/icons/Icons';
 import React from 'react';
 
@@ -31,7 +32,43 @@ export const LOCAL_COMMUTE_MODES = [
     { value: LocalCommute.Cycling, label: 'Cycling', icon: React.createElement(BikeIcon) },
 ];
 
-export const MOODS = ['Relaxing', 'Adventurous', 'Romantic', 'Family-Friendly', 'Backpacking', 'Luxury', 'Cultural', 'Foodie'];
+export const MOODS = [
+    'Relaxing', 
+    'Adventurous', 
+    'Romantic', 
+    'Family-Friendly', 
+    'Backpacking', 
+    'Luxury', 
+    'Cultural', 
+    'Foodie',
+    'Historic',
+    'Off-the-beaten-path',
+    'Educational',
+    'Artistic',
+    'Fast-Paced'
+];
+
+export const PACE_OPTIONS = [
+    { value: Pace.Relaxed, label: 'Relaxed' },
+    { value: Pace.Moderate, label: 'Moderate' },
+    { value: Pace.Packed, label: 'Packed' },
+];
+
+export const INTERESTS = [
+    { value: 'History & Culture', icon: React.createElement(LandmarkIcon) },
+    { value: 'Art & Museums', icon: React.createElement(PaletteIcon) },
+    { value: 'Nature & Outdoors', icon: React.createElement(MountainIcon) },
+    { value: 'Nightlife', icon: React.createElement(MoonIcon) },
+    { value: 'Shopping', icon: React.createElement(ShoppingBagIcon) },
+    { value: 'Sports & Fitness', icon: React.createElement(DumbbellIcon) },
+];
+
+export const DIETARY_PREFERENCES = [
+    { value: 'Vegetarian', icon: React.createElement(LeafIcon) },
+    { value: 'Vegan', icon: React.createElement(LeafIcon) },
+    { value: 'Gluten-Free', icon: React.createElement(UtensilsCrossIcon) },
+];
+
 
 export const CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'INR'];
 
@@ -43,6 +80,24 @@ export const ACTIVITY_FILTERS = [
     { value: ActivityCategory.Lodging, label: 'Lodging', icon: React.createElement(BuildingIcon) },
     { value: ActivityCategory.Other, label: 'Other', icon: React.createElement(MapPinIcon) },
 ];
+
+export const POPULAR_DESTINATIONS = [
+  'Paris, France', 'London, United Kingdom', 'Rome, Italy', 'Bali, Indonesia', 'Crete, Greece',
+  'Bangkok, Thailand', 'Phuket, Thailand', 'Istanbul, Turkey', 'New York City, USA', 'Dubai, UAE',
+  'Barcelona, Spain', 'Madrid, Spain', 'Singapore', 'Amsterdam, Netherlands', 'Prague, Czech Republic',
+  'Tokyo, Japan', 'Kyoto, Japan', 'Sydney, Australia', 'Lisbon, Portugal', 'Rio de Janeiro, Brazil',
+  'Cancun, Mexico', 'Playa del Carmen, Mexico', 'Florence, Italy', 'Venice, Italy', 'Santorini, Greece',
+  'Mykonos, Greece', 'Los Angeles, USA', 'San Francisco, USA', 'Las Vegas, USA', 'Miami, USA',
+  'Honolulu, USA', 'Maui, USA', 'Vancouver, Canada', 'Toronto, Canada', 'Seoul, South Korea',
+  'Hong Kong', 'Taipei, Taiwan', 'Kuala Lumpur, Malaysia', 'Vienna, Austria', 'Berlin, Germany',
+  'Munich, Germany', 'Dublin, Ireland', 'Edinburgh, Scotland', 'Cairo, Egypt', 'Marrakech, Morocco',
+  'Buenos Aires, Argentina', 'Lima, Peru', 'Cusco, Peru', 'Cape Town, South Africa', 'Mumbai, India',
+  'New Delhi, India', 'Jaipur, India', 'Agra, India', 'Hanoi, Vietnam', 'Ho Chi Minh City, Vietnam',
+  'Siem Reap, Cambodia', 'Auckland, New Zealand', 'Queenstown, New Zealand', 'Zurich, Switzerland',
+  'Geneva, Switzerland', 'Copenhagen, Denmark', 'Stockholm, Sweden', 'Oslo, Norway', 'Helsinki, Finland',
+  'Reykjavik, Iceland',
+];
+
 
 // FIX: Replaced JSX with React.createElement to be compatible with a .ts file extension.
 export const VOYAGE_LOGO_ICON = React.createElement(
@@ -56,7 +111,8 @@ export const ICONS = {
     CalendarIcon, UsersIcon, MapPinIcon, SunIcon, DollarSignIcon, PlaneIcon, TrainIcon, BusIcon, CarIcon, BikeIcon,
     FootprintsIcon, BuildingIcon, UtensilsIcon, SparklesIcon, ShareIcon, CopyIcon, SettingsIcon, LogOutIcon, BookOpenIcon,
     ChevronDownIcon, XIcon, PlusIcon, FilterIcon, MapIcon, ListIcon, BedDoubleIcon, TicketIcon, CloudIcon, ThermometerIcon, 
-    WindIcon, MountainIcon, BeachIcon, CityscapeIcon
+    WindIcon, MountainIcon, BeachIcon, CityscapeIcon, LandmarkIcon, PaletteIcon, MoonIcon, ShoppingBagIcon, DumbbellIcon,
+    LeafIcon, UtensilsCrossIcon
 };
 
 export const CATEGORY_ICON_MAP: Record<ActivityCategory, React.ReactElement> = {

@@ -31,6 +31,12 @@ export enum ActivityCategory {
     Other = 'Other'
 }
 
+export enum Pace {
+    Relaxed = 'Relaxed',
+    Moderate = 'Moderate',
+    Packed = 'Packed',
+}
+
 export interface MultiCityDestination {
     id: number;
     name: string;
@@ -51,6 +57,9 @@ export interface TripPlanForm {
     rentalVehicle: RentalVehicle;
     rentalVehicleCount: number;
     localCommute: LocalCommute[];
+    pace: Pace;
+    interests: string[];
+    dietaryPreferences: string[];
 }
 
 export interface Location {

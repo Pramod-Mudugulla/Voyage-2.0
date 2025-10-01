@@ -1,9 +1,10 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { TripPlanForm, PlanType, InterCityTravel, RentalVehicle, LocalCommute, MultiCityDestination } from '../types';
-import { PLAN_TYPES, INTER_CITY_TRAVEL_MODES, RENTAL_VEHICLES, LOCAL_COMMUTE_MODES, MOODS, CURRENCIES, ICONS } from '../constants';
+import { TripPlanForm, PlanType, InterCityTravel, RentalVehicle, LocalCommute, MultiCityDestination, Pace } from '../types';
+import { PLAN_TYPES, INTER_CITY_TRAVEL_MODES, RENTAL_VEHICLES, LOCAL_COMMUTE_MODES, MOODS, CURRENCIES, ICONS, PACE_OPTIONS, INTERESTS, DIETARY_PREFERENCES, POPULAR_DESTINATIONS } from '../constants';
 import Button from './ui/Button';
 import Input from './ui/Input';
 import Select from './ui/Select';
+import AutocompleteInput from './ui/AutocompleteInput';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface PlannerFormProps {
@@ -33,8 +34,12 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         rentalVehicle: RentalVehicle.None,
         rentalVehicleCount: 0,
         localCommute: [LocalCommute.PublicTransport, LocalCommute.Walking],
+        pace: Pace.Moderate,
+        interests: [],
+        dietaryPreferences: [],
     });
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [moodInput, setMoodInput] = useState('');
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
@@ -50,12 +55,44 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         }));
     };
     
-    const handleMoodChange = (mood: string) => {
+    const handleAddMood = (mood: string) => {
+        const newMood = mood.trim();
+        if (newMood && !formData.moods.includes(newMood)) {
+            setFormData(prev => ({ ...prev, moods: [...prev.moods, newMood] }));
+        }
+    };
+    
+    const handleRemoveMood = (moodToRemove: string) => {
         setFormData(prev => ({
             ...prev,
-            moods: prev.moods.includes(mood)
-                ? prev.moods.filter(m => m !== mood)
-                : [...prev.moods, mood],
+            moods: prev.moods.filter(m => m !== moodToRemove),
+        }));
+    };
+
+    const handleMoodKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter' || e.key === ',') {
+            e.preventDefault();
+            handleAddMood(moodInput);
+            setMoodInput('');
+        }
+    };
+
+
+    const handleInterestChange = (interest: string) => {
+        setFormData(prev => ({
+            ...prev,
+            interests: prev.interests.includes(interest)
+                ? prev.interests.filter(i => i !== interest)
+                : [...prev.interests, interest],
+        }));
+    };
+
+    const handleDietaryChange = (preference: string) => {
+        setFormData(prev => ({
+            ...prev,
+            dietaryPreferences: prev.dietaryPreferences.includes(preference)
+                ? prev.dietaryPreferences.filter(p => p !== preference)
+                : [...prev.dietaryPreferences, preference],
         }));
     };
 
@@ -135,7 +172,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                     <AnimatePresence>
                     {(formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity) && (
                         <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} >
-                            <Input label="Origin" name="origin" value={formData.origin || ''} onChange={handleInputChange} placeholder="e.g., New York" error={errors.origin} />
+                            <AutocompleteInput label="Origin" name="origin" value={formData.origin || ''} onChange={(value) => setFormData(p => ({...p, origin: value}))} placeholder="e.g., New York" error={errors.origin} suggestions={POPULAR_DESTINATIONS} />
                         </motion.div>
                     )}
                     </AnimatePresence>
@@ -144,7 +181,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                         <label className="block text-sm font-medium text-gray-300 mb-1">Destination(s)</label>
                         {formData.destinations.map((dest, index) => (
                             <div key={dest.id} className="flex items-center gap-2 mb-2">
-                                <Input name={`destination-${dest.id}`} value={dest.name} onChange={(e) => handleDestinationChange(dest.id, e.target.value)} placeholder={index === 0 ? "e.g., Paris" : "Add another city"} className="flex-grow" />
+                                <AutocompleteInput name={`destination-${dest.id}`} value={dest.name} onChange={(value) => handleDestinationChange(dest.id, value)} placeholder={index === 0 ? "e.g., Paris" : "Add another city"} className="flex-grow" suggestions={POPULAR_DESTINATIONS} />
                                 {formData.planType === PlanType.MultiCity && formData.destinations.length > 1 && (
                                     <button type="button" onClick={() => removeDestination(dest.id)} className="p-2 text-gray-400 hover:text-red-400"><ICONS.XIcon className="w-4 h-4" /></button>
                                 )}
@@ -174,67 +211,124 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                 </FormSection>
 
                 <FormSection title="Your Preferences">
-                    <AnimatePresence>
-                    {(formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity) && (
-                        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="space-y-2">
-                             <label className="block text-sm font-medium text-gray-300">Inter-City Travel</label>
-                            <div className="grid grid-cols-3 gap-2">
-                               {INTER_CITY_TRAVEL_MODES.map(mode => (
-                                   <button type="button" key={mode.value} onClick={() => setFormData(p => ({...p, interCityTravel: mode.value}))} className={`flex flex-col items-center justify-center p-3 rounded-lg border-2 transition-colors ${formData.interCityTravel === mode.value ? 'bg-teal-500/20 border-teal-500' : 'bg-gray-700 border-transparent hover:border-gray-500'}`}>
-                                        {mode.icon}
-                                        <span className="text-xs mt-1">{mode.label}</span>
+                    <div className="space-y-6">
+                        <AnimatePresence>
+                        {(formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity) && (
+                            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="space-y-2">
+                                <label className="block text-sm font-medium text-gray-300">Inter-City Travel</label>
+                                <div className="grid grid-cols-3 gap-2">
+                                {INTER_CITY_TRAVEL_MODES.map(mode => (
+                                    <button type="button" key={mode.value} onClick={() => setFormData(p => ({...p, interCityTravel: mode.value}))} className={`flex flex-col items-center justify-center p-3 rounded-lg border-2 transition-colors ${formData.interCityTravel === mode.value ? 'bg-teal-500/20 border-teal-500' : 'bg-gray-700 border-transparent hover:border-gray-500'}`}>
+                                            {mode.icon}
+                                            <span className="text-xs mt-1">{mode.label}</span>
+                                        </button>
+                                ))}
+                                </div>
+                            </motion.div>
+                        )}
+                        </AnimatePresence>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-2">Pace</label>
+                            <div className="grid grid-cols-3 gap-2 bg-gray-900 p-1 rounded-lg">
+                                {PACE_OPTIONS.map(opt => (
+                                    <button type="button" key={opt.value} onClick={() => setFormData(p => ({...p, pace: opt.value}))} className={`px-3 py-2 text-sm rounded-md transition-colors ${formData.pace === opt.value ? 'bg-teal-500 text-white font-semibold' : 'text-gray-300 hover:bg-gray-700'}`}>
+                                        {opt.label}
                                     </button>
-                               ))}
+                                ))}
                             </div>
-                        </motion.div>
-                    )}
-                    </AnimatePresence>
-
-                    <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-300">Mood / Vibe</label>
-                         <div className="flex flex-wrap gap-2">
-                            {MOODS.map(mood => (
-                                <button type="button" key={mood} onClick={() => handleMoodChange(mood)} className={`px-3 py-1.5 text-sm rounded-full transition-colors ${formData.moods.includes(mood) ? 'bg-teal-500 text-white font-semibold' : 'bg-gray-700 hover:bg-gray-600'}`}>
-                                    {mood}
-                                </button>
-                            ))}
                         </div>
-                        {errors.moods && <p className="text-red-400 text-xs mt-1">{errors.moods}</p>}
-                    </div>
 
-                    <div className="space-y-2">
-                        <label htmlFor="travelRadius" className="block text-sm font-medium text-gray-300">Travel Radius: {formData.travelRadius} km</label>
-                        <input id="travelRadius" name="travelRadius" type="range" min="10" max="200" step="10" value={formData.travelRadius} onChange={handleInputChange} className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-teal-500" />
-                    </div>
-                 
-                     <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-300">Rental Vehicle</label>
-                        <div className="grid grid-cols-3 gap-2">
-                            {RENTAL_VEHICLES.map(v => (
-                                 <button type="button" key={v.value} onClick={() => setFormData(p => ({...p, rentalVehicle: v.value, rentalVehicleCount: v.value === RentalVehicle.None ? 0 : p.rentalVehicleCount || 1}))} className={`flex flex-col items-center justify-center p-3 rounded-lg border-2 transition-colors ${formData.rentalVehicle === v.value ? 'bg-teal-500/20 border-teal-500' : 'bg-gray-700 border-transparent hover:border-gray-500'}`}>
-                                    {v.icon}
-                                    <span className="text-xs mt-1">{v.label}</span>
-                                </button>
-                            ))}
+                        <div className="space-y-2">
+                            <label className="block text-sm font-medium text-gray-300">Mood / Vibe</label>
+                            <div className="bg-gray-900 border border-gray-600 rounded-lg p-2">
+                                <div className="flex flex-wrap gap-2 mb-2 min-h-[2.5rem] items-center">
+                                    {formData.moods.map(mood => (
+                                        <span key={mood} className="flex items-center gap-1.5 bg-teal-500 text-white font-semibold px-2 py-1 text-sm rounded-full">
+                                            {mood}
+                                            <button type="button" onClick={() => handleRemoveMood(mood)} className="text-teal-100 hover:text-white">
+                                                <ICONS.XIcon className="w-3 h-3" />
+                                            </button>
+                                        </span>
+                                    ))}
+                                    <input
+                                        type="text"
+                                        value={moodInput}
+                                        onChange={(e) => setMoodInput(e.target.value)}
+                                        onKeyDown={handleMoodKeyDown}
+                                        placeholder={formData.moods.length === 0 ? "e.g., Relaxing, Adventurous..." : "Add more..."}
+                                        className="bg-transparent focus:outline-none flex-grow text-sm placeholder-gray-500"
+                                    />
+                                </div>
+                                <div className="border-t border-gray-700 pt-2 flex flex-wrap gap-2">
+                                    {MOODS.filter(m => !formData.moods.includes(m)).map(mood => (
+                                        <button type="button" key={mood} onClick={() => handleAddMood(mood)} className="px-3 py-1.5 text-xs rounded-full bg-gray-700 hover:bg-gray-600 transition-colors">
+                                           + {mood}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            {errors.moods && <p className="text-red-400 text-xs mt-1">{errors.moods}</p>}
                         </div>
-                     </div>
 
-                     <AnimatePresence>
-                     {formData.rentalVehicle !== RentalVehicle.None && (
-                         <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} >
-                            <Input label={`Number of ${formData.rentalVehicle}s`} name="rentalVehicleCount" type="number" min="1" value={formData.rentalVehicleCount} onChange={handleInputChange} />
-                         </motion.div>
-                     )}
-                    </AnimatePresence>
 
-                    <div className="space-y-2">
-                        <label className="block text-sm font-medium text-gray-300">Local Commute Preferences</label>
-                        <div className="flex flex-wrap gap-2">
-                            {LOCAL_COMMUTE_MODES.map(mode => (
-                                <button type="button" key={mode.value} onClick={() => handleLocalCommuteChange(mode.value)} className={`flex items-center gap-2 px-3 py-2 text-sm rounded-full transition-colors ${formData.localCommute.includes(mode.value) ? 'bg-teal-500 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}>
-                                    {mode.icon} {mode.label}
-                                </button>
-                            ))}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-2">Interests</label>
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                                {INTERESTS.map(interest => (
+                                    <button type="button" key={interest.value} onClick={() => handleInterestChange(interest.value)} className={`flex items-center gap-2 p-3 rounded-lg border-2 transition-colors ${formData.interests.includes(interest.value) ? 'bg-teal-500/20 border-teal-500' : 'bg-gray-700 border-transparent hover:border-gray-500'}`}>
+                                        {React.cloneElement(interest.icon, { className: 'w-5 h-5' })}
+                                        <span className="text-sm">{interest.value}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-2">Dietary Preferences</label>
+                            <div className="flex flex-wrap gap-2">
+                                {DIETARY_PREFERENCES.map(pref => (
+                                    <button type="button" key={pref.value} onClick={() => handleDietaryChange(pref.value)} className={`flex items-center gap-2 px-3 py-1.5 text-sm rounded-full transition-colors ${formData.dietaryPreferences.includes(pref.value) ? 'bg-teal-500 text-white font-semibold' : 'bg-gray-700 hover:bg-gray-600'}`}>
+                                        {React.cloneElement(pref.icon, { className: 'w-4 h-4' })} {pref.value}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <label htmlFor="travelRadius" className="block text-sm font-medium text-gray-300">Travel Radius: {formData.travelRadius} km</label>
+                            <input id="travelRadius" name="travelRadius" type="range" min="10" max="200" step="10" value={formData.travelRadius} onChange={handleInputChange} className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-teal-500" />
+                        </div>
+                    
+                        <div className="space-y-2">
+                            <label className="block text-sm font-medium text-gray-300">Rental Vehicle</label>
+                            <div className="grid grid-cols-3 gap-2">
+                                {RENTAL_VEHICLES.map(v => (
+                                    <button type="button" key={v.value} onClick={() => setFormData(p => ({...p, rentalVehicle: v.value, rentalVehicleCount: v.value === RentalVehicle.None ? 0 : p.rentalVehicleCount || 1}))} className={`flex flex-col items-center justify-center p-3 rounded-lg border-2 transition-colors ${formData.rentalVehicle === v.value ? 'bg-teal-500/20 border-teal-500' : 'bg-gray-700 border-transparent hover:border-gray-500'}`}>
+                                        {v.icon}
+                                        <span className="text-xs mt-1">{v.label}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <AnimatePresence>
+                        {formData.rentalVehicle !== RentalVehicle.None && (
+                            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} >
+                                <Input label={`Number of ${formData.rentalVehicle}s`} name="rentalVehicleCount" type="number" min="1" value={formData.rentalVehicleCount} onChange={handleInputChange} />
+                            </motion.div>
+                        )}
+                        </AnimatePresence>
+
+                        <div className="space-y-2">
+                            <label className="block text-sm font-medium text-gray-300">Local Commute Preferences</label>
+                            <div className="flex flex-wrap gap-2">
+                                {LOCAL_COMMUTE_MODES.map(mode => (
+                                    <button type="button" key={mode.value} onClick={() => handleLocalCommuteChange(mode.value)} className={`flex items-center gap-2 px-3 py-2 text-sm rounded-full transition-colors ${formData.localCommute.includes(mode.value) ? 'bg-teal-500 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}>
+                                        {mode.icon} {mode.label}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     </div>
                 </FormSection>

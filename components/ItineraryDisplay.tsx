@@ -23,35 +23,56 @@ const NavItem: React.FC<{ active: boolean; onClick: () => void; icon: React.Reac
     </button>
 );
 
-const EventCard: React.FC<{ event: Event }> = ({ event }) => (
-    <motion.div 
-        layout
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -20 }}
-        transition={{ duration: 0.3 }}
-        className="flex gap-4"
-    >
-        <div className="flex flex-col items-center">
-            <div className="w-10 h-10 rounded-full bg-gray-700 flex-shrink-0 flex items-center justify-center text-teal-400">
-                {CATEGORY_ICON_MAP[event.category] || <ICONS.MapPinIcon />}
+const EventCard: React.FC<{ event: Event }> = ({ event }) => {
+    const [isHintVisible, setHintVisible] = useState(false);
+    const isComplexEvent = event.category === ActivityCategory.Travel || event.category === ActivityCategory.Lodging;
+
+    return (
+        <motion.div 
+            layout
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.3 }}
+            className="flex gap-4 relative"
+            onMouseEnter={() => isComplexEvent && setHintVisible(true)}
+            onMouseLeave={() => isComplexEvent && setHintVisible(false)}
+        >
+             <AnimatePresence>
+                {isHintVisible && (
+                    <motion.div
+                        initial={{ opacity: 0, y: 5 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 5 }}
+                        transition={{ duration: 0.2 }}
+                        className="absolute top-4 right-4 bg-gray-900 text-white text-xs rounded-lg px-3 py-1.5 shadow-lg z-20 border border-gray-700 pointer-events-none"
+                    >
+                        Check 'Travel & Lodging' for more details.
+                    </motion.div>
+                )}
+            </AnimatePresence>
+            <div className="flex flex-col items-center">
+                <div className="w-10 h-10 rounded-full bg-gray-700 flex-shrink-0 flex items-center justify-center text-teal-400">
+                    {CATEGORY_ICON_MAP[event.category] || <ICONS.MapPinIcon />}
+                </div>
+                <div className="w-px h-full bg-gray-700"></div>
             </div>
-            <div className="w-px h-full bg-gray-700"></div>
-        </div>
-        <div className="flex-1 pb-8">
-            <p className="text-sm font-semibold text-gray-400">{event.time}</p>
-            <h4 className="font-bold text-lg text-white">{event.title}</h4>
-            <p className="text-gray-300 mt-1">{event.description}</p>
-            <div className="text-xs mt-2 flex flex-wrap gap-x-4 gap-y-1 text-gray-400">
-                <span>Cost: ~${event.estimatedCost}/person</span>
-                <a href={`https://www.google.com/maps/search/?api=1&query=${event.location.latitude},${event.location.longitude}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-teal-400">
-                    <ICONS.MapPinIcon /> {event.location.name}
-                </a>
+            <div className="flex-1 pb-8">
+                <p className="text-sm font-semibold text-gray-400">{event.time}</p>
+                <h4 className="font-bold text-lg text-white">{event.title}</h4>
+                <p className="text-gray-300 mt-1">{event.description}</p>
+                <div className="text-xs mt-2 flex flex-wrap gap-x-4 gap-y-1 text-gray-400">
+                    <span>Cost: ~${event.estimatedCost}/person</span>
+                    <a href={`https://www.google.com/maps?q=${event.location.latitude},${event.location.longitude}(${encodeURIComponent(event.location.name)})`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-teal-400">
+                        <ICONS.MapPinIcon /> {event.location.name}
+                    </a>
+                </div>
+                {event.bookingLink && <a href={event.bookingLink} target="_blank" rel="noopener noreferrer" className="inline-block mt-2 text-sm text-teal-400 hover:text-teal-300 font-semibold">Book Now &rarr;</a>}
             </div>
-            {event.bookingLink && <a href={event.bookingLink} target="_blank" rel="noopener noreferrer" className="inline-block mt-2 text-sm text-teal-400 hover:text-teal-300 font-semibold">Book Now &rarr;</a>}
-        </div>
-    </motion.div>
-);
+        </motion.div>
+    );
+};
+
 
 const ItineraryView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinerary }) => {
     const [filter, setFilter] = useState<ActivityCategory>(ActivityCategory.All);
@@ -132,7 +153,7 @@ const MapView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinerary }) 
                  <ul className="space-y-3">
                      {allLocations.map((loc, i) => (
                          <li key={i}>
-                             <a href={`https://www.google.com/maps/search/?api=1&query=${loc.latitude},${loc.longitude}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-gray-700 rounded-md hover:bg-gray-600 transition-colors">
+                             <a href={`https://www.google.com/maps?q=${loc.latitude},${loc.longitude}(${encodeURIComponent(loc.name)})`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-gray-700 rounded-md hover:bg-gray-600 transition-colors">
                                 <ICONS.MapPinIcon className="text-teal-400"/>
                                 <span className="font-semibold text-white">{loc.name}</span>
                              </a>
