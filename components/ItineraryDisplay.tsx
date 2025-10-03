@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from 'react';
 import { Itinerary, DailyPlan, Event, ActivityCategory, TravelDetail, StayDetail, WeatherForecast, DailyWeather } from '../types';
 import { ACTIVITY_FILTERS, ICONS, CATEGORY_ICON_MAP } from '../constants';
@@ -224,7 +225,7 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
             initial={{ opacity: 0, y: 50 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="bg-gray-800/50 rounded-2xl border border-gray-700 backdrop-blur-sm flex flex-col h-[calc(100vh-8rem)]"
+            className="bg-gray-800/50 rounded-2xl border border-gray-700 backdrop-blur-sm flex flex-col h-[calc(100vh-10rem)]"
         >
             <div className="p-6 border-b border-gray-700">
                 <div className="flex justify-between items-start gap-4">

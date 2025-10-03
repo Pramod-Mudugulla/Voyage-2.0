@@ -4,7 +4,8 @@ import {
     FootprintsIcon, BuildingIcon, UtensilsIcon, SparklesIcon, ShareIcon, CopyIcon, SettingsIcon, LogOutIcon, BookOpenIcon, 
     ChevronDownIcon, XIcon, PlusIcon, FilterIcon, MapIcon, ListIcon, BedDoubleIcon, TicketIcon, CloudIcon, ThermometerIcon,
     WindIcon, MountainIcon, BeachIcon, CityscapeIcon, LandmarkIcon, PaletteIcon, MoonIcon, ShoppingBagIcon, DumbbellIcon,
-    LeafIcon, UtensilsCrossIcon
+    LeafIcon, UtensilsCrossIcon,
+    HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon
 } from './components/icons/Icons';
 import React from 'react';
 
@@ -69,6 +70,17 @@ export const DIETARY_PREFERENCES = [
     { value: 'Gluten-Free', icon: React.createElement(UtensilsCrossIcon) },
 ];
 
+export const POPULAR_ACTIVITIES = [
+    { value: 'Hiking', icon: React.createElement(HikingIcon) },
+    { value: 'Kayaking', icon: React.createElement(KayakingIcon) },
+    { value: 'Scuba Diving', icon: React.createElement(DivingMaskIcon) },
+    { value: 'Paragliding', icon: React.createElement(ParaglidingIcon) },
+    { value: 'Surfing', icon: React.createElement(SurfingIcon) },
+    { value: 'Skiing / Snowboarding', icon: React.createElement(SkiingIcon) },
+    { value: 'Yoga & Wellness', icon: React.createElement(YogaIcon) },
+    { value: 'City Tours', icon: React.createElement(CityscapeIcon) },
+];
+
 
 export const CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'INR'];
 
@@ -112,7 +124,8 @@ export const ICONS = {
     FootprintsIcon, BuildingIcon, UtensilsIcon, SparklesIcon, ShareIcon, CopyIcon, SettingsIcon, LogOutIcon, BookOpenIcon,
     ChevronDownIcon, XIcon, PlusIcon, FilterIcon, MapIcon, ListIcon, BedDoubleIcon, TicketIcon, CloudIcon, ThermometerIcon, 
     WindIcon, MountainIcon, BeachIcon, CityscapeIcon, LandmarkIcon, PaletteIcon, MoonIcon, ShoppingBagIcon, DumbbellIcon,
-    LeafIcon, UtensilsCrossIcon
+    LeafIcon, UtensilsCrossIcon,
+    HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon
 };
 
 export const CATEGORY_ICON_MAP: Record<ActivityCategory, React.ReactElement> = {

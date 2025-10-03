@@ -51,6 +51,11 @@ function buildPrompt(formData: TripPlanForm): string {
 *   **Interests:** ${formData.interests.join(', ')}. (Prioritize activities, sights, and dining related to these interests.)`;
     }
 
+    if (formData.activityPreferences && formData.activityPreferences.length > 0) {
+        prompt += `
+*   **Preferred Activities:** ${formData.activityPreferences.join(', ')}. (Make a strong effort to include these specific activities in the itinerary if they are available and suitable for the destination, dates, and budget.)`;
+    }
+
     if (formData.dietaryPreferences && formData.dietaryPreferences.length > 0) {
         prompt += `
 *   **Dietary Preferences:** ${formData.dietaryPreferences.join(', ')}. (All dining recommendations must cater to these dietary needs.)`;

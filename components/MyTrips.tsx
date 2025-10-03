@@ -1,0 +1,92 @@
+
+import React from 'react';
+import { Itinerary } from '../types';
+import { ICONS } from '../constants';
+import Button from './ui/Button';
+import { motion, AnimatePresence } from 'framer-motion';
+
+interface MyTripsProps {
+    trips: Itinerary[];
+    onViewTrip: (trip: Itinerary) => void;
+    onDeleteTrip: (tripId: string) => void;
+    onPlanNewTrip: () => void;
+}
+
+const TripCard: React.FC<{ trip: Itinerary; onView: () => void; onDelete: () => void; }> = ({ trip, onView, onDelete }) => {
+    const destinations = trip.dailyItinerary
+        .flatMap(day => day.events.map(event => event.location.name))
+        .filter((value, index, self) => self.indexOf(value) === index)
+        .slice(0, 3)
+        .join(', ');
+
+    return (
+        <motion.div
+            layout
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.3 }}
+            className="bg-gray-800/50 p-6 rounded-2xl border border-gray-700 flex flex-col justify-between"
+        >
+            <div>
+                <h3 className="text-xl font-bold text-white truncate">{trip.tripTitle}</h3>
+                <p className="text-sm text-gray-400 mt-2 flex items-center gap-2">
+                    <ICONS.MapPinIcon className="w-4 h-4" />
+                    <span className="truncate">{destinations || 'No destinations listed'}</span>
+                </p>
+                <p className="text-sm text-gray-400 mt-1 flex items-center gap-2">
+                    <ICONS.CalendarIcon className="w-4 h-4" />
+                    {trip.dailyItinerary.length > 0 ? `${trip.dailyItinerary[0]?.date} - ${trip.dailyItinerary[trip.dailyItinerary.length - 1]?.date}`: 'No dates'}
+                </p>
+            </div>
+            <div className="mt-6 flex gap-3">
+                <Button onClick={onView} className="flex-1">View</Button>
+                <Button onClick={onDelete} variant="secondary" className="p-2 h-10 w-10">
+                    <ICONS.XIcon className="w-5 h-5" />
+                </Button>
+            </div>
+        </motion.div>
+    );
+};
+
+const MyTrips: React.FC<MyTripsProps> = ({ trips, onViewTrip, onDeleteTrip, onPlanNewTrip }) => {
+    return (
+        <motion.div
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: 'easeOut' }}
+            className="max-w-screen-lg mx-auto"
+        >
+            <div className="flex justify-between items-center mb-8">
+                <h2 className="text-3xl font-bold text-white">My Trips</h2>
+                <Button onClick={onPlanNewTrip}>
+                    <ICONS.PlusIcon className="mr-2" /> Plan New Trip
+                </Button>
+            </div>
+            <AnimatePresence>
+                {trips.length > 0 ? (
+                    <motion.div 
+                        layout
+                        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {trips.map(trip => (
+                            <TripCard
+                                key={trip.id}
+                                trip={trip}
+                                onView={() => onViewTrip(trip)}
+                                onDelete={() => onDeleteTrip(trip.id)}
+                            />
+                        ))}
+                    </motion.div>
+                ) : (
+                    <div className="text-center py-16 bg-gray-800/30 rounded-2xl border border-dashed border-gray-700">
+                        <ICONS.BookOpenIcon className="mx-auto w-12 h-12 text-gray-500" />
+                        <h3 className="mt-4 text-xl font-semibold text-white">No saved trips yet</h3>
+                        <p className="mt-2 text-gray-400">Start planning your next adventure to see it here.</p>
+                    </div>
+                )}
+            </AnimatePresence>
+        </motion.div>
+    );
+};
+
+export default MyTrips;

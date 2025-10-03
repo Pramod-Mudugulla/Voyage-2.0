@@ -1,6 +1,7 @@
-import React, { useState, useCallback, useMemo } from 'react';
+
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { TripPlanForm, PlanType, InterCityTravel, RentalVehicle, LocalCommute, MultiCityDestination, Pace } from '../types';
-import { PLAN_TYPES, INTER_CITY_TRAVEL_MODES, RENTAL_VEHICLES, LOCAL_COMMUTE_MODES, MOODS, CURRENCIES, ICONS, PACE_OPTIONS, INTERESTS, DIETARY_PREFERENCES, POPULAR_DESTINATIONS } from '../constants';
+import { PLAN_TYPES, INTER_CITY_TRAVEL_MODES, RENTAL_VEHICLES, LOCAL_COMMUTE_MODES, MOODS, CURRENCIES, ICONS, PACE_OPTIONS, INTERESTS, DIETARY_PREFERENCES, POPULAR_DESTINATIONS, POPULAR_ACTIVITIES } from '../constants';
 import Button from './ui/Button';
 import Input from './ui/Input';
 import Select from './ui/Select';
@@ -11,6 +12,7 @@ interface PlannerFormProps {
     onGeneratePlan: (formData: TripPlanForm) => void;
     isLoading: boolean;
     apiError: string | null;
+    defaultCurrency: string;
 }
 
 const FormSection: React.FC<{title: string; children: React.ReactNode}> = ({ title, children }) => (
@@ -20,12 +22,12 @@ const FormSection: React.FC<{title: string; children: React.ReactNode}> = ({ tit
     </div>
 );
 
-const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, apiError }) => {
+const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, apiError, defaultCurrency }) => {
     const [formData, setFormData] = useState<TripPlanForm>({
         planType: PlanType.DestinationOnly,
         destinations: [{ id: 1, name: '' }],
         budget: 1000,
-        currency: 'USD',
+        currency: defaultCurrency,
         people: 1,
         startDate: '',
         endDate: '',
@@ -37,9 +39,14 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         pace: Pace.Moderate,
         interests: [],
         dietaryPreferences: [],
+        activityPreferences: [],
     });
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [moodInput, setMoodInput] = useState('');
+
+    useEffect(() => {
+        setFormData(prev => ({ ...prev, currency: defaultCurrency }));
+    }, [defaultCurrency]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
@@ -84,6 +91,15 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
             interests: prev.interests.includes(interest)
                 ? prev.interests.filter(i => i !== interest)
                 : [...prev.interests, interest],
+        }));
+    };
+
+    const handleActivityPreferenceChange = (activity: string) => {
+        setFormData(prev => ({
+            ...prev,
+            activityPreferences: prev.activityPreferences.includes(activity)
+                ? prev.activityPreferences.filter(a => a !== activity)
+                : [...prev.activityPreferences, activity],
         }));
     };
 
@@ -279,6 +295,19 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                                     <button type="button" key={interest.value} onClick={() => handleInterestChange(interest.value)} className={`flex items-center gap-2 p-3 rounded-lg border-2 transition-colors ${formData.interests.includes(interest.value) ? 'bg-teal-500/20 border-teal-500' : 'bg-gray-700 border-transparent hover:border-gray-500'}`}>
                                         {React.cloneElement(interest.icon, { className: 'w-5 h-5' })}
                                         <span className="text-sm">{interest.value}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-2">Popular Activities</label>
+                            <p className="text-xs text-gray-400 mb-3">Select any specific activities you're interested in.</p>
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                                {POPULAR_ACTIVITIES.map(activity => (
+                                    <button type="button" key={activity.value} onClick={() => handleActivityPreferenceChange(activity.value)} className={`flex items-center gap-2 p-3 rounded-lg border-2 transition-colors ${formData.activityPreferences.includes(activity.value) ? 'bg-teal-500/20 border-teal-500' : 'bg-gray-700 border-transparent hover:border-gray-500'}`}>
+                                        {React.cloneElement(activity.icon, { className: 'w-5 h-5' })}
+                                        <span className="text-sm">{activity.value}</span>
                                     </button>
                                 ))}
                             </div>

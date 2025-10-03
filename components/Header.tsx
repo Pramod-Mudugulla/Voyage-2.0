@@ -2,7 +2,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ICONS, VOYAGE_LOGO_ICON } from '../constants';
 
-const ProfileDropdown: React.FC = () => {
+interface ProfileDropdownProps {
+    onShowMyTrips: () => void;
+    onShowSettings: () => void;
+    onShare: () => void;
+}
+
+const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ onShowMyTrips, onShowSettings, onShare }) => {
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -17,10 +23,9 @@ const ProfileDropdown: React.FC = () => {
     }, []);
 
     const menuItems = [
-        { label: 'My Trips', icon: <ICONS.BookOpenIcon /> },
-        { label: 'Settings', icon: <ICONS.SettingsIcon /> },
-        { label: 'Share App', icon: <ICONS.ShareIcon /> },
-        { label: 'Logout', icon: <ICONS.LogOutIcon /> },
+        { label: 'My Trips', icon: <ICONS.BookOpenIcon />, action: onShowMyTrips },
+        { label: 'Settings', icon: <ICONS.SettingsIcon />, action: onShowSettings },
+        { label: 'Share App', icon: <ICONS.ShareIcon />, action: onShare },
     ];
 
     return (
@@ -35,15 +40,18 @@ const ProfileDropdown: React.FC = () => {
                 <div className="absolute right-0 mt-2 w-56 origin-top-right bg-gray-800 border border-gray-700 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 z-10">
                     <div className="py-1" role="menu" aria-orientation="vertical" aria-labelledby="options-menu">
                         {menuItems.map((item, index) => (
-                            <a
+                            <button
                                 key={index}
-                                href="#"
-                                className="flex items-center gap-3 px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-teal-400 transition-colors"
+                                onClick={() => {
+                                    item.action();
+                                    setIsOpen(false);
+                                }}
+                                className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-300 hover:bg-gray-700 hover:text-teal-400 transition-colors"
                                 role="menuitem"
                             >
                                 {item.icon}
                                 {item.label}
-                            </a>
+                            </button>
                         ))}
                     </div>
                 </div>
@@ -53,7 +61,7 @@ const ProfileDropdown: React.FC = () => {
 };
 
 
-const Header: React.FC = () => {
+const Header: React.FC<{ onShowMyTrips: () => void; onShowSettings: () => void; onShare: () => void; }> = ({ onShowMyTrips, onShowSettings, onShare }) => {
     return (
         <header className="p-4 md:px-8 border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm sticky top-0 z-20">
             <div className="flex justify-between items-center max-w-screen-2xl mx-auto">
@@ -65,7 +73,7 @@ const Header: React.FC = () => {
                         VOYAGE
                     </h1>
                 </div>
-                <ProfileDropdown />
+                <ProfileDropdown onShowMyTrips={onShowMyTrips} onShowSettings={onShowSettings} onShare={onShare} />
             </div>
         </header>
     );

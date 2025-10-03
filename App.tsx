@@ -1,19 +1,29 @@
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import Header from './components/Header';
 import PlannerForm from './components/PlannerForm';
 import ItineraryDisplay from './components/ItineraryDisplay';
 import LoadingScreen from './components/LoadingScreen';
-import { Itinerary, TripPlanForm } from './types';
+import MyTrips from './components/MyTrips';
+import SettingsModal from './components/SettingsModal';
+import { Itinerary, TripPlanForm, AppSettings } from './types';
 import { generateItinerary } from './services/geminiService';
-import { VOYAGE_LOGO_ICON } from './constants';
+import { getSavedTrips, saveTrip, deleteTrip, getSettings, saveSettings } from './services/storageService';
 
-type AppView = 'FORM' | 'LOADING' | 'ITINERARY';
+type AppView = 'FORM' | 'LOADING' | 'ITINERARY' | 'MY_TRIPS';
 
 const App: React.FC = () => {
     const [itinerary, setItinerary] = useState<Itinerary | null>(null);
     const [view, setView] = useState<AppView>('FORM');
     const [error, setError] = useState<string | null>(null);
+    const [savedTrips, setSavedTrips] = useState<Itinerary[]>([]);
+    const [settings, setSettings] = useState<AppSettings>(getSettings());
+    const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+    useEffect(() => {
+        setSavedTrips(getSavedTrips());
+        setSettings(getSettings());
+    }, []);
 
     const handleGeneratePlan = useCallback(async (formData: TripPlanForm) => {
         setView('LOADING');
@@ -21,13 +31,16 @@ const App: React.FC = () => {
         setItinerary(null);
         try {
             const generatedPlan = await generateItinerary(formData);
-            setItinerary(generatedPlan);
+            const newItinerary = { ...generatedPlan, id: Date.now().toString() };
+            saveTrip(newItinerary);
+            setSavedTrips(getSavedTrips());
+            setItinerary(newItinerary);
             setView('ITINERARY');
         } catch (err) {
             console.error(err);
             const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred. Please try again.';
             setError(errorMessage);
-            setView('FORM'); // Go back to form on error
+            setView('FORM');
         }
     }, []);
     
@@ -35,12 +48,51 @@ const App: React.FC = () => {
         setItinerary(null);
         setError(null);
         setView('FORM');
-    }
+    };
 
-    // FIX: This comparison `view === 'LOADING'` caused a TypeScript error when used directly
-    // inside the 'FORM' case of the switch statement below. By moving it to a variable,
-    // we avoid the type narrowing issue while preserving the logic.
-    const isLoading = view === 'LOADING';
+    const handleViewMyTrips = () => {
+        setView('MY_TRIPS');
+    };
+
+    const handleViewTrip = (trip: Itinerary) => {
+        setItinerary(trip);
+        setView('ITINERARY');
+    };
+
+    const handleDeleteTrip = (tripId: string) => {
+        deleteTrip(tripId);
+        setSavedTrips(getSavedTrips());
+    };
+
+    const handleSaveSettings = (newSettings: AppSettings) => {
+        saveSettings(newSettings);
+        setSettings(newSettings);
+        setIsSettingsOpen(false);
+    };
+
+    const handleShare = async () => {
+        const shareData = {
+            title: 'VOYAGE: AI Trip Planner',
+            text: 'Check out this awesome AI-powered trip planner!',
+            url: window.location.href,
+        };
+        try {
+            if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                await navigator.clipboard.writeText(window.location.href);
+                alert('App link copied to clipboard!'); // Simple feedback
+            }
+        } catch (error) {
+            console.error('Error sharing:', error);
+            try {
+                 await navigator.clipboard.writeText(window.location.href);
+                 alert('App link copied to clipboard!');
+            } catch(e) {
+                 console.error('Failed to copy to clipboard', e);
+            }
+        }
+    };
 
     const renderContent = () => {
         switch (view) {
@@ -48,22 +100,28 @@ const App: React.FC = () => {
                 return <LoadingScreen />;
             case 'ITINERARY':
                 return itinerary && <ItineraryDisplay itinerary={itinerary} onPlanNewTrip={handlePlanNewTrip} />;
+            case 'MY_TRIPS':
+                return <MyTrips trips={savedTrips} onViewTrip={handleViewTrip} onDeleteTrip={handleDeleteTrip} onPlanNewTrip={handlePlanNewTrip} />;
             case 'FORM':
             default:
                 return (
                      <div className="max-w-screen-md mx-auto">
-                        <PlannerForm onGeneratePlan={handleGeneratePlan} isLoading={isLoading} apiError={error} />
+                        <PlannerForm onGeneratePlan={handleGeneratePlan} isLoading={view === 'LOADING'} apiError={error} defaultCurrency={settings.defaultCurrency} />
                     </div>
                 );
         }
-    }
+    };
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-black text-gray-200 font-sans">
-            <Header />
+            <Header onShowMyTrips={handleViewMyTrips} onShowSettings={() => setIsSettingsOpen(true)} onShare={handleShare} />
             <main className="p-4 md:p-8">
                 {renderContent()}
             </main>
+            <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} onSave={handleSaveSettings} currentSettings={settings} />
+            <footer className="fixed bottom-0 left-0 right-0 p-2 text-center text-xs text-gray-500 bg-gray-900/80 backdrop-blur-sm z-30 border-t border-gray-800">
+                AI might make mistakes. Please check important info before planning the trip.
+            </footer>
         </div>
     );
 };

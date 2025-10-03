@@ -1,3 +1,4 @@
+
 export enum PlanType {
     DestinationOnly = 'DestinationOnly',
     FullTrip = 'FullTrip',
@@ -60,6 +61,7 @@ export interface TripPlanForm {
     pace: Pace;
     interests: string[];
     dietaryPreferences: string[];
+    activityPreferences: string[];
 }
 
 export interface Location {
@@ -119,6 +121,7 @@ export interface TripSummary {
 }
 
 export interface Itinerary {
+    id: string;
     tripTitle: string;
     summary: TripSummary;
     travelAndStay: {
@@ -126,4 +129,8 @@ export interface Itinerary {
         stay: StayDetail[];
     };
     dailyItinerary: DailyPlan[];
+}
+
+export interface AppSettings {
+    defaultCurrency: string;
 }

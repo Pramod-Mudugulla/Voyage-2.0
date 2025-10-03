@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ICONS } from '../constants';
@@ -25,7 +26,7 @@ const LoadingScreen: React.FC = () => {
     const currentStep = loadingSteps[stepIndex];
 
     return (
-        <div className="flex flex-col items-center justify-center h-[calc(100vh-10rem)] text-center">
+        <div className="flex flex-col items-center justify-center h-[calc(100vh-12rem)] text-center">
             <Spinner />
             <div className="relative mt-8 h-24 w-24">
                  <AnimatePresence mode="wait">
