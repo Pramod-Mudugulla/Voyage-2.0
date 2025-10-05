@@ -1,5 +1,4 @@
-
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { TripPlanForm, PlanType, InterCityTravel, RentalVehicle, LocalCommute, MultiCityDestination, Pace } from '../types';
 import { PLAN_TYPES, INTER_CITY_TRAVEL_MODES, RENTAL_VEHICLES, LOCAL_COMMUTE_MODES, MOODS, CURRENCIES, ICONS, PACE_OPTIONS, INTERESTS, DIETARY_PREFERENCES, POPULAR_DESTINATIONS, POPULAR_ACTIVITIES } from '../constants';
 import Button from './ui/Button';
@@ -15,12 +14,47 @@ interface PlannerFormProps {
     defaultCurrency: string;
 }
 
-const FormSection: React.FC<{title: string; children: React.ReactNode}> = ({ title, children }) => (
-    <div className="space-y-4 border-t border-gray-700 pt-6 first:border-t-0 first:pt-0">
-        <h3 className="text-lg font-semibold text-gray-200">{title}</h3>
-        {children}
+const FormSection: React.FC<{
+    title: string;
+    children: React.ReactNode;
+    isOpen: boolean;
+    onToggle: () => void;
+}> = ({ title, children, isOpen, onToggle }) => (
+    <div className="border-t border-gray-700 pt-6 first:border-t-0 first:pt-0">
+        <button
+            type="button"
+            className="w-full flex justify-between items-center text-left"
+            onClick={onToggle}
+            aria-expanded={isOpen}
+        >
+            <h3 className="text-lg font-semibold text-gray-200">{title}</h3>
+            <motion.div animate={{ rotate: isOpen ? 0 : -90 }} transition={{ duration: 0.2 }}>
+                <ICONS.ChevronDownIcon className="w-5 h-5 text-gray-400" />
+            </motion.div>
+        </button>
+        <AnimatePresence initial={false}>
+            {isOpen && (
+                <motion.div
+                    key="content"
+                    initial="collapsed"
+                    animate="open"
+                    exit="collapsed"
+                    variants={{
+                        open: { opacity: 1, height: 'auto', marginTop: '1.5rem' },
+                        collapsed: { opacity: 0, height: 0, marginTop: '0rem' }
+                    }}
+                    transition={{ duration: 0.3, ease: [0.04, 0.62, 0.23, 0.98] }}
+                    className="overflow-hidden"
+                >
+                    <div className="space-y-4">
+                        {children}
+                    </div>
+                </motion.div>
+            )}
+        </AnimatePresence>
     </div>
 );
+
 
 const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, apiError, defaultCurrency }) => {
     const [formData, setFormData] = useState<TripPlanForm>({
@@ -43,6 +77,19 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     });
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [moodInput, setMoodInput] = useState('');
+    const [openSections, setOpenSections] = useState<Set<string>>(new Set(['Trip Basics']));
+
+    const toggleSection = (title: string) => {
+        setOpenSections(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(title)) {
+                newSet.delete(title);
+            } else {
+                newSet.add(title);
+            }
+            return newSet;
+        });
+    };
 
     useEffect(() => {
         setFormData(prev => ({ ...prev, currency: defaultCurrency }));
@@ -142,7 +189,10 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         }));
     };
     
-    const isFormValid = useMemo(() => {
+    // FIX: Replaced useMemo with validation inside handleSubmit to fix scoping issues with newErrors and avoid side-effects in useMemo.
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        
         const newErrors: Record<string, string> = {};
         if (formData.planType !== PlanType.DestinationOnly && !formData.origin?.trim()) {
             newErrors.origin = "Origin is required for this plan type.";
@@ -160,13 +210,22 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         if (formData.moods.length === 0) newErrors.moods = "Select at least one mood.";
         
         setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    }, [formData]);
-
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (isFormValid) {
+        
+        if (Object.keys(newErrors).length === 0) {
             onGeneratePlan(formData);
+        } else {
+             // Open sections with errors
+             const sectionsWithErrors: Set<string> = new Set(openSections);
+             if (newErrors.origin || newErrors.destinations || newErrors.startDate || newErrors.endDate) {
+                 sectionsWithErrors.add('Trip Basics');
+             }
+             if (newErrors.budget || newErrors.people) {
+                 sectionsWithErrors.add('Budget & Group');
+             }
+             if (newErrors.moods) {
+                 sectionsWithErrors.add('Your Preferences');
+             }
+             setOpenSections(sectionsWithErrors);
         }
     };
 
@@ -176,7 +235,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
             <p className="text-gray-400 mb-6">Fill in the details below to get a personalized itinerary.</p>
             <form onSubmit={handleSubmit} className="space-y-8">
                 
-                <FormSection title="Trip Basics">
+                <FormSection title="Trip Basics" isOpen={openSections.has('Trip Basics')} onToggle={() => toggleSection('Trip Basics')}>
                     <div className="grid grid-cols-3 gap-2 bg-gray-900 p-1 rounded-lg">
                         {PLAN_TYPES.map(pt => (
                             <button type="button" key={pt.value} onClick={() => handlePlanTypeChange(pt.value)} className={`px-3 py-2 text-sm rounded-md transition-colors ${formData.planType === pt.value ? 'bg-teal-500 text-white font-semibold' : 'text-gray-300 hover:bg-gray-700'}`}>
@@ -216,7 +275,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                     </div>
                 </FormSection>
 
-                <FormSection title="Budget & Group">
+                <FormSection title="Budget & Group" isOpen={openSections.has('Budget & Group')} onToggle={() => toggleSection('Budget & Group')}>
                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <Input label="Total Budget" name="budget" type="number" value={formData.budget} onChange={handleInputChange} error={errors.budget} />
                         <Select label="Currency" name="currency" value={formData.currency} onChange={handleInputChange}>
@@ -226,8 +285,8 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                     </div>
                 </FormSection>
 
-                <FormSection title="Your Preferences">
-                    <div className="space-y-6">
+                <FormSection title="Your Preferences" isOpen={openSections.has('Your Preferences')} onToggle={() => toggleSection('Your Preferences')}>
+                    <>
                         <AnimatePresence>
                         {(formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity) && (
                             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="space-y-2">
@@ -359,7 +418,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                                 ))}
                             </div>
                         </div>
-                    </div>
+                    </>
                 </FormSection>
                 
                 {apiError && (
@@ -369,7 +428,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                     </div>
                 )}
 
-                <Button type="submit" disabled={isLoading || !isFormValid} className="w-full" size="lg">
+                <Button type="submit" disabled={isLoading} className="w-full" size="lg">
                     {isLoading ? 'Generating...' : 'Generate My Voyage'}
                 </Button>
             </form>

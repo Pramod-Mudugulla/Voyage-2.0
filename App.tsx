@@ -115,7 +115,7 @@ const App: React.FC = () => {
     return (
         <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-black text-gray-200 font-sans">
             <Header onShowMyTrips={handleViewMyTrips} onShowSettings={() => setIsSettingsOpen(true)} onShare={handleShare} />
-            <main className="p-4 md:p-8">
+            <main className="p-3 sm:p-6 md:p-8 pb-20">
                 {renderContent()}
             </main>
             <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} onSave={handleSaveSettings} currentSettings={settings} />

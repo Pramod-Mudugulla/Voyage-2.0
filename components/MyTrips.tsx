@@ -26,22 +26,22 @@ const TripCard: React.FC<{ trip: Itinerary; onView: () => void; onDelete: () => 
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.3 }}
-            className="bg-gray-800/50 p-6 rounded-2xl border border-gray-700 flex flex-col justify-between"
+            className="bg-gray-800/50 p-4 rounded-2xl border border-gray-700 flex flex-col justify-between"
         >
             <div>
-                <h3 className="text-xl font-bold text-white truncate">{trip.tripTitle}</h3>
+                <h3 className="text-lg font-bold text-white truncate">{trip.tripTitle}</h3>
                 <p className="text-sm text-gray-400 mt-2 flex items-center gap-2">
-                    <ICONS.MapPinIcon className="w-4 h-4" />
+                    <ICONS.MapPinIcon className="w-4 h-4 flex-shrink-0" />
                     <span className="truncate">{destinations || 'No destinations listed'}</span>
                 </p>
                 <p className="text-sm text-gray-400 mt-1 flex items-center gap-2">
-                    <ICONS.CalendarIcon className="w-4 h-4" />
+                    <ICONS.CalendarIcon className="w-4 h-4 flex-shrink-0" />
                     {trip.dailyItinerary.length > 0 ? `${trip.dailyItinerary[0]?.date} - ${trip.dailyItinerary[trip.dailyItinerary.length - 1]?.date}`: 'No dates'}
                 </p>
             </div>
             <div className="mt-6 flex gap-3">
                 <Button onClick={onView} className="flex-1">View</Button>
-                <Button onClick={onDelete} variant="secondary" className="p-2 h-10 w-10">
+                <Button onClick={onDelete} variant="secondary" size="md" className="p-0 h-10 w-10 flex-shrink-0">
                     <ICONS.XIcon className="w-5 h-5" />
                 </Button>
             </div>
@@ -57,9 +57,9 @@ const MyTrips: React.FC<MyTripsProps> = ({ trips, onViewTrip, onDeleteTrip, onPl
             transition={{ duration: 0.5, ease: 'easeOut' }}
             className="max-w-screen-lg mx-auto"
         >
-            <div className="flex justify-between items-center mb-8">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
                 <h2 className="text-3xl font-bold text-white">My Trips</h2>
-                <Button onClick={onPlanNewTrip}>
+                <Button onClick={onPlanNewTrip} className="w-full sm:w-auto">
                     <ICONS.PlusIcon className="mr-2" /> Plan New Trip
                 </Button>
             </div>
