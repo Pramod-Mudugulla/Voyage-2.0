@@ -5,7 +5,8 @@ import {
     ChevronDownIcon, XIcon, PlusIcon, FilterIcon, MapIcon, ListIcon, BedDoubleIcon, TicketIcon, CloudIcon, ThermometerIcon,
     WindIcon, MountainIcon, BeachIcon, CityscapeIcon, LandmarkIcon, PaletteIcon, MoonIcon, ShoppingBagIcon, DumbbellIcon,
     LeafIcon, UtensilsCrossIcon,
-    HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon
+    HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
+    PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon
 } from './components/icons/Icons';
 import React from 'react';
 
@@ -125,7 +126,8 @@ export const ICONS = {
     ChevronDownIcon, XIcon, PlusIcon, FilterIcon, MapIcon, ListIcon, BedDoubleIcon, TicketIcon, CloudIcon, ThermometerIcon, 
     WindIcon, MountainIcon, BeachIcon, CityscapeIcon, LandmarkIcon, PaletteIcon, MoonIcon, ShoppingBagIcon, DumbbellIcon,
     LeafIcon, UtensilsCrossIcon,
-    HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon
+    HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
+    PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon
 };
 
 export const CATEGORY_ICON_MAP: Record<ActivityCategory, React.ReactElement> = {

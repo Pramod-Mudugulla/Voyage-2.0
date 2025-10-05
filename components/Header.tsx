@@ -63,7 +63,7 @@ const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ onShowMyTrips, onShow
 
 const Header: React.FC<{ onShowMyTrips: () => void; onShowSettings: () => void; onShare: () => void; }> = ({ onShowMyTrips, onShowSettings, onShare }) => {
     return (
-        <header className="p-4 md:px-8 border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm sticky top-0 z-20">
+        <header className="p-4 md:px-8 border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm sticky top-0 z-20 no-print">
             <div className="flex justify-between items-center max-w-screen-2xl mx-auto">
                 <div className="flex items-center gap-3">
                      <div className="w-10 h-10 text-teal-400">

@@ -1,4 +1,3 @@
-
 import React, { useState, useCallback, useEffect } from 'react';
 import Header from './components/Header';
 import PlannerForm from './components/PlannerForm';
@@ -9,6 +8,7 @@ import SettingsModal from './components/SettingsModal';
 import { Itinerary, TripPlanForm, AppSettings } from './types';
 import { generateItinerary } from './services/geminiService';
 import { getSavedTrips, saveTrip, deleteTrip, getSettings, saveSettings } from './services/storageService';
+import Hero from './components/Hero';
 
 type AppView = 'FORM' | 'LOADING' | 'ITINERARY' | 'MY_TRIPS';
 
@@ -63,6 +63,12 @@ const App: React.FC = () => {
         deleteTrip(tripId);
         setSavedTrips(getSavedTrips());
     };
+    
+    const handleUpdateTrip = (updatedTrip: Itinerary) => {
+        saveTrip(updatedTrip);
+        setItinerary(updatedTrip);
+        setSavedTrips(getSavedTrips());
+    };
 
     const handleSaveSettings = (newSettings: AppSettings) => {
         saveSettings(newSettings);
@@ -99,15 +105,18 @@ const App: React.FC = () => {
             case 'LOADING':
                 return <LoadingScreen />;
             case 'ITINERARY':
-                return itinerary && <ItineraryDisplay itinerary={itinerary} onPlanNewTrip={handlePlanNewTrip} />;
+                return itinerary && <ItineraryDisplay itinerary={itinerary} onPlanNewTrip={handlePlanNewTrip} onUpdateTrip={handleUpdateTrip} />;
             case 'MY_TRIPS':
                 return <MyTrips trips={savedTrips} onViewTrip={handleViewTrip} onDeleteTrip={handleDeleteTrip} onPlanNewTrip={handlePlanNewTrip} />;
             case 'FORM':
             default:
                 return (
-                     <div className="max-w-screen-md mx-auto">
-                        <PlannerForm onGeneratePlan={handleGeneratePlan} isLoading={view === 'LOADING'} apiError={error} defaultCurrency={settings.defaultCurrency} />
-                    </div>
+                     <>
+                        <Hero onPlanTrip={() => document.getElementById('planner-form')?.scrollIntoView({ behavior: 'smooth' })} />
+                        <div id="planner-form" className="max-w-screen-md mx-auto pt-8 sm:pt-12">
+                           <PlannerForm onGeneratePlan={handleGeneratePlan} isLoading={view === 'LOADING'} apiError={error} defaultCurrency={settings.defaultCurrency} />
+                        </div>
+                    </>
                 );
         }
     };
@@ -119,7 +128,7 @@ const App: React.FC = () => {
                 {renderContent()}
             </main>
             <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} onSave={handleSaveSettings} currentSettings={settings} />
-            <footer className="fixed bottom-0 left-0 right-0 p-2 text-center text-xs text-gray-500 bg-gray-900/80 backdrop-blur-sm z-30 border-t border-gray-800">
+            <footer className="fixed bottom-0 left-0 right-0 p-2 text-center text-xs text-gray-500 bg-gray-900/80 backdrop-blur-sm z-30 border-t border-gray-800 no-print">
                 AI might make mistakes. Please check important info before planning the trip.
             </footer>
         </div>

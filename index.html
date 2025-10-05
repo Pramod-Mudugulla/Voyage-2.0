@@ -30,6 +30,37 @@
         -ms-overflow-style: none;  /* IE and Edge */
         scrollbar-width: none;  /* Firefox */
       }
+      @media print {
+        body {
+            background-color: #ffffff !important;
+            color: #000000 !important;
+        }
+        header, footer, .no-print {
+            display: none !important;
+        }
+        main {
+            padding: 0 !important;
+        }
+        .printable-content {
+            box-shadow: none !important;
+            border: none !important;
+            height: auto !important;
+            background: transparent !important;
+            backdrop-filter: none !important;
+            border-radius: 0 !important;
+        }
+        .printable-content * {
+            color: #000000 !important;
+        }
+        .printable-content a {
+            text-decoration: none;
+        }
+        .printable-content a[href]:after {
+            content: " (" attr(href) ")";
+            font-size: 0.8rem;
+            color: #555 !important;
+        }
+      }
     </style>
   <script type="importmap">
 {

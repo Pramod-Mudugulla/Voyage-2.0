@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { Itinerary, TripPlanForm, PlanType } from '../types';
+import { Itinerary, TripPlanForm, PlanType, Review } from '../types';
 
 if (!process.env.API_KEY) {
     throw new Error("API_KEY environment variable not set");
@@ -60,6 +60,11 @@ function buildPrompt(formData: TripPlanForm): string {
         prompt += `
 *   **Dietary Preferences:** ${formData.dietaryPreferences.join(', ')}. (All dining recommendations must cater to these dietary needs.)`;
     }
+    
+    if (formData.includeUnderratedPlaces) {
+        prompt += `
+*   **Special Request - Underrated Places:** The user wants to discover 'underrated places' or 'hidden gems'. Please include a few such locations. An underrated place is defined as a location with very high user ratings (e.g., 4.5+ stars) but a moderate number of reviews (e.g., under 2,500), indicating it's a high-quality spot that isn't overwhelmingly crowded. For any event that fits this description, set the \`isUnderrated\` flag to \`true\` and briefly mention in the description why it's considered a hidden gem.`;
+    }
 
     prompt += `
 *   **Travel Radius around destination cities:** ${formData.travelRadius} km
@@ -79,11 +84,13 @@ function buildPrompt(formData: TripPlanForm): string {
 4.  **Daily Itinerary:**
     *   Create a day-by-day plan with a daily summary.
     *   For each event, provide a time, title, description, category, estimated cost per person, and a precise location (name, latitude, longitude).
+    *   If an event qualifies as an 'underrated place', set \`isUnderrated\` to true.
     *   Generate real-looking but placeholder booking links where applicable.
     *   Ensure all costs are broken down and accurately contribute to the \`totalEstimatedCost\`.
     *   Categories must be one of the following exact strings: 'Dining', 'Activity', 'Travel', 'Lodging', 'Other'.
     *   Use the 'Lodging' category specifically for events like hotel check-in and check-out.
     *   Use the 'Travel' category for flights, train journeys, bus trips, or moving between locations.
+5.  **Packing List:** Based on the destination(s), weather forecast, and planned activities, generate a comprehensive packing list. Group items into logical categories such as 'Clothing', 'Documents & Money', 'Toiletries', 'Electronics', and 'Miscellaneous'. Be smart about the suggestions; for a beach trip, suggest sunscreen and swimwear; for a hiking trip, suggest appropriate footwear.
 `;
     return prompt;
 }
@@ -184,6 +191,7 @@ const itinerarySchema = {
                                     required: ['name', 'latitude', 'longitude'],
                                 },
                                 bookingLink: { type: Type.STRING, nullable: true },
+                                isUnderrated: { type: Type.BOOLEAN, nullable: true },
                             },
                             required: ['time', 'title', 'description', 'category', 'estimatedCost', 'location'],
                         },
@@ -192,8 +200,22 @@ const itinerarySchema = {
                 required: ['day', 'date', 'dailySummary', 'events'],
             },
         },
+        packingList: {
+            type: Type.ARRAY,
+            items: {
+                type: Type.OBJECT,
+                properties: {
+                    category: { type: Type.STRING },
+                    items: {
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING }
+                    },
+                },
+                required: ['category', 'items'],
+            },
+        },
     },
-    required: ['tripTitle', 'summary', 'travelAndStay', 'dailyItinerary'],
+    required: ['tripTitle', 'summary', 'travelAndStay', 'dailyItinerary', 'packingList'],
 };
 
 export const generateItinerary = async (formData: TripPlanForm): Promise<Itinerary> => {
@@ -222,6 +244,44 @@ export const generateItinerary = async (formData: TripPlanForm): Promise<Itinera
             errorMessage = 'The request was blocked due to safety settings. Please modify your input and try again.';
         } else if(error.message && error.message.includes('429')) {
              errorMessage = 'API rate limit exceeded. Please wait a moment before trying again.';
+        }
+        throw new Error(errorMessage);
+    }
+};
+
+export const summarizeReviews = async (reviews: Review[]): Promise<string> => {
+    if (reviews.length === 0) {
+        return "No reviews available to summarize.";
+    }
+
+    const reviewsText = reviews.map(r => `Rating: ${r.rating}/5\nReview: ${r.text}`).join('\n\n---\n\n');
+
+    const prompt = `You are an AI assistant designed to summarize user feedback. Below is a collection of reviews for a generated travel itinerary. Your task is to provide a concise, neutral summary.
+
+**Instructions:**
+1.  Read all the reviews carefully.
+2.  Identify the main positive themes (what did users like?).
+3.  Identify the main negative themes or areas for improvement (what did users dislike or suggest changing?).
+4.  Synthesize these points into a brief summary paragraph.
+5.  Do not invent new information or give your own opinion. Base the summary strictly on the provided reviews.
+
+**Reviews to Summarize:**
+${reviewsText}
+
+**Summary:**
+`;
+
+    try {
+        const response = await ai.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: prompt,
+        });
+        return response.text.trim();
+    } catch (error) {
+        console.error("Error summarizing reviews:", error);
+        let errorMessage = "Failed to summarize reviews due to an unknown error.";
+         if(error instanceof Error){
+             errorMessage = `An error occurred while communicating with the AI: ${error.message}`;
         }
         throw new Error(errorMessage);
     }

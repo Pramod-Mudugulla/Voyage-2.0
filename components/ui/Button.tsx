@@ -1,16 +1,22 @@
 
 import React from 'react';
 
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+type ButtonProps = {
     variant?: 'primary' | 'secondary' | 'outline';
     size?: 'sm' | 'md' | 'lg';
-}
+    as?: 'button' | 'a';
+} & (
+    React.ButtonHTMLAttributes<HTMLButtonElement> & { as?: 'button' } |
+    React.AnchorHTMLAttributes<HTMLAnchorElement> & { as: 'a' }
+);
+
 
 const Button: React.FC<ButtonProps> = ({
     children,
     className = '',
     variant = 'primary',
     size = 'md',
+    as = 'button',
     ...props
 }) => {
     const baseStyles = 'inline-flex items-center justify-center font-semibold rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed';
@@ -27,10 +33,20 @@ const Button: React.FC<ButtonProps> = ({
         lg: 'px-6 py-3 text-base',
     };
 
+    const combinedClassName = `${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${className}`;
+
+    if (as === 'a') {
+        return (
+            <a className={combinedClassName} {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}>
+                {children}
+            </a>
+        );
+    }
+
     return (
         <button
-            className={`${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
-            {...props}
+            className={combinedClassName}
+            {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
         >
             {children}
         </button>

@@ -74,6 +74,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         interests: [],
         dietaryPreferences: [],
         activityPreferences: [],
+        includeUnderratedPlaces: false,
     });
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [moodInput, setMoodInput] = useState('');
@@ -381,6 +382,24 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                                     </button>
                                 ))}
                             </div>
+                        </div>
+                        
+                        <div>
+                            <label className="flex items-center justify-between cursor-pointer w-full">
+                                <span className="flex flex-col">
+                                    <span className="font-medium text-gray-300">Discover Hidden Gems</span>
+                                    <span className="text-xs text-gray-400">Prioritize underrated spots loved by locals.</span>
+                                </span>
+                                <div className="relative inline-flex items-center cursor-pointer">
+                                    <input 
+                                        type="checkbox" 
+                                        className="sr-only peer"
+                                        checked={formData.includeUnderratedPlaces}
+                                        onChange={(e) => setFormData(p => ({ ...p, includeUnderratedPlaces: e.target.checked }))}
+                                    />
+                                    <div className="w-11 h-6 bg-gray-700 rounded-full peer peer-focus:ring-4 peer-focus:ring-teal-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal-600"></div>
+                                </div>
+                            </label>
                         </div>
 
                         <div className="space-y-2">

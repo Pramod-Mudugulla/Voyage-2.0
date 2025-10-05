@@ -1,4 +1,3 @@
-
 export enum PlanType {
     DestinationOnly = 'DestinationOnly',
     FullTrip = 'FullTrip',
@@ -62,6 +61,7 @@ export interface TripPlanForm {
     interests: string[];
     dietaryPreferences: string[];
     activityPreferences: string[];
+    includeUnderratedPlaces: boolean;
 }
 
 export interface Location {
@@ -78,6 +78,7 @@ export interface Event {
     estimatedCost: number;
     location: Location;
     bookingLink?: string;
+    isUnderrated?: boolean;
 }
 
 export interface DailyPlan {
@@ -120,6 +121,26 @@ export interface TripSummary {
     weatherForecasts: WeatherForecast[];
 }
 
+export interface PackingListCategory {
+    category: string;
+    items: string[];
+}
+
+export interface Review {
+    id: string;
+    author: string;
+    rating: number; // 1-5
+    text: string;
+    createdAt: string;
+}
+
+export interface Comment {
+    id: string;
+    author: string;
+    text: string;
+    createdAt: string;
+}
+
 export interface Itinerary {
     id: string;
     tripTitle: string;
@@ -129,6 +150,10 @@ export interface Itinerary {
         stay: StayDetail[];
     };
     dailyItinerary: DailyPlan[];
+    packingList: PackingListCategory[];
+    reviews?: Review[];
+    comments?: Comment[];
+    aiReviewSummary?: string;
 }
 
 export interface AppSettings {
