@@ -1,4 +1,5 @@
 
+
 import React, { useState, useRef, useEffect } from 'react';
 import { ICONS, VOYAGE_LOGO_ICON } from '../constants';
 
@@ -61,18 +62,18 @@ const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ onShowMyTrips, onShow
 };
 
 
-const Header: React.FC<{ onShowMyTrips: () => void; onShowSettings: () => void; onShare: () => void; }> = ({ onShowMyTrips, onShowSettings, onShare }) => {
+const Header: React.FC<{ onShowMyTrips: () => void; onShowSettings: () => void; onShare: () => void; onGoHome: () => void; }> = ({ onShowMyTrips, onShowSettings, onShare, onGoHome }) => {
     return (
         <header className="p-4 md:px-8 border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm sticky top-0 z-20 no-print">
             <div className="flex justify-between items-center max-w-screen-2xl mx-auto">
-                <div className="flex items-center gap-3">
+                <button onClick={onGoHome} className="flex items-center gap-3 focus:outline-none focus:ring-2 focus:ring-offset-4 focus:ring-offset-gray-900 focus:ring-teal-500 rounded-lg p-1 -ml-1">
                      <div className="w-10 h-10 text-teal-400">
                         {VOYAGE_LOGO_ICON}
                     </div>
                     <h1 className="text-2xl md:text-3xl font-bold tracking-wider text-white">
                         VOYAGE
                     </h1>
-                </div>
+                </button>
                 <ProfileDropdown onShowMyTrips={onShowMyTrips} onShowSettings={onShowSettings} onShare={onShare} />
             </div>
         </header>

@@ -10,9 +10,11 @@ import { generateItinerary } from './services/geminiService';
 import { getSavedTrips, saveTrip, deleteTrip, getSettings, saveSettings } from './services/storageService';
 import Hero from './components/Hero';
 
+type AppState = 'LANDING' | 'MAIN_APP';
 type AppView = 'FORM' | 'LOADING' | 'ITINERARY' | 'MY_TRIPS';
 
 const App: React.FC = () => {
+    const [appState, setAppState] = useState<AppState>('LANDING');
     const [itinerary, setItinerary] = useState<Itinerary | null>(null);
     const [view, setView] = useState<AppView>('FORM');
     const [error, setError] = useState<string | null>(null);
@@ -48,6 +50,7 @@ const App: React.FC = () => {
         setItinerary(null);
         setError(null);
         setView('FORM');
+        setAppState('MAIN_APP');
     };
 
     const handleViewMyTrips = () => {
@@ -100,6 +103,10 @@ const App: React.FC = () => {
         }
     };
 
+    const handleEnterMainApp = () => {
+        setAppState('MAIN_APP');
+    };
+
     const renderContent = () => {
         switch (view) {
             case 'LOADING':
@@ -111,19 +118,24 @@ const App: React.FC = () => {
             case 'FORM':
             default:
                 return (
-                     <>
-                        <Hero onPlanTrip={() => document.getElementById('planner-form')?.scrollIntoView({ behavior: 'smooth' })} />
-                        <div id="planner-form" className="max-w-screen-md mx-auto pt-8 sm:pt-12">
-                           <PlannerForm onGeneratePlan={handleGeneratePlan} isLoading={view === 'LOADING'} apiError={error} defaultCurrency={settings.defaultCurrency} />
-                        </div>
-                    </>
+                    <div id="planner-form" className="max-w-screen-md mx-auto pt-8 sm:pt-12">
+                       <PlannerForm onGeneratePlan={handleGeneratePlan} isLoading={view === 'LOADING'} apiError={error} defaultCurrency={settings.defaultCurrency} />
+                    </div>
                 );
         }
     };
 
+    if (appState === 'LANDING') {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-black text-gray-200 font-sans flex items-center justify-center p-4">
+                <Hero onPlanTrip={handleEnterMainApp} />
+            </div>
+        );
+    }
+
     return (
         <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-black text-gray-200 font-sans">
-            <Header onShowMyTrips={handleViewMyTrips} onShowSettings={() => setIsSettingsOpen(true)} onShare={handleShare} />
+            <Header onShowMyTrips={handleViewMyTrips} onShowSettings={() => setIsSettingsOpen(true)} onShare={handleShare} onGoHome={handlePlanNewTrip} />
             <main className="p-3 sm:p-6 md:p-8 pb-20">
                 {renderContent()}
             </main>
