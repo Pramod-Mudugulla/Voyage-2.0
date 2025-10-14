@@ -37,6 +37,12 @@ export enum Pace {
     Packed = 'Packed',
 }
 
+export enum Quality {
+    Cheapest = 'Cheapest',
+    Moderate = 'Moderate',
+    Best = 'Best',
+}
+
 export interface MultiCityDestination {
     id: number;
     name: string;
@@ -58,6 +64,7 @@ export interface TripPlanForm {
     rentalVehicleCount: number;
     localCommute: LocalCommute[];
     pace: Pace;
+    quality: Quality;
     interests: string[];
     dietaryPreferences: string[];
     activityPreferences: string[];

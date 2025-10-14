@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { Itinerary, TripPlanForm, PlanType, Review } from '../types';
+import { Itinerary, TripPlanForm, PlanType, Review, Quality } from '../types';
 
 if (!process.env.API_KEY) {
     throw new Error("API_KEY environment variable not set");
@@ -13,13 +13,17 @@ function buildPrompt(formData: TripPlanForm): string {
 **CRITICAL Instructions on Budget and Pricing:**
 
 1.  **Strict Budget Adherence:** The absolute top priority is to create an itinerary where the \`totalEstimatedCost\` is LESS THAN OR EQUAL TO the user's **Total Budget**. The final cost can exceed the budget by a maximum of 5% only if absolutely necessary. Make choices for flights, lodging, and activities that fit within this financial constraint.
-2.  **Price Realism & Tiered Planning:** First, classify the budget as 'Budget-Friendly', 'Mid-Range', or 'Luxury' for the given destination and trip duration. All your recommendations must align with this tier. For a 'Budget-Friendly' trip, suggest hostels or 2-3 star hotels, cheaper dining, and free activities. For 'Luxury', suggest 5-star hotels and fine dining. To ensure cost accuracy, act as if you are searching real travel aggregator websites (like Google Flights, Skyscanner, Booking.com) for prices on the given dates. Factor in seasonality, booking lead time, and class of travel (e.g., economy for flights, 2nd class for trains on budget trips). The prices must be realistic for that time of travel.
+2.  **Price Realism based on Quality Tier:** The user has selected a quality tier for accommodation and travel: **'${formData.quality}'**. All your recommendations for flights, hotels, and inter-city travel MUST align with this tier.
+    *   **Cheapest:** Suggest hostels, 1-2 star hotels, budget airlines (e.g., RyanAir, Spirit), economy class tickets, buses, and 2nd class trains.
+    *   **Moderate:** Suggest 2-3 star hotels, well-rated Airbnbs, standard airlines, premium economy where it fits the budget, and standard or high-speed trains.
+    *   **Best:** Suggest 4-5 star luxury hotels, boutique hotels, major airlines with good service, and business/first-class travel if the budget allows.
+    To ensure cost accuracy, act as if you are searching real travel aggregator websites (like Google Flights, Skyscanner, Booking.com) for prices on the given dates. Factor in seasonality and booking lead time. The prices must be realistic for the selected quality tier and travel time.
 3.  **Zero-Tolerance for Missing Costs:**
     *   **Mandatory Pricing:** Every single item that requires payment MUST have a non-zero \`cost\` or \`estimatedCost\`. This includes, but is not limited to: flights, trains, buses, car rentals, taxis, ride-shares (like Uber), rickshaws, ferries, public transport passes, hotel stays, paid tours, museum tickets, and any ticketed event.
     *   **Estimation is Required:** If an exact price is not readily available for smaller transit options (like a specific rickshaw ride or a local bus), you MUST provide a *reasonable and realistic estimated cost*. Do not use \`0\` as a placeholder. For example, estimate a short rickshaw ride at $2-$5, not $0.
     *   **Free Items:** The only time a cost can be \`0\` is for genuinely free activities (e.g., 'Walk in Central Park', 'Visit the beach'). The description for such items must explicitly state that they are free.
 4.  **Final Cost Validation:** Before outputting the JSON, perform a final validation pass. The \`totalEstimatedCost\` MUST be the exact mathematical sum of all individual \`cost\` and \`estimatedCost\` fields throughout the entire itinerary. As part of this check, you must verify that no item from the 'Mandatory Pricing' list in rule #3 has a cost of \`0\`. If you find a zero-cost item, you must go back and assign a realistic estimated cost before finalizing the response.
-5.  **Handling Insufficient Budgets:** If the user's budget seems insufficient for their stated preferences (e.g., a 'Luxury' trip on a backpacker's budget), follow this two-step process:
+5.  **Handling Insufficient Budgets:** If the user's budget seems insufficient for their stated preferences (e.g., a 'Best' quality trip on a backpacker's budget), follow this two-step process:
     a. First, in the \`summary.suggestedBudget\` field, provide a realistic budget that would better accommodate the user's desires.
     b. Second, in the \`summary.budgetFeedback\` field, explain *why* the user's budget is tight and what the suggested budget would allow for (e.g., "Your budget is a bit tight for a luxury experience. A budget of around $[suggestedBudget] would allow for 5-star hotels and fine dining.").
     c. **Crucially, after providing this feedback, you MUST proceed to create a complete and enjoyable itinerary that STRICTLY adheres to the user's original, stated budget.** This will require making budget-conscious choices (e.g., selecting more affordable hotels, suggesting free activities, prioritizing public transport). The final \`totalEstimatedCost\` must not exceed the user's budget.
@@ -46,6 +50,7 @@ function buildPrompt(formData: TripPlanForm): string {
 *   **Dates:** From ${formData.startDate} to ${formData.endDate}
 *   **Group Size:** ${formData.people} people
 *   **Total Budget:** ${formData.budget} ${formData.currency} (This is a strict constraint)
+*   **Accommodation & Travel Quality:** ${formData.quality} (This dictates the type of hotels and travel to suggest)
 *   **Pace:** ${formData.pace}. (Adjust the number of activities per day accordingly: Relaxed means fewer activities with more downtime, Moderate is a balanced schedule, Packed means a very busy schedule to see as much as possible.)
 *   **Mood/Vibe:** ${formData.moods.join(', ')}`;
     

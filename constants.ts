@@ -1,4 +1,4 @@
-import { PlanType, InterCityTravel, RentalVehicle, LocalCommute, ActivityCategory, Pace } from './types';
+import { PlanType, InterCityTravel, RentalVehicle, LocalCommute, ActivityCategory, Pace, Quality } from './types';
 import { 
     CalendarIcon, UsersIcon, MapPinIcon, SunIcon, DollarSignIcon, PlaneIcon, TrainIcon, BusIcon, CarIcon, BikeIcon, 
     FootprintsIcon, BuildingIcon, UtensilsIcon, SparklesIcon, ShareIcon, CopyIcon, SettingsIcon, LogOutIcon, BookOpenIcon, 
@@ -54,6 +54,12 @@ export const PACE_OPTIONS = [
     { value: Pace.Relaxed, label: 'Relaxed' },
     { value: Pace.Moderate, label: 'Moderate' },
     { value: Pace.Packed, label: 'Packed' },
+];
+
+export const QUALITY_OPTIONS = [
+    { value: Quality.Cheapest, label: 'Cheapest', description: 'Hostels, 1-2 star hotels, budget travel' },
+    { value: Quality.Moderate, label: 'Moderate', description: '2-3 star hotels, standard options' },
+    { value: Quality.Best, label: 'Best', description: '4-5 star hotels, luxury travel' },
 ];
 
 export const INTERESTS = [

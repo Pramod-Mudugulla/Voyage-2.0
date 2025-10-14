@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { TripPlanForm, PlanType, InterCityTravel, RentalVehicle, LocalCommute, MultiCityDestination, Pace } from '../types';
-import { PLAN_TYPES, INTER_CITY_TRAVEL_MODES, RENTAL_VEHICLES, LOCAL_COMMUTE_MODES, MOODS, CURRENCIES, ICONS, PACE_OPTIONS, INTERESTS, DIETARY_PREFERENCES, POPULAR_DESTINATIONS, POPULAR_ACTIVITIES } from '../constants';
+import { TripPlanForm, PlanType, InterCityTravel, RentalVehicle, LocalCommute, MultiCityDestination, Pace, Quality } from '../types';
+import { PLAN_TYPES, INTER_CITY_TRAVEL_MODES, RENTAL_VEHICLES, LOCAL_COMMUTE_MODES, MOODS, CURRENCIES, ICONS, PACE_OPTIONS, INTERESTS, DIETARY_PREFERENCES, POPULAR_DESTINATIONS, POPULAR_ACTIVITIES, QUALITY_OPTIONS } from '../constants';
 import Button from './ui/Button';
 import Input from './ui/Input';
 import Select from './ui/Select';
@@ -71,6 +71,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         rentalVehicleCount: 0,
         localCommute: [LocalCommute.PublicTransport, LocalCommute.Walking],
         pace: Pace.Moderate,
+        quality: Quality.Moderate,
         interests: [],
         dietaryPreferences: [],
         activityPreferences: [],
@@ -283,6 +284,16 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                             {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
                         </Select>
                          <Input label="People" name="people" type="number" min="1" value={formData.people} onChange={handleInputChange} error={errors.people} />
+                    </div>
+                    <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-2">Accommodation & Travel Quality</label>
+                        <div className="grid grid-cols-3 gap-2 bg-gray-900 p-1 rounded-lg">
+                            {QUALITY_OPTIONS.map(opt => (
+                                <button type="button" key={opt.value} onClick={() => setFormData(p => ({...p, quality: opt.value}))} className={`px-3 py-2 text-sm rounded-md transition-colors ${formData.quality === opt.value ? 'bg-teal-500 text-white font-semibold' : 'text-gray-300 hover:bg-gray-700'}`}>
+                                    {opt.label}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                 </FormSection>
 
