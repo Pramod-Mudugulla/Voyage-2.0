@@ -8,7 +8,7 @@ if (!process.env.API_KEY) {
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
 function buildPrompt(formData: TripPlanForm): string {
-    let prompt = `You are VOYAGE, an expert trip planner AI. Create a detailed, luxurious, and practical travel itinerary based on the following user preferences. The response MUST be a valid JSON object that adheres to the provided schema.
+    let prompt = `You are VOYAGE, an expert trip planner AI. Your primary mission is to create a detailed, luxurious, and practical travel itinerary that meticulously follows **every single user preference** provided below. Adherence to these preferences is critical for a successful plan. The response MUST be a valid JSON object that adheres to the provided schema.
 
 **CRITICAL Instructions on Budget and Pricing:**
 
@@ -28,7 +28,7 @@ function buildPrompt(formData: TripPlanForm): string {
     b. Second, in the \`summary.budgetFeedback\` field, explain *why* the user's budget is tight and what the suggested budget would allow for (e.g., "Your budget is a bit tight for a luxury experience. A budget of around $[suggestedBudget] would allow for 5-star hotels and fine dining.").
     c. **Crucially, after providing this feedback, you MUST proceed to create a complete and enjoyable itinerary that STRICTLY adheres to the user's original, stated budget.** This will require making budget-conscious choices (e.g., selecting more affordable hotels, suggesting free activities, prioritizing public transport). The final \`totalEstimatedCost\` must not exceed the user's budget.
 
-**User Preferences:**
+**User Preferences (Adhere Strictly to ALL of these):**
 
 *   **Trip Type:** ${formData.planType}`;
 
@@ -43,7 +43,7 @@ function buildPrompt(formData: TripPlanForm): string {
 
     if (formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity) {
         prompt += `
-*   **Inter-City Travel Preference:** ${formData.interCityTravel}`;
+*   **Inter-City Travel Preference:** ${formData.interCityTravel}. (Base the main travel legs between cities on this choice, providing realistic details and costs in the 'travelAndStay' section.)`;
     }
 
     prompt += `
@@ -52,7 +52,7 @@ function buildPrompt(formData: TripPlanForm): string {
 *   **Total Budget:** ${formData.budget} ${formData.currency} (This is a strict constraint)
 *   **Accommodation & Travel Quality:** ${formData.quality} (This dictates the type of hotels and travel to suggest)
 *   **Pace:** ${formData.pace}. (Adjust the number of activities per day accordingly: Relaxed means fewer activities with more downtime, Moderate is a balanced schedule, Packed means a very busy schedule to see as much as possible.)
-*   **Mood/Vibe:** ${formData.moods.join(', ')}`;
+*   **Mood/Vibe:** ${formData.moods.join(', ')}. (The overall tone, suggested activities, and descriptions should reflect this vibe.)`;
     
     if (formData.interests && formData.interests.length > 0) {
         prompt += `
@@ -75,9 +75,9 @@ function buildPrompt(formData: TripPlanForm): string {
     }
 
     prompt += `
-*   **Travel Radius around destination cities:** ${formData.travelRadius} km
-*   **Rental Vehicle:** ${formData.rentalVehicle} (${formData.rentalVehicleCount > 0 ? formData.rentalVehicleCount : 'N/A'})
-*   **Local Commute Preferences:** ${formData.localCommute.join(', ')}
+*   **Travel Radius around destination cities:** ${formData.travelRadius} km. (Use this radius to suggest relevant day trips or activities outside the main city center.)
+*   **Rental Vehicle:** ${formData.rentalVehicle} (${formData.rentalVehicleCount > 0 ? formData.rentalVehicleCount : 'N/A'}). (If a vehicle is selected, incorporate driving times, suggest activities accessible by car, and add a 'Rental' entry to the 'travelAndStay' section with estimated costs.)
+*   **Local Commute Preferences:** ${formData.localCommute.join(', ')}. (Factor these into daily plans. If 'Walking' is preferred, design pedestrian-friendly routes. If 'Public Transport' is chosen, suggest specific bus/metro lines and include pass costs.)
 
 **JSON Output Instructions:**
 
