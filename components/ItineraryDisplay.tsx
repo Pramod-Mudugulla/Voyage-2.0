@@ -160,6 +160,15 @@ const MapView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinerary }) 
         return Array.from(new Map(locations.map(loc => [`${loc.latitude},${loc.longitude}`, loc])).values());
     }, [dailyItinerary]);
 
+    const [copiedLocation, setCopiedLocation] = useState<string | null>(null);
+
+    const handleCopyLocation = (locationName: string) => {
+        navigator.clipboard.writeText(locationName).then(() => {
+            setCopiedLocation(locationName);
+            setTimeout(() => setCopiedLocation(null), 2000);
+        });
+    };
+
     const googleMapsUrl = useMemo(() => {
         if (allLocations.length === 0) return '#';
         if (allLocations.length === 1) {
@@ -178,22 +187,48 @@ const MapView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinerary }) 
                     Open Route in Google Maps
                 </Button>
              </div>
+             
+             <div className="bg-amber-900/20 border border-amber-700/50 text-amber-200 px-4 py-3 rounded-lg text-sm mb-4 flex items-start gap-3">
+                 <ICONS.SparklesIcon className="w-5 h-5 flex-shrink-0 mt-0.5 text-amber-400" />
+                 <p>AI-generated locations can sometimes be inaccurate. Please double-check pins and addresses in Google Maps before you go.</p>
+             </div>
+
              <div className="bg-gray-900/50 border border-gray-700 rounded-lg p-4">
                  {allLocations.length > 0 ? (
                     <ul className="space-y-3">
                         {allLocations.map((loc, i) => {
                             const singleLocationUrl = `https://www.google.com/maps?q=${loc.latitude},${loc.longitude}(${encodeURIComponent(loc.name)})`;
+                            const isCopied = copiedLocation === loc.name;
                             return (
-                                <li key={i}>
+                                <li key={i} className="flex items-center gap-2">
                                     <a
                                         href={singleLocationUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="flex items-center gap-3 p-3 bg-gray-700 rounded-md hover:bg-gray-600 transition-colors"
+                                        className="flex-grow flex items-center gap-3 p-3 bg-gray-700 rounded-md hover:bg-gray-600 transition-colors"
                                     >
                                         <ICONS.MapPinIcon className="text-teal-400 flex-shrink-0"/>
-                                        <span className="font-semibold text-white">{loc.name}</span>
+                                        <span className="font-semibold text-white flex-grow truncate">{loc.name}</span>
                                     </a>
+                                    <Button 
+                                        variant="secondary" 
+                                        size="sm" 
+                                        onClick={() => handleCopyLocation(loc.name)}
+                                        className="w-10 h-10 flex-shrink-0 p-0"
+                                        aria-label={`Copy location: ${loc.name}`}
+                                    >
+                                        <AnimatePresence mode="wait">
+                                            <motion.div
+                                                key={isCopied ? 'copied' : 'copy'}
+                                                initial={{ opacity: 0, scale: 0.8 }}
+                                                animate={{ opacity: 1, scale: 1 }}
+                                                exit={{ opacity: 0, scale: 0.8 }}
+                                                transition={{ duration: 0.15 }}
+                                            >
+                                                {isCopied ? <ICONS.CopyIcon className="w-5 h-5 text-green-400" /> : <ICONS.CopyIcon className="w-5 h-5" />}
+                                            </motion.div>
+                                        </AnimatePresence>
+                                    </Button>
                                 </li>
                             );
                         })}
