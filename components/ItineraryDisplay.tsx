@@ -87,7 +87,7 @@ const ItineraryView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinera
     const [filter, setFilter] = useState<ActivityCategory>(ActivityCategory.All);
     
     return (
-         <div className="flex-1 overflow-y-auto">
+         <div className="md:flex-1 md:overflow-y-auto">
             <div className="p-2 border-b border-gray-700 sticky top-0 bg-gray-800/80 backdrop-blur-sm z-10 no-print">
                 <div className="flex flex-wrap gap-2">
                     {ACTIVITY_FILTERS.map(f => (
@@ -123,7 +123,7 @@ const ItineraryView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinera
 };
 
 const TravelAndStayView: React.FC<{ travel: TravelDetail[], stay: StayDetail[] }> = ({ travel, stay }) => (
-    <div className="p-4 sm:p-6 space-y-8 overflow-y-auto">
+    <div className="p-4 sm:p-6 space-y-8 md:overflow-y-auto">
         <div>
             <h3 className="text-2xl font-bold flex items-center gap-3 text-white"><ICONS.TicketIcon/> Travel</h3>
             <div className="mt-4 space-y-4">
@@ -171,22 +171,32 @@ const MapView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinerary }) 
     }, [allLocations]);
 
     return (
-        <div className="p-4 sm:p-6 overflow-y-auto">
+        <div className="p-4 sm:p-6 md:overflow-y-auto">
              <div className="flex justify-between items-center mb-4">
                 <h3 className="text-2xl font-bold text-white">Locations Overview</h3>
                 <Button as="a" href={googleMapsUrl} target="_blank" rel="noopener noreferrer" disabled={allLocations.length === 0} className="!inline-flex">
-                    Open in Google Maps
+                    Open Route in Google Maps
                 </Button>
              </div>
              <div className="bg-gray-900/50 border border-gray-700 rounded-lg p-4">
                  {allLocations.length > 0 ? (
                     <ul className="space-y-3">
-                        {allLocations.map((loc, i) => (
-                            <li key={i} className="flex items-center gap-3 p-3 bg-gray-700 rounded-md">
-                                <ICONS.MapPinIcon className="text-teal-400 flex-shrink-0"/>
-                                <span className="font-semibold text-white">{loc.name}</span>
-                            </li>
-                        ))}
+                        {allLocations.map((loc, i) => {
+                            const singleLocationUrl = `https://www.google.com/maps?q=${loc.latitude},${loc.longitude}(${encodeURIComponent(loc.name)})`;
+                            return (
+                                <li key={i}>
+                                    <a
+                                        href={singleLocationUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-center gap-3 p-3 bg-gray-700 rounded-md hover:bg-gray-600 transition-colors"
+                                    >
+                                        <ICONS.MapPinIcon className="text-teal-400 flex-shrink-0"/>
+                                        <span className="font-semibold text-white">{loc.name}</span>
+                                    </a>
+                                </li>
+                            );
+                        })}
                     </ul>
                  ) : (
                     <p className="text-gray-400 text-center py-8">No locations to display on the map.</p>
@@ -197,7 +207,7 @@ const MapView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinerary }) 
 };
 
 const WeatherView: React.FC<{ forecasts: WeatherForecast[] }> = ({ forecasts }) => (
-    <div className="p-4 sm:p-6 overflow-y-auto">
+    <div className="p-4 sm:p-6 md:overflow-y-auto">
         <h2 className="text-2xl font-bold mb-4 text-white">Weather Forecast</h2>
         {forecasts.map(forecast => (
             <div key={forecast.destination} className="mb-6">
@@ -247,7 +257,7 @@ const PackingListView: React.FC<{ packingList: PackingListCategory[] }> = ({ pac
     }
 
     return (
-        <div className="p-4 sm:p-6 space-y-6 overflow-y-auto">
+        <div className="p-4 sm:p-6 space-y-6 md:overflow-y-auto">
             <h2 className="text-2xl font-bold text-white">Suggested Packing List</h2>
             {packingList.map(category => (
                 <div key={category.category}>
@@ -373,7 +383,7 @@ const FeedbackView: React.FC<{
     };
 
     return (
-        <div className="p-4 sm:p-6 space-y-8 overflow-y-auto">
+        <div className="p-4 sm:p-6 space-y-8 md:overflow-y-auto">
             <h2 className="text-2xl font-bold text-white">Feedback & Reviews</h2>
             
             {/* AI Summary Section */}
@@ -495,7 +505,7 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
             initial={{ opacity: 0, y: 50 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="bg-gray-800/50 rounded-2xl border border-gray-700 backdrop-blur-sm flex flex-col h-[calc(100vh-10rem)] printable-content"
+            className="bg-gray-800/50 rounded-2xl border border-gray-700 backdrop-blur-sm flex flex-col md:h-[calc(100vh-10rem)] printable-content"
         >
             <div className="p-4 md:p-6 border-b border-gray-700 no-print">
                 <div className="flex flex-col md:flex-row justify-between md:items-start gap-4">
@@ -524,7 +534,7 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
                 </div>
             </div>
 
-            <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+            <div className="flex flex-col md:flex-row md:flex-1 md:overflow-hidden">
                 <nav className="w-full md:w-56 border-b md:border-b-0 md:border-r border-gray-700 p-2 md:p-4 no-print">
                     <div className="flex flex-row md:flex-col gap-2 overflow-x-auto hide-scrollbar">
                         <NavItem active={activeView === 'itinerary'} onClick={() => setActiveView('itinerary')} icon={<ICONS.ListIcon/>} label="Itinerary" />
@@ -535,7 +545,7 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
                         <NavItem active={activeView === 'feedback'} onClick={() => setActiveView('feedback')} icon={<ICONS.MessageSquareIcon/>} label="Feedback" />
                     </div>
                 </nav>
-                <div className="flex-1 flex flex-col bg-gray-800 overflow-hidden">
+                <div className="flex flex-col bg-gray-800 md:flex-1 md:overflow-hidden">
                      {renderActiveView()}
                 </div>
             </div>
