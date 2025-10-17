@@ -83,6 +83,7 @@ function buildPrompt(formData: TripPlanForm): string {
 
 1.  **Trip Title:** Create a catchy title for the trip.
 2.  **Summary:**
+    *   Set the \`currency\` field to the user's specified currency (e.g., "${formData.currency}").
     *   Calculate the \`totalEstimatedCost\` for the entire trip, ensuring it respects the budget constraint.
     *   Provide \`budgetFeedback\` based on the rules above.
     *   Provide a day-by-day weather forecast for each destination for the given dates. Include high and low temperatures in Celsius and a brief condition description.
@@ -113,6 +114,7 @@ const itinerarySchema = {
                 totalEstimatedCost: { type: Type.NUMBER },
                 budgetFeedback: { type: Type.STRING },
                 suggestedBudget: { type: Type.NUMBER, nullable: true },
+                currency: { type: Type.STRING },
                 weatherForecasts: {
                     type: Type.ARRAY,
                     items: {
@@ -137,7 +139,7 @@ const itinerarySchema = {
                     },
                 },
             },
-            required: ['totalEstimatedCost', 'budgetFeedback', 'weatherForecasts'],
+            required: ['totalEstimatedCost', 'budgetFeedback', 'weatherForecasts', 'currency'],
         },
         travelAndStay: {
             type: Type.OBJECT,

@@ -25,7 +25,7 @@ const Hero: React.FC<{ onPlanTrip: () => void }> = ({ onPlanTrip }) => {
                 <div className="mt-8">
                     <Button onClick={onPlanTrip} size="lg">
                         <ICONS.SparklesIcon className="mr-2 h-5 w-5"/>
-                        Start Planning Your Voyage
+                        Get Started
                     </Button>
                 </div>
             </div>

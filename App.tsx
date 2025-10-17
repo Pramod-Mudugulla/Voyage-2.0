@@ -5,37 +5,45 @@ import ItineraryDisplay from './components/ItineraryDisplay';
 import LoadingScreen from './components/LoadingScreen';
 import MyTrips from './components/MyTrips';
 import SettingsModal from './components/SettingsModal';
-import { Itinerary, TripPlanForm, AppSettings } from './types';
+import AuthModal from './components/auth/AuthModal';
+import ProfileView from './components/auth/ProfileView';
+import { Itinerary, TripPlanForm, AppSettings, User } from './types';
 import { generateItinerary } from './services/geminiService';
-import { getSavedTrips, saveTrip, deleteTrip, getSettings, saveSettings } from './services/storageService';
+import * as storageService from './services/storageService';
+import * as authService from './services/authService';
 import Hero from './components/Hero';
 
-type AppState = 'LANDING' | 'MAIN_APP';
-type AppView = 'FORM' | 'LOADING' | 'ITINERARY' | 'MY_TRIPS';
+type AppView = 'FORM' | 'LOADING' | 'ITINERARY' | 'MY_TRIPS' | 'PROFILE';
 
 const App: React.FC = () => {
-    const [appState, setAppState] = useState<AppState>('LANDING');
+    const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [itinerary, setItinerary] = useState<Itinerary | null>(null);
     const [view, setView] = useState<AppView>('FORM');
     const [error, setError] = useState<string | null>(null);
     const [savedTrips, setSavedTrips] = useState<Itinerary[]>([]);
-    const [settings, setSettings] = useState<AppSettings>(getSettings());
+    const [settings, setSettings] = useState<AppSettings>({ defaultCurrency: 'USD' });
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+    const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
     useEffect(() => {
-        setSavedTrips(getSavedTrips());
-        setSettings(getSettings());
+        const user = authService.getCurrentUser();
+        if (user) {
+            setCurrentUser(user);
+            setSavedTrips(storageService.getSavedTrips(user.id));
+            setSettings(storageService.getSettings(user.id));
+        }
     }, []);
 
     const handleGeneratePlan = useCallback(async (formData: TripPlanForm) => {
+        if (!currentUser) return;
         setView('LOADING');
         setError(null);
         setItinerary(null);
         try {
             const generatedPlan = await generateItinerary(formData);
             const newItinerary = { ...generatedPlan, id: Date.now().toString() };
-            saveTrip(newItinerary);
-            setSavedTrips(getSavedTrips());
+            storageService.saveTrip(currentUser.id, newItinerary);
+            setSavedTrips(storageService.getSavedTrips(currentUser.id));
             setItinerary(newItinerary);
             setView('ITINERARY');
         } catch (err) {
@@ -44,17 +52,20 @@ const App: React.FC = () => {
             setError(errorMessage);
             setView('FORM');
         }
-    }, []);
+    }, [currentUser]);
     
     const handlePlanNewTrip = () => {
         setItinerary(null);
         setError(null);
         setView('FORM');
-        setAppState('MAIN_APP');
     };
 
     const handleViewMyTrips = () => {
         setView('MY_TRIPS');
+    };
+    
+    const handleViewProfile = () => {
+        setView('PROFILE');
     };
 
     const handleViewTrip = (trip: Itinerary) => {
@@ -63,18 +74,21 @@ const App: React.FC = () => {
     };
 
     const handleDeleteTrip = (tripId: string) => {
-        deleteTrip(tripId);
-        setSavedTrips(getSavedTrips());
+        if (!currentUser) return;
+        storageService.deleteTrip(currentUser.id, tripId);
+        setSavedTrips(storageService.getSavedTrips(currentUser.id));
     };
     
     const handleUpdateTrip = (updatedTrip: Itinerary) => {
-        saveTrip(updatedTrip);
+        if (!currentUser) return;
+        storageService.saveTrip(currentUser.id, updatedTrip);
         setItinerary(updatedTrip);
-        setSavedTrips(getSavedTrips());
+        setSavedTrips(storageService.getSavedTrips(currentUser.id));
     };
 
     const handleSaveSettings = (newSettings: AppSettings) => {
-        saveSettings(newSettings);
+        if (!currentUser) return;
+        storageService.saveSettings(currentUser.id, newSettings);
         setSettings(newSettings);
         setIsSettingsOpen(false);
     };
@@ -90,7 +104,7 @@ const App: React.FC = () => {
                 await navigator.share(shareData);
             } else {
                 await navigator.clipboard.writeText(window.location.href);
-                alert('App link copied to clipboard!'); // Simple feedback
+                alert('App link copied to clipboard!');
             }
         } catch (error) {
             console.error('Error sharing:', error);
@@ -103,11 +117,40 @@ const App: React.FC = () => {
         }
     };
 
-    const handleEnterMainApp = () => {
-        setAppState('MAIN_APP');
+    const handleLogin = (user: User) => {
+        setCurrentUser(user);
+        setSavedTrips(storageService.getSavedTrips(user.id));
+        setSettings(storageService.getSettings(user.id));
+        setIsAuthModalOpen(false);
     };
 
+    const handleSignup = (user: User) => {
+        setCurrentUser(user);
+        setSavedTrips([]); // New user has no trips
+        setSettings(storageService.getSettings(user.id)); // Get default settings
+        setIsAuthModalOpen(false);
+    };
+    
+    const handleLogout = () => {
+        authService.logout();
+        setCurrentUser(null);
+        setView('FORM');
+        setItinerary(null);
+        setSavedTrips([]);
+    };
+    
+    const handleUpdateProfile = (updatedUser: User) => {
+        const user = authService.updateUser(updatedUser);
+        if (user) {
+            setCurrentUser(user);
+            alert("Profile updated successfully!");
+        }
+    };
+
+
     const renderContent = () => {
+        if (!currentUser) return null;
+
         switch (view) {
             case 'LOADING':
                 return <LoadingScreen />;
@@ -115,6 +158,8 @@ const App: React.FC = () => {
                 return itinerary && <ItineraryDisplay itinerary={itinerary} onPlanNewTrip={handlePlanNewTrip} onUpdateTrip={handleUpdateTrip} />;
             case 'MY_TRIPS':
                 return <MyTrips trips={savedTrips} onViewTrip={handleViewTrip} onDeleteTrip={handleDeleteTrip} onPlanNewTrip={handlePlanNewTrip} />;
+            case 'PROFILE':
+                return <ProfileView user={currentUser} onUpdateProfile={handleUpdateProfile} />;
             case 'FORM':
             default:
                 return (
@@ -125,17 +170,33 @@ const App: React.FC = () => {
         }
     };
 
-    if (appState === 'LANDING') {
+    if (!currentUser) {
         return (
-            <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-black text-gray-200 font-sans flex items-center justify-center p-4">
-                <Hero onPlanTrip={handleEnterMainApp} />
-            </div>
+            <>
+                <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-black text-gray-200 font-sans flex items-center justify-center p-4">
+                    <Hero onPlanTrip={() => setIsAuthModalOpen(true)} />
+                </div>
+                <AuthModal
+                    isOpen={isAuthModalOpen}
+                    onClose={() => setIsAuthModalOpen(false)}
+                    onLogin={handleLogin}
+                    onSignup={handleSignup}
+                />
+            </>
         );
     }
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-black text-gray-200 font-sans">
-            <Header onShowMyTrips={handleViewMyTrips} onShowSettings={() => setIsSettingsOpen(true)} onShare={handleShare} onGoHome={handlePlanNewTrip} />
+            <Header
+                user={currentUser}
+                onShowMyTrips={handleViewMyTrips}
+                onShowSettings={() => setIsSettingsOpen(true)}
+                onShare={handleShare}
+                onGoHome={handlePlanNewTrip}
+                onLogout={handleLogout}
+                onShowProfile={handleViewProfile}
+            />
             <main className="p-3 sm:p-6 md:p-8 pb-20">
                 {renderContent()}
             </main>

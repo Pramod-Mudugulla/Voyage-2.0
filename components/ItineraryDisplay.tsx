@@ -5,6 +5,20 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Button from './ui/Button';
 import { summarizeReviews } from '../services/geminiService';
 
+const getCurrencySymbol = (currencyCode: string): string => {
+    const symbols: { [key: string]: string } = {
+        'USD': '$',
+        'EUR': '€',
+        'GBP': '£',
+        'JPY': '¥',
+        'CAD': '$',
+        'AUD': '$',
+        'INR': '₹',
+    };
+    return symbols[currencyCode] || '$'; // Default to '$' if not found
+};
+
+
 type ItineraryView = 'itinerary' | 'map' | 'weather' | 'travel_lodging' | 'packing' | 'feedback';
 
 interface ItineraryDisplayProps {
@@ -25,7 +39,7 @@ const NavItem: React.FC<{ active: boolean; onClick: () => void; icon: React.Reac
     </button>
 );
 
-const EventCard: React.FC<{ event: Event }> = ({ event }) => {
+const EventCard: React.FC<{ event: Event; currencySymbol: string }> = ({ event, currencySymbol }) => {
     const [isHintVisible, setHintVisible] = useState(false);
     const isComplexEvent = event.category === ActivityCategory.Travel || event.category === ActivityCategory.Lodging;
 
@@ -72,7 +86,7 @@ const EventCard: React.FC<{ event: Event }> = ({ event }) => {
                 </h4>
                 <p className="text-gray-300 mt-1">{event.description}</p>
                 <div className="text-xs mt-2 flex flex-wrap gap-x-4 gap-y-1 text-gray-400">
-                    <span>Cost: ~${event.estimatedCost}/person</span>
+                    <span>Cost: ~{currencySymbol}{event.estimatedCost}/person</span>
                     <a href={`https://www.google.com/maps?q=${event.location.latitude},${event.location.longitude}(${encodeURIComponent(event.location.name)})`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-teal-400">
                         <ICONS.MapPinIcon /> {event.location.name}
                     </a>
@@ -83,7 +97,7 @@ const EventCard: React.FC<{ event: Event }> = ({ event }) => {
     );
 };
 
-const ItineraryView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinerary }) => {
+const ItineraryView: React.FC<{ dailyItinerary: DailyPlan[]; currencySymbol: string }> = ({ dailyItinerary, currencySymbol }) => {
     const [filter, setFilter] = useState<ActivityCategory>(ActivityCategory.All);
     
     return (
@@ -111,7 +125,7 @@ const ItineraryView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinera
                             <div className="relative">
                                 <div className="border-l-2 border-gray-700 absolute left-5 top-0 bottom-0 -z-10"></div>
                                 <AnimatePresence>
-                                    {filteredEvents.map((event, index) => <EventCard key={index} event={event} />)}
+                                    {filteredEvents.map((event, index) => <EventCard key={index} event={event} currencySymbol={currencySymbol} />)}
                                 </AnimatePresence>
                             </div>
                         </div>
@@ -122,7 +136,7 @@ const ItineraryView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinera
     );
 };
 
-const TravelAndStayView: React.FC<{ travel: TravelDetail[], stay: StayDetail[] }> = ({ travel, stay }) => (
+const TravelAndStayView: React.FC<{ travel: TravelDetail[], stay: StayDetail[], currencySymbol: string }> = ({ travel, stay, currencySymbol }) => (
     <div className="p-4 sm:p-6 space-y-8 md:overflow-y-auto">
         <div>
             <h3 className="text-2xl font-bold flex items-center gap-3 text-white"><ICONS.TicketIcon/> Travel</h3>
@@ -131,7 +145,7 @@ const TravelAndStayView: React.FC<{ travel: TravelDetail[], stay: StayDetail[] }
                     <div key={i} className="bg-gray-900/50 p-4 rounded-lg border border-gray-700">
                         <p className="font-bold text-lg text-teal-400">{item.type}</p>
                         <p className="text-gray-300 mt-1">{item.details}</p>
-                        <p className="text-sm text-gray-400 mt-2">Estimated Cost: ${item.cost}</p>
+                        <p className="text-sm text-gray-400 mt-2">Estimated Cost: {currencySymbol}{item.cost}</p>
                         <a href={item.bookingLink} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 text-sm text-teal-300 hover:text-teal-200 font-semibold">Book Now &rarr;</a>
                     </div>
                 ))}
@@ -144,7 +158,7 @@ const TravelAndStayView: React.FC<{ travel: TravelDetail[], stay: StayDetail[] }
                     <div key={i} className="bg-gray-900/50 p-4 rounded-lg border border-gray-700">
                         <p className="font-bold text-lg text-teal-400">{item.name}</p>
                         <p className="text-gray-300 mt-1">{item.details}</p>
-                        <p className="text-sm text-gray-400 mt-2">Estimated Cost: ${item.cost}</p>
+                        <p className="text-sm text-gray-400 mt-2">Estimated Cost: {currencySymbol}{item.cost}</p>
                         <a href={item.bookingLink} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 text-sm text-teal-300 hover:text-teal-200 font-semibold">Book Now &rarr;</a>
                     </div>
                 ))}
@@ -504,6 +518,8 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
     const [activeView, setActiveView] = useState<ItineraryView>('itinerary');
     const [copied, setCopied] = useState(false);
 
+    const currencySymbol = useMemo(() => getCurrencySymbol(itinerary.summary.currency || 'USD'), [itinerary.summary.currency]);
+
     const handleShare = () => {
         const url = window.location.href;
         navigator.clipboard.writeText(url).then(() => {
@@ -519,13 +535,13 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
     const renderActiveView = () => {
         switch(activeView) {
             case 'itinerary':
-                return <ItineraryView dailyItinerary={itinerary.dailyItinerary} />;
+                return <ItineraryView dailyItinerary={itinerary.dailyItinerary} currencySymbol={currencySymbol} />;
             case 'map':
                 return <MapView dailyItinerary={itinerary.dailyItinerary} />;
             case 'weather':
                 return <WeatherView forecasts={itinerary.summary.weatherForecasts} />;
             case 'travel_lodging':
-                return <TravelAndStayView travel={itinerary.travelAndStay.travel} stay={itinerary.travelAndStay.stay} />;
+                return <TravelAndStayView travel={itinerary.travelAndStay.travel} stay={itinerary.travelAndStay.stay} currencySymbol={currencySymbol} />;
             case 'packing':
                 return <PackingListView packingList={itinerary.packingList} />;
             case 'feedback':
@@ -548,7 +564,7 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
                         <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-white tracking-tight">{itinerary.tripTitle}</h2>
                          <div className="mt-2 text-sm text-gray-400">
                              <span>Total Est. Cost: </span>
-                             <span className="font-bold text-teal-400">${itinerary.summary.totalEstimatedCost.toLocaleString()}</span>
+                             <span className="font-bold text-teal-400">{currencySymbol}{itinerary.summary.totalEstimatedCost.toLocaleString()}</span>
                              <span className="mx-2">|</span>
                              <span>{itinerary.summary.budgetFeedback}</span>
                          </div>

@@ -126,6 +126,7 @@ export interface TripSummary {
     budgetFeedback: string;
     suggestedBudget?: number;
     weatherForecasts: WeatherForecast[];
+    currency: string;
 }
 
 export interface PackingListCategory {
@@ -165,4 +166,14 @@ export interface Itinerary {
 
 export interface AppSettings {
     defaultCurrency: string;
+}
+
+export interface UserProfile {
+    name: string;
+    email: string;
+    profilePicUrl: string;
+}
+
+export interface User extends UserProfile {
+    id: string;
 }
