@@ -61,12 +61,12 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
     }, [handleClickOutside]);
 
     return (
-        <div className={`w-full relative ${className}`} ref={wrapperRef}>
-            {label && <label htmlFor={inputId} className="block text-sm font-medium text-gray-300 mb-1">{label}</label>}
+        <div className={`w-full relative text-left ${className}`} ref={wrapperRef}>
+            {label && <label htmlFor={inputId} className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">{label}</label>}
             <input
                 id={inputId}
                 name={name}
-                className={`w-full bg-gray-900 border border-gray-600 rounded-lg px-3 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors ${error ? 'border-red-500 focus:ring-red-500' : ''}`}
+                className={`w-full bg-light-bg dark:bg-dark-bg border border-light-divider dark:border-dark-divider rounded-xl px-4 py-3 text-light-text-primary dark:text-dark-text-primary placeholder-light-text-secondary/80 dark:placeholder-dark-text-secondary/60 focus:outline-none focus:ring-2 focus:ring-accent-blue focus:border-transparent transition-colors ${error ? 'border-red-500 focus:ring-red-500' : ''}`}
                 value={value}
                 onChange={handleInputChange}
                 onFocus={handleInputChange} 
@@ -79,13 +79,13 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
-                        className="absolute z-10 w-full bg-gray-800 border border-gray-700 rounded-md mt-1 max-h-60 overflow-auto shadow-lg"
+                        className="absolute z-10 w-full bg-light-card-bg dark:bg-dark-card-bg border border-light-divider dark:border-dark-divider rounded-md mt-1 max-h-60 overflow-auto shadow-lg"
                     >
                         {filteredSuggestions.map((suggestion, index) => (
                             <li
                                 key={index}
                                 onClick={() => handleSuggestionClick(suggestion)}
-                                className="px-4 py-2 text-gray-300 hover:bg-teal-500/20 hover:text-white cursor-pointer"
+                                className="px-4 py-2 text-light-text-secondary dark:text-dark-text-secondary hover:bg-light-bg dark:hover:bg-dark-bg hover:text-light-text-primary dark:hover:text-dark-text-primary cursor-pointer"
                             >
                                 {suggestion}
                             </li>
@@ -93,7 +93,7 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
                     </motion.ul>
                 )}
             </AnimatePresence>
-            {error && <p className="text-red-400 text-xs mt-1">{error}</p>}
+            {error && <p className="text-red-500 text-xs mt-1 text-left">{error}</p>}
         </div>
     );
 };

@@ -34,7 +34,7 @@ const App: React.FC = () => {
         }
     }, []);
 
-    const handleGeneratePlan = useCallback(async (formData: TripPlanForm) => {
+    const handleGeneratePlan = useCallback(async (formData: TripPlanForm | string) => {
         if (!currentUser) return;
         setView('LOADING');
         setError(null);
@@ -163,7 +163,7 @@ const App: React.FC = () => {
             case 'FORM':
             default:
                 return (
-                    <div id="planner-form" className="max-w-screen-md mx-auto pt-8 sm:pt-12">
+                    <div id="planner-form" className="max-w-screen-lg mx-auto pt-8 sm:pt-16">
                        <PlannerForm onGeneratePlan={handleGeneratePlan} isLoading={view === 'LOADING'} apiError={error} defaultCurrency={settings.defaultCurrency} />
                     </div>
                 );
@@ -173,7 +173,7 @@ const App: React.FC = () => {
     if (!currentUser) {
         return (
             <>
-                <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-black text-gray-200 font-sans flex items-center justify-center p-4">
+                <div className="min-h-screen font-sans flex items-center justify-center p-4">
                     <Hero onPlanTrip={() => setIsAuthModalOpen(true)} />
                 </div>
                 <AuthModal
@@ -187,7 +187,7 @@ const App: React.FC = () => {
     }
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-black text-gray-200 font-sans">
+        <div className="min-h-screen font-sans">
             <Header
                 user={currentUser}
                 onShowMyTrips={handleViewMyTrips}
@@ -201,7 +201,7 @@ const App: React.FC = () => {
                 {renderContent()}
             </main>
             <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} onSave={handleSaveSettings} currentSettings={settings} />
-            <footer className="fixed bottom-0 left-0 right-0 p-2 text-center text-xs text-gray-500 bg-gray-900/80 backdrop-blur-sm z-30 border-t border-gray-800 no-print">
+            <footer className="fixed bottom-0 left-0 right-0 p-2 text-center text-xs text-light-text-secondary dark:text-dark-text-secondary bg-light-bg/80 dark:bg-dark-bg/80 backdrop-blur-sm z-30 border-t border-light-divider dark:border-dark-divider no-print">
                 AI might make mistakes. Please check important info before planning the trip.
             </footer>
         </div>

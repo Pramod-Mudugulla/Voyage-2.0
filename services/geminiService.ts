@@ -43,7 +43,8 @@ function buildPrompt(formData: TripPlanForm): string {
 
     if (formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity) {
         prompt += `
-*   **Inter-City Travel Preference:** ${formData.interCityTravel}. (Base the main travel legs between cities on this choice, providing realistic details and costs in the 'travelAndStay' section.)`;
+*   **Inter-City Travel Preference:** ${formData.interCityTravel}. (Base the main travel legs between cities on this choice, providing realistic details and costs in the 'travelAndStay' section.)
+*   **Practicality Check:** If the user's chosen Inter-City Travel Preference is impractical for the given origin and destination(s) (e.g., choosing 'Car' for travel from New York to London), you MUST state this in the \`budgetFeedback\` field (e.g., "Note: Car travel is not possible for this route; we have planned flights instead.") and then proceed to create the itinerary using the most logical and practical alternative (e.g., 'Flight'). You must provide all necessary details and costs for this new, corrected mode of transport.`;
     }
 
     prompt += `
@@ -82,38 +83,63 @@ function buildPrompt(formData: TripPlanForm): string {
 **JSON Output Instructions:**
 
 1.  **Trip Title:** Create a catchy title for the trip.
-2.  **Summary:**
+2.  **People:** Set the \`people\` field to the number of travelers: ${formData.people}.
+3.  **Summary:**
     *   Set the \`currency\` field to the user's specified currency (e.g., "${formData.currency}").
     *   Calculate the \`totalEstimatedCost\` for the entire trip, ensuring it respects the budget constraint.
     *   Provide \`budgetFeedback\` based on the rules above.
     *   Provide a day-by-day weather forecast for each destination for the given dates. Include high and low temperatures in Celsius and a brief condition description.
-3.  **Travel & Stay:**
+4.  **Travel & Stay:**
     *   Detail main travel arrangements (flights, trains) with specific, realistic details and prices that fit the budget tier. Include realistic booking links.
     *   Suggest 1-2 lodging options per city that fit the budget tier, with details, realistic booking links, and prices.
-4.  **Daily Itinerary:**
+5.  **Daily Itinerary:**
     *   Create a day-by-day plan with a daily summary.
     *   For each event, provide a time, title, description, category, estimated cost per person, and a precise location (name, latitude, longitude).
+    *   For 'Travel' category events, the 'estimatedCost' MUST be the correct **per-person cost**. Calculate this by dividing the total cost of the corresponding item in the 'travelAndStay' section by the number of people on the trip (${formData.people}). For example, if a flight for 4 people costs $2000 in 'travelAndStay', the corresponding 'Travel' event in 'dailyItinerary' must have an 'estimatedCost' of 500. DO NOT use 0 for these costs.
+    *   Similarly, for 'Lodging' category events representing a check-in, the 'estimatedCost' MUST reflect the correct **per-person cost for the entire stay**. Calculate this by dividing the total cost of the corresponding hotel from the 'travelAndStay.stay' section by the number of people (${formData.people}). For a multi-night stay, this cost should only be associated with the 'Check-in' event. Any subsequent 'Check-out' event should have an 'estimatedCost' of 0. For example, if a hotel for 4 people costs $1200 total in 'travelAndStay', the corresponding 'Check-in' event must have an 'estimatedCost' of 300.
     *   If an event qualifies as an 'underrated place', set \`isUnderrated\` to true.
     *   Generate real-looking but placeholder booking links where applicable.
     *   Ensure all costs are broken down and accurately contribute to the \`totalEstimatedCost\`.
     *   Categories must be one of the following exact strings: 'Dining', 'Activity', 'Travel', 'Lodging', 'Other'.
     *   Use the 'Lodging' category specifically for events like hotel check-in and check-out.
     *   Use the 'Travel' category for flights, train journeys, bus trips, or moving between locations.
-5.  **Packing List:** Based on the destination(s), weather forecast, and planned activities, generate a comprehensive packing list. Group items into logical categories such as 'Clothing', 'Documents & Money', 'Toiletries', 'Electronics', and 'Miscellaneous'. Be smart about the suggestions; for a beach trip, suggest sunscreen and swimwear; for a hiking trip, suggest appropriate footwear.
+6.  **Packing List:** Based on the destination(s), weather forecast, and planned activities, generate a comprehensive packing list. Group items into logical categories such as 'Clothing', 'Documents & Money', 'Toiletries', 'Electronics', and 'Miscellaneous'. Be smart about the suggestions; for a beach trip, suggest sunscreen and swimwear; for a hiking trip, suggest appropriate footwear.
 `;
     return prompt;
+}
+
+function buildPromptFromText(promptText: string): string {
+    return `You are VOYAGE, an expert trip planner AI. Your mission is to create a detailed, luxurious, and practical travel itinerary based on the user's request below.
+
+**User's Request:**
+"${promptText}"
+
+**Your Task:**
+1.  Analyze the user's request to understand their desired destination(s), dates, budget, interests, and any other preferences.
+2.  If some information is missing (like budget, specific dates, or number of people), make reasonable and realistic assumptions. For example, assume 2 people, a moderate budget of $2000 USD, and dates in the near future if not specified. You can state your key assumptions in the \`budgetFeedback\` field.
+3.  Generate a complete travel itinerary that STRICTLY ADHERES to the JSON schema provided.
+4.  **CRITICAL Instructions on Budget and Pricing:** Follow all the budget, pricing, and cost estimation rules. Every single item that requires payment MUST have a non-zero \`cost\` or \`estimatedCost\`. The prices must be realistic. The \`totalEstimatedCost\` must be the exact mathematical sum of all individual costs.
+5.  Set the \`people\` field to the number of people you assumed (e.g., 2).
+6.  Create a catchy \`tripTitle\`.
+7.  Provide a \`weatherForecast\` for the destination(s) and dates.
+8.  Detail \`travelAndStay\` options.
+9.  Create a full \`dailyItinerary\`.
+10. Suggest a relevant \`packingList\` based on the weather and activities.
+
+The final output MUST be a valid JSON object that adheres to the provided schema. Do not output any other text, just the JSON.`;
 }
 
 const itinerarySchema = {
     type: Type.OBJECT,
     properties: {
         tripTitle: { type: Type.STRING },
+        people: { type: Type.INTEGER },
         summary: {
             type: Type.OBJECT,
             properties: {
                 totalEstimatedCost: { type: Type.NUMBER },
                 budgetFeedback: { type: Type.STRING },
-                suggestedBudget: { type: Type.NUMBER, nullable: true },
+                suggestedBudget: { type: Type.NUMBER },
                 currency: { type: Type.STRING },
                 weatherForecasts: {
                     type: Type.ARRAY,
@@ -200,8 +226,8 @@ const itinerarySchema = {
                                     },
                                     required: ['name', 'latitude', 'longitude'],
                                 },
-                                bookingLink: { type: Type.STRING, nullable: true },
-                                isUnderrated: { type: Type.BOOLEAN, nullable: true },
+                                bookingLink: { type: Type.STRING },
+                                isUnderrated: { type: Type.BOOLEAN },
                             },
                             required: ['time', 'title', 'description', 'category', 'estimatedCost', 'location'],
                         },
@@ -225,12 +251,15 @@ const itinerarySchema = {
             },
         },
     },
-    required: ['tripTitle', 'summary', 'travelAndStay', 'dailyItinerary', 'packingList'],
+    required: ['tripTitle', 'people', 'summary', 'travelAndStay', 'dailyItinerary', 'packingList'],
 };
 
-export const generateItinerary = async (formData: TripPlanForm): Promise<Itinerary> => {
+export const generateItinerary = async (formData: TripPlanForm | string): Promise<Itinerary> => {
     try {
-        const prompt = buildPrompt(formData);
+        const prompt = typeof formData === 'string'
+            ? buildPromptFromText(formData)
+            : buildPrompt(formData);
+
         const response = await ai.models.generateContent({
             model: "gemini-2.5-flash",
             contents: prompt,

@@ -1,11 +1,41 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>VOYAGE: AI Trip Planner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+            },
+            colors: {
+              // Light Theme
+              'light-bg': '#F5F5F7',
+              'light-card-bg': '#FFFFFF',
+              'light-text-primary': '#1D1D1F',
+              'light-text-secondary': '#6E6E73',
+              'light-divider': '#DCDCDD',
+              'accent-blue': '#007AFF',
+              // Dark Theme
+              'dark-bg': '#000000',
+              'dark-card-bg': '#1C1C1E',
+              'dark-text-primary': '#F5F5F7',
+              'dark-text-secondary': '#8E8E93',
+              'dark-divider': '#3A3A3C',
+            }
+          }
+        }
+      }
+    </script>
     <style>
       /* Custom scrollbar for a more premium feel */
       ::-webkit-scrollbar {
@@ -13,15 +43,27 @@
         height: 8px;
       }
       ::-webkit-scrollbar-track {
-        background: #1a202c; /* dark gray */
+        background: #F5F5F7; /* light-bg */
       }
       ::-webkit-scrollbar-thumb {
-        background: #4a5568; /* medium gray */
+        background: #DCDCDD; /* light-divider */
         border-radius: 4px;
       }
       ::-webkit-scrollbar-thumb:hover {
-        background: #718096; /* light gray */
+        background: #AEAEB2; 
       }
+
+      /* Dark mode scrollbar */
+      html.dark ::-webkit-scrollbar-track {
+        background: #000000; /* dark-bg */
+      }
+      html.dark ::-webkit-scrollbar-thumb {
+        background: #3A3A3C; /* dark-divider */
+      }
+      html.dark ::-webkit-scrollbar-thumb:hover {
+        background: #6E6E73;
+      }
+
       /* Utility to hide scrollbars for horizontally scrolling elements */
       .hide-scrollbar::-webkit-scrollbar {
         display: none;
@@ -31,6 +73,10 @@
         scrollbar-width: none;  /* Firefox */
       }
       @media print {
+        html.dark body {
+            background-color: #ffffff !important;
+            color: #000000 !important;
+        }
         body {
             background-color: #ffffff !important;
             color: #000000 !important;
@@ -62,6 +108,14 @@
         }
       }
     </style>
+     <script>
+        // On page load or when changing themes, best to add inline in `head` to avoid FOUC
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark')
+        } else {
+          document.documentElement.classList.remove('dark')
+        }
+    </script>
   <script type="importmap">
 {
   "imports": {
@@ -74,7 +128,7 @@
 }
 </script>
 </head>
-  <body class="bg-gray-900 text-white antialiased">
+  <body class="bg-light-bg text-light-text-primary dark:bg-dark-bg dark:text-dark-text-primary font-sans antialiased transition-colors duration-300">
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
   </body>

@@ -57,3 +57,4 @@ export const PrintIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => <Ic
 export const GemIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => <Icon {...props}><path d="M6 3h12l4 6-10 13L2 9Z" /><path d="M12 22 6 9l-4 6h20l-4-6Z" /></Icon>;
 export const StarIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => <Icon {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></Icon>;
 export const MessageSquareIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => <Icon {...props}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></Icon>;
+export const ShipIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => <Icon {...props}><path d="M2 21h12" /><path d="M19.5 21h-3" /><path d="M22 19.5h-5" /><path d="M22 17H2l2-11h11l3.5 4 3.5 3.5Z" /><path d="M10 17h.01" /><path d="M13 17h.01" /><path d="m16 17-.5-5" /><path d="M10 6h4" /></Icon>;

@@ -1,3 +1,4 @@
+// FIX: Removed self-import of 'PlanType' which was causing a conflict with its own declaration.
 export enum PlanType {
     DestinationOnly = 'DestinationOnly',
     FullTrip = 'FullTrip',
@@ -7,7 +8,9 @@ export enum PlanType {
 export enum InterCityTravel {
     Flight = 'Flight',
     Train = 'Train',
-    Bus = 'Bus'
+    Bus = 'Bus',
+    Car = 'Car',
+    Ship = 'Ship',
 }
 
 export enum RentalVehicle {
@@ -152,6 +155,7 @@ export interface Comment {
 export interface Itinerary {
     id: string;
     tripTitle: string;
+    people: number;
     summary: TripSummary;
     travelAndStay: {
         travel: TravelDetail[];

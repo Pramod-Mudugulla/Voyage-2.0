@@ -1,14 +1,15 @@
 
+
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ICONS } from '../constants';
 import Spinner from './ui/Spinner';
 
 const loadingSteps = [
-    { text: "Charting the course to your next adventure...", icon: <ICONS.MountainIcon className="w-16 h-16 text-teal-400" /> },
-    { text: "Discovering hidden gems and local secrets...", icon: <ICONS.CityscapeIcon className="w-16 h-16 text-teal-400" /> },
-    { text: "Packing the perfect weather forecast...", icon: <ICONS.BeachIcon className="w-16 h-16 text-teal-400" /> },
-    { text: "Finalizing your personalized travel blueprint...", icon: <ICONS.MapIcon className="w-16 h-16 text-teal-400" /> },
+    { text: "Charting the course to your next adventure...", icon: <ICONS.MountainIcon className="w-16 h-16 text-accent-blue" /> },
+    { text: "Discovering hidden gems and local secrets...", icon: <ICONS.CityscapeIcon className="w-16 h-16 text-accent-blue" /> },
+    { text: "Packing the perfect weather forecast...", icon: <ICONS.BeachIcon className="w-16 h-16 text-accent-blue" /> },
+    { text: "Finalizing your personalized travel blueprint...", icon: <ICONS.MapIcon className="w-16 h-16 text-accent-blue" /> },
 ];
 
 
@@ -50,7 +51,7 @@ const LoadingScreen: React.FC = () => {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
                         transition={{ duration: 0.5, delay: 0.1 }}
-                        className="text-lg text-gray-300 absolute inset-0"
+                        className="text-lg text-light-text-secondary dark:text-dark-text-secondary absolute inset-0"
                     >
                        {currentStep.text}
                     </motion.p>

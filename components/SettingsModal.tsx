@@ -1,4 +1,5 @@
 
+
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AppSettings } from '../types';
@@ -39,12 +40,12 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onSave, 
                         initial={{ scale: 0.9, y: 20 }}
                         animate={{ scale: 1, y: 0 }}
                         exit={{ scale: 0.9, y: 20 }}
-                        className="bg-gray-800 rounded-2xl border border-gray-700 p-6 w-full max-w-md relative"
+                        className="bg-light-card-bg dark:bg-dark-card-bg rounded-2xl border border-light-divider dark:border-dark-divider p-6 w-full max-w-md relative"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex justify-between items-center mb-6">
-                            <h2 className="text-2xl font-bold text-white">Settings</h2>
-                            <button onClick={onClose} className="p-1 text-gray-400 hover:text-white rounded-full">
+                            <h2 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary">Settings</h2>
+                            <button onClick={onClose} className="p-1 text-light-text-secondary dark:text-dark-text-secondary hover:text-light-text-primary dark:hover:text-dark-text-primary rounded-full">
                                 <ICONS.XIcon className="w-6 h-6" />
                             </button>
                         </div>

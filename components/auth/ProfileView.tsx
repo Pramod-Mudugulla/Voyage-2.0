@@ -44,16 +44,16 @@ const ProfileView: React.FC<ProfileViewProps> = ({ user, onUpdateProfile }) => {
             transition={{ duration: 0.5, ease: 'easeOut' }}
             className="max-w-screen-md mx-auto"
         >
-            <div className="bg-gray-800/50 p-6 md:p-8 rounded-2xl border border-gray-700 backdrop-blur-sm">
+            <div className="bg-light-card-bg/50 dark:bg-dark-card-bg/30 p-6 md:p-8 rounded-2xl border border-light-divider dark:border-dark-divider backdrop-blur-sm">
                 <div className="flex flex-col sm:flex-row items-center gap-6 mb-8">
                     <img
                         src={profileData.profilePicUrl || `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(profileData.name)}`}
                         alt="Profile"
-                        className="w-24 h-24 rounded-full object-cover border-4 border-gray-700"
+                        className="w-24 h-24 rounded-full object-cover border-4 border-light-divider dark:border-dark-divider"
                     />
                     <div>
-                        <h2 className="text-3xl font-bold text-white">{user.name}</h2>
-                        <p className="text-gray-400">{user.email}</p>
+                        <h2 className="text-3xl font-bold text-light-text-primary dark:text-dark-text-primary">{user.name}</h2>
+                        <p className="text-light-text-secondary dark:text-dark-text-secondary">{user.email}</p>
                     </div>
                 </div>
 
@@ -81,7 +81,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ user, onUpdateProfile }) => {
                         disabled={!isEditing}
                     />
 
-                    <div className="flex justify-end gap-4 mt-8 pt-6 border-t border-gray-700">
+                    <div className="flex justify-end gap-4 mt-8 pt-6 border-t border-light-divider dark:border-dark-divider">
                         {isEditing ? (
                             <>
                                 <Button type="button" variant="outline" onClick={() => { setIsEditing(false); setProfileData(user); }}>

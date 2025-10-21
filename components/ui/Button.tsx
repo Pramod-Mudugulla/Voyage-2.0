@@ -19,18 +19,18 @@ const Button: React.FC<ButtonProps> = ({
     as = 'button',
     ...props
 }) => {
-    const baseStyles = 'inline-flex items-center justify-center font-semibold rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed';
+    const baseStyles = 'inline-flex items-center justify-center font-semibold rounded-xl focus:outline-none focus:ring-4 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed tracking-wide';
 
     const variantStyles = {
-        primary: 'bg-teal-500 text-white hover:bg-teal-600 focus:ring-teal-500',
-        secondary: 'bg-gray-700 text-gray-200 hover:bg-gray-600 focus:ring-gray-500',
-        outline: 'bg-transparent border border-gray-600 text-gray-300 hover:bg-gray-700 focus:ring-gray-500',
+        primary: 'bg-accent-blue text-white hover:bg-opacity-90 focus:ring-accent-blue/30',
+        secondary: 'bg-light-divider/60 text-light-text-primary hover:bg-light-divider focus:ring-gray-500/30 dark:bg-dark-card-bg dark:text-dark-text-primary dark:hover:bg-dark-divider focus:ring-gray-400/20',
+        outline: 'bg-transparent border border-light-divider text-light-text-secondary hover:bg-light-divider/50 focus:ring-gray-500/30 dark:border-dark-divider dark:text-dark-text-secondary dark:hover:bg-dark-card-bg',
     };
 
     const sizeStyles = {
-        sm: 'px-3 py-1.5 text-xs',
-        md: 'px-4 py-2 text-sm',
-        lg: 'px-6 py-3 text-base',
+        sm: 'px-4 py-2 text-sm',
+        md: 'px-5 py-2.5 text-base',
+        lg: 'px-8 py-4 text-lg',
     };
 
     const combinedClassName = `${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${className}`;

@@ -6,7 +6,7 @@ import {
     WindIcon, MountainIcon, BeachIcon, CityscapeIcon, LandmarkIcon, PaletteIcon, MoonIcon, ShoppingBagIcon, DumbbellIcon,
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
-    PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon
+    PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon
 } from './components/icons/Icons';
 import React from 'react';
 
@@ -20,6 +20,8 @@ export const INTER_CITY_TRAVEL_MODES = [
     { value: InterCityTravel.Flight, label: 'Flight', icon: React.createElement(PlaneIcon) },
     { value: InterCityTravel.Train, label: 'Train', icon: React.createElement(TrainIcon) },
     { value: InterCityTravel.Bus, label: 'Bus', icon: React.createElement(BusIcon) },
+    { value: InterCityTravel.Car, label: 'Self-Drive', icon: React.createElement(CarIcon) },
+    { value: InterCityTravel.Ship, label: 'Ship / Ferry', icon: React.createElement(ShipIcon) },
 ];
 
 export const RENTAL_VEHICLES = [
@@ -91,6 +93,19 @@ export const POPULAR_ACTIVITIES = [
 
 export const CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'INR'];
 
+export const getCurrencySymbol = (currencyCode: string): string => {
+    const symbols: { [key: string]: string } = {
+        'USD': '$',
+        'EUR': '€',
+        'GBP': '£',
+        'JPY': '¥',
+        'CAD': '$',
+        'AUD': '$',
+        'INR': '₹',
+    };
+    return symbols[currencyCode] || '$';
+};
+
 export const ACTIVITY_FILTERS = [
     { value: ActivityCategory.All, label: 'All', icon: React.createElement(FilterIcon) },
     { value: ActivityCategory.Dining, label: 'Dining', icon: React.createElement(UtensilsIcon) },
@@ -133,7 +148,7 @@ export const ICONS = {
     WindIcon, MountainIcon, BeachIcon, CityscapeIcon, LandmarkIcon, PaletteIcon, MoonIcon, ShoppingBagIcon, DumbbellIcon,
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
-    PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon
+    PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon
 };
 
 export const CATEGORY_ICON_MAP: Record<ActivityCategory, React.ReactElement> = {
