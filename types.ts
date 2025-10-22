@@ -59,6 +59,8 @@ export interface TripPlanForm {
     budget: number;
     currency: string;
     people: number;
+    childrenCount: number;
+    petsCount: number;
     startDate: string;
     endDate: string;
     travelRadius: number;

@@ -1,3 +1,5 @@
+
+
 import React, { useState, useMemo } from 'react';
 import { Itinerary, DailyPlan, Event, ActivityCategory, TravelDetail, StayDetail, WeatherForecast, PackingListCategory, Review, Comment } from '../types';
 import { ACTIVITY_FILTERS, ICONS, CATEGORY_ICON_MAP, getCurrencySymbol } from '../constants';
@@ -7,7 +9,8 @@ import { summarizeReviews } from '../services/geminiService';
 
 type ItineraryView = 'itinerary' | 'map' | 'weather' | 'travel_lodging' | 'packing' | 'feedback';
 
-const NavItem: React.FC<{ active: boolean; onClick: () => void; icon: React.ReactNode; label: string; }> = ({ active, onClick, icon, label }) => (
+// FIX: The type for the icon prop was too generic, causing TypeScript to be unable to infer the element's props for React.cloneElement. By specifying the props type as React.SVGProps<SVGSVGElement>, we ensure that `className` is a valid prop.
+const NavItem: React.FC<{ active: boolean; onClick: () => void; icon: React.ReactElement<React.SVGProps<SVGSVGElement>>; label: string; }> = ({ active, onClick, icon, label }) => (
     <button
         onClick={onClick}
         className={`flex items-center gap-3 w-full text-left px-3 py-2.5 rounded-lg transition-all duration-200 text-sm ${
@@ -16,7 +19,7 @@ const NavItem: React.FC<{ active: boolean; onClick: () => void; icon: React.Reac
                 : 'text-light-text-secondary dark:text-dark-text-secondary hover:bg-light-bg dark:hover:bg-dark-bg hover:text-light-text-primary dark:hover:text-dark-text-primary'
         }`}
     >
-        {React.cloneElement(icon as React.ReactElement, { className: 'w-5 h-5 flex-shrink-0' })}
+        {React.cloneElement(icon, { className: 'w-5 h-5 flex-shrink-0' })}
         <span>{label}</span>
     </button>
 );
@@ -277,12 +280,21 @@ const MapView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinerary }) 
         return `https://www.google.com/maps/dir/${waypoints}`;
     }, [allLocations]);
 
+    // FIX: Conditionally render a disabled button or an active anchor tag to avoid passing `disabled` to `<a>`.
+    const isDisabled = allLocations.length === 0;
+
     return (
         <GenericViewWrapper title="Map Overview">
             <div className="space-y-4">
-                <Button as="a" href={googleMapsUrl} target="_blank" rel="noopener noreferrer" disabled={allLocations.length === 0} className="w-full">
-                    Open Route in Google Maps
-                </Button>
+                {isDisabled ?
+                    <Button as="button" disabled className="w-full">
+                        Open Route in Google Maps
+                    </Button>
+                    :
+                    <Button as="a" href={googleMapsUrl} target="_blank" rel="noopener noreferrer" className="w-full">
+                        Open Route in Google Maps
+                    </Button>
+                }
                 <div className="bg-light-bg dark:bg-dark-bg border border-light-divider dark:border-dark-divider rounded-lg p-4">
                  {allLocations.length > 0 ? (
                     <ul className="space-y-3">

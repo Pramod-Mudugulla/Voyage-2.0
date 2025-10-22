@@ -55,6 +55,16 @@ function buildPrompt(formData: TripPlanForm): string {
 *   **Pace:** ${formData.pace}. (Adjust the number of activities per day accordingly: Relaxed means fewer activities with more downtime, Moderate is a balanced schedule, Packed means a very busy schedule to see as much as possible.)
 *   **Mood/Vibe:** ${formData.moods.join(', ')}. (The overall tone, suggested activities, and descriptions should reflect this vibe.)`;
     
+    if (formData.childrenCount > 0) {
+        prompt += `
+*   **Children:** ${formData.childrenCount}. The itinerary MUST be child-friendly. Prioritize activities suitable for families with children and ensure all accommodations (hotels, rentals) are appropriate and safe for them. Check for amenities like family rooms or playgrounds.`;
+    }
+
+    if (formData.petsCount > 0) {
+        prompt += `
+*   **Pets:** ${formData.petsCount}. The itinerary MUST be pet-friendly. All suggested accommodations (hotels, etc.) and major travel options (rental cars) must explicitly allow pets. Also suggest pet-friendly parks, restaurants with outdoor seating, and activities. Verify pet policies and any associated fees.`;
+    }
+
     if (formData.interests && formData.interests.length > 0) {
         prompt += `
 *   **Interests:** ${formData.interests.join(', ')}. (Prioritize activities, sights, and dining related to these interests.)`;

@@ -1,3 +1,4 @@
+
 import React, { useState, useCallback, useEffect } from 'react';
 import Header from './components/Header';
 import PlannerForm from './components/PlannerForm';
@@ -24,6 +25,8 @@ const App: React.FC = () => {
     const [settings, setSettings] = useState<AppSettings>({ defaultCurrency: 'USD' });
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+    // FIX: Added isGenerating state to handle form loading state separately from the main view.
+    const [isGenerating, setIsGenerating] = useState(false);
 
     useEffect(() => {
         const user = authService.getCurrentUser();
@@ -36,6 +39,7 @@ const App: React.FC = () => {
 
     const handleGeneratePlan = useCallback(async (formData: TripPlanForm | string) => {
         if (!currentUser) return;
+        setIsGenerating(true);
         setView('LOADING');
         setError(null);
         setItinerary(null);
@@ -51,6 +55,8 @@ const App: React.FC = () => {
             const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred. Please try again.';
             setError(errorMessage);
             setView('FORM');
+        } finally {
+            setIsGenerating(false);
         }
     }, [currentUser]);
     
@@ -164,7 +170,7 @@ const App: React.FC = () => {
             default:
                 return (
                     <div id="planner-form" className="max-w-screen-lg mx-auto pt-8 sm:pt-16">
-                       <PlannerForm onGeneratePlan={handleGeneratePlan} isLoading={view === 'LOADING'} apiError={error} defaultCurrency={settings.defaultCurrency} />
+                       <PlannerForm onGeneratePlan={handleGeneratePlan} isLoading={isGenerating} apiError={error} defaultCurrency={settings.defaultCurrency} />
                     </div>
                 );
         }
