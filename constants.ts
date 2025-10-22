@@ -1,4 +1,5 @@
 import { PlanType, InterCityTravel, RentalVehicle, LocalCommute, ActivityCategory, Pace, Quality } from './types';
+// FIX: Add GoogleIcon, EyeIcon, and EyeOffIcon to the import to make them available for use in other components.
 import { 
     CalendarIcon, UsersIcon, MapPinIcon, SunIcon, DollarSignIcon, PlaneIcon, TrainIcon, BusIcon, CarIcon, BikeIcon, 
     FootprintsIcon, BuildingIcon, UtensilsIcon, SparklesIcon, ShareIcon, CopyIcon, SettingsIcon, LogOutIcon, BookOpenIcon, 
@@ -6,7 +7,8 @@ import {
     WindIcon, MountainIcon, BeachIcon, CityscapeIcon, LandmarkIcon, PaletteIcon, MoonIcon, ShoppingBagIcon, DumbbellIcon,
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
-    PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon
+    PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon,
+    GoogleIcon, EyeIcon, EyeOffIcon
 } from './components/icons/Icons';
 import React from 'react';
 
@@ -141,6 +143,7 @@ export const VOYAGE_LOGO_ICON = React.createElement(
     React.createElement('path', { d: "M50 20l-5 10h10L50 20zM60 35l-10 20-10-20h-5l15 30 15-30h-5zM45 70l5-10 5 10h-10z" })
 );
 
+// FIX: Add GoogleIcon, EyeIcon, and EyeOffIcon to the ICONS object.
 export const ICONS = {
     CalendarIcon, UsersIcon, MapPinIcon, SunIcon, DollarSignIcon, PlaneIcon, TrainIcon, BusIcon, CarIcon, BikeIcon,
     FootprintsIcon, BuildingIcon, UtensilsIcon, SparklesIcon, ShareIcon, CopyIcon, SettingsIcon, LogOutIcon, BookOpenIcon,
@@ -148,7 +151,8 @@ export const ICONS = {
     WindIcon, MountainIcon, BeachIcon, CityscapeIcon, LandmarkIcon, PaletteIcon, MoonIcon, ShoppingBagIcon, DumbbellIcon,
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
-    PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon
+    PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon,
+    GoogleIcon, EyeIcon, EyeOffIcon
 };
 
 export const CATEGORY_ICON_MAP: Record<ActivityCategory, React.ReactElement> = {
