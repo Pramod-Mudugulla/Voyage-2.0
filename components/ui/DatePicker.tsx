@@ -16,6 +16,14 @@ interface DatePickerProps {
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAY_NAMES = ["S", "M", "T", "W", "T", "F", "S"];
 
+const formatDate = (dateString: string | null) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+};
+
+
 const DatePicker: React.FC<DatePickerProps> = ({
     startDate,
     endDate,
@@ -27,6 +35,23 @@ const DatePicker: React.FC<DatePickerProps> = ({
     onPrevMonth,
 }) => {
     const [hoveredDate, setHoveredDate] = useState<Date | null>(null);
+    const [shake, setShake] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const triggerShakeAndError = (message: string) => {
+        setError(message);
+        setShake(true);
+        setTimeout(() => setShake(false), 500); // Animation duration
+        setTimeout(() => setError(null), 3000); // Message duration
+    };
+
+    const guidanceText = useMemo(() => {
+        if (error) return error;
+        if (!startDate) return "Select a start date.";
+        if (startDate && !endDate) return `Now pick an end date after ${formatDate(startDate)}.`;
+        return "Your dates are selected.";
+    }, [startDate, endDate, error]);
+
 
     const calendarGrid = useMemo(() => {
         const firstDayOfMonth = new Date(year, month, 1).getDay();
@@ -51,8 +76,21 @@ const DatePicker: React.FC<DatePickerProps> = ({
     const eDate = endDate ? new Date(endDate) : null;
     if (eDate) eDate.setUTCHours(0, 0, 0, 0);
 
+    const handleDayClick = (day: Date) => {
+        if (sDate && !eDate && day <= sDate) {
+            triggerShakeAndError("End date must be after the start date.");
+        } else {
+            onDateClick(day);
+            setError(null);
+        }
+    };
+
     return (
-        <div className="bg-light-bg dark:bg-dark-bg p-4 rounded-2xl w-full max-w-sm mx-auto border border-light-divider/50 dark:border-dark-divider/50">
+        <motion.div
+            animate={{ x: shake ? [0, -6, 6, -6, 6, 0] : 0 }}
+            transition={{ duration: 0.5, ease: "easeInOut" }}
+            className="bg-light-bg dark:bg-dark-bg p-4 rounded-2xl w-full max-w-sm mx-auto border border-light-divider/50 dark:border-dark-divider/50"
+        >
             <div className="flex justify-between items-center mb-4">
                 <button type="button" onClick={onPrevMonth} className="p-2 rounded-full hover:bg-light-divider/60 dark:hover:bg-dark-divider">
                     <ICONS.ChevronLeftIcon className="w-5 h-5" />
@@ -64,7 +102,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
                     <ICONS.ChevronRightIcon className="w-5 h-5" />
                 </button>
             </div>
-            <div className="grid grid-cols-7 gap-y-2 text-center">
+            <div className="grid grid-cols-7 gap-y-1 text-center">
                 {DAY_NAMES.map(day => (
                     <div key={day} className="text-xs font-medium text-light-text-secondary dark:text-dark-text-secondary">
                         {day}
@@ -75,41 +113,45 @@ const DatePicker: React.FC<DatePickerProps> = ({
                     if (!day) return <div key={`empty-${index}`} />;
                     
                     const isToday = day.getTime() === today.getTime();
-                    const isDisabled = (minDate && day < minDate);
+                    const isDisabled = (minDate && day < minDate) || (sDate && !eDate && day < sDate);
 
                     const isStartDate = sDate && day.getTime() === sDate.getTime();
                     const isEndDate = eDate && day.getTime() === eDate.getTime();
                     
-                    let isInRange = false;
-                    if (sDate && eDate) {
-                        isInRange = day > sDate && day < eDate;
-                    } else if (sDate && !eDate && hoveredDate) {
-                        isInRange = day > sDate && day < hoveredDate;
+                    const effectiveEndDate = eDate || (sDate && hoveredDate && hoveredDate > sDate ? hoveredDate : null);
+                    const isInRange = sDate && effectiveEndDate && day > sDate && day < effectiveEndDate;
+                    const isHoveredEndDate = sDate && !eDate && hoveredDate && day.getTime() === hoveredDate.getTime() && day > sDate;
+
+                    let containerClass = 'flex justify-center items-center h-10';
+                    if (isInRange) {
+                        containerClass += ' bg-accent-blue/10';
                     }
-
-                    let rangeClass = '';
-                    if (isStartDate) rangeClass = 'bg-accent-blue text-white rounded-l-full';
-                    if (isEndDate) rangeClass = 'bg-accent-blue text-white rounded-r-full';
-                    if (isInRange) rangeClass = 'bg-accent-blue/10 text-light-text-primary dark:text-dark-text-primary';
-                    if (isStartDate && isEndDate) rangeClass = 'bg-accent-blue text-white rounded-full';
-
+                    if (isStartDate) {
+                         containerClass += ' bg-accent-blue/10 rounded-l-full';
+                    }
+                    if (isEndDate || isHoveredEndDate) {
+                        containerClass += ' bg-accent-blue/10 rounded-r-full';
+                    }
+                    if(isStartDate && isEndDate) {
+                         containerClass = 'flex justify-center items-center h-10';
+                    }
 
                     return (
                         <div 
                             key={day.toISOString()} 
-                            className={`flex justify-center items-center h-10 ${rangeClass}`}
+                            className={containerClass}
                             onMouseEnter={() => setHoveredDate(day)}
                             onMouseLeave={() => setHoveredDate(null)}
                         >
                             <button
                                 type="button"
                                 disabled={isDisabled}
-                                onClick={() => onDateClick(day)}
-                                className={`w-10 h-10 rounded-full transition-colors duration-150 flex items-center justify-center
-                                    ${isDisabled ? 'text-light-text-secondary/40 dark:text-dark-text-secondary/40 cursor-not-allowed' : ''}
-                                    ${!isDisabled && !isStartDate && !isEndDate && !isInRange ? 'hover:bg-light-divider dark:hover:bg-dark-divider' : ''}
-                                    ${isToday && !isStartDate && !isEndDate ? 'text-accent-blue font-bold' : ''}
-                                    ${isStartDate || isEndDate ? 'bg-accent-blue text-white' : ''}
+                                onClick={() => handleDayClick(day)}
+                                className={`w-10 h-10 rounded-full transition-all duration-150 flex items-center justify-center
+                                    ${isDisabled ? 'text-light-text-secondary/30 dark:text-dark-text-secondary/30 cursor-not-allowed' : ''}
+                                    ${!isDisabled && !isStartDate && !isEndDate && !isInRange && !isHoveredEndDate ? 'hover:bg-light-divider dark:hover:bg-dark-divider' : ''}
+                                    ${isToday && !isStartDate && !isEndDate ? 'text-accent-blue font-bold ring-1 ring-accent-blue/60' : ''}
+                                    ${(isStartDate || isEndDate || isHoveredEndDate) ? 'bg-accent-blue text-white shadow-lg shadow-accent-blue/40' : ''}
                                 `}
                             >
                                 {day.getDate()}
@@ -118,7 +160,21 @@ const DatePicker: React.FC<DatePickerProps> = ({
                     );
                 })}
             </div>
-        </div>
+             <div className="h-6 mt-4 text-center">
+                <AnimatePresence mode="wait">
+                    <motion.p
+                        key={guidanceText}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        transition={{ duration: 0.3 }}
+                        className={`text-sm ${error ? 'text-red-500 font-semibold' : 'text-light-text-secondary dark:text-dark-text-secondary'}`}
+                    >
+                        {guidanceText}
+                    </motion.p>
+                </AnimatePresence>
+            </div>
+        </motion.div>
     );
 };
 

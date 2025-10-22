@@ -14,7 +14,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (typeof window !== 'undefined') {
             const savedTheme = window.localStorage.getItem('theme') as Theme | null;
             if (savedTheme) return savedTheme;
-            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            // Default to light theme, ignoring system preference.
+            return 'light';
         }
         return 'light';
     });
