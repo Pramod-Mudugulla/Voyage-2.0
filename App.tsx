@@ -1,4 +1,5 @@
 
+
 import React, { useState, useCallback, useEffect } from 'react';
 import Header from './components/Header';
 import PlannerForm from './components/PlannerForm';
@@ -169,7 +170,7 @@ const App: React.FC = () => {
             case 'FORM':
             default:
                 return (
-                    <div id="planner-form" className="max-w-screen-lg mx-auto pt-8 sm:pt-16">
+                    <div id="planner-form" className="max-w-screen-lg mx-auto pt-4 sm:pt-8">
                        <PlannerForm onGeneratePlan={handleGeneratePlan} isLoading={isGenerating} apiError={error} defaultCurrency={settings.defaultCurrency} />
                     </div>
                 );
@@ -203,7 +204,7 @@ const App: React.FC = () => {
                 onLogout={handleLogout}
                 onShowProfile={handleViewProfile}
             />
-            <main className="p-3 sm:p-6 md:p-8 pb-20">
+            <main className="p-3 sm:p-6 md:p-8 pb-12">
                 {renderContent()}
             </main>
             <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} onSave={handleSaveSettings} currentSettings={settings} />

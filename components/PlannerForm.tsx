@@ -1,4 +1,5 @@
 
+
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { TripPlanForm, PlanType, LocalCommute, Pace, Quality, RentalVehicle, InterCityTravel } from '../types';
 import { INTERESTS, POPULAR_ACTIVITIES, QUALITY_OPTIONS, PACE_OPTIONS, LOCAL_COMMUTE_MODES, MOODS, POPULAR_DESTINATIONS, PLAN_TYPES, CURRENCIES, getCurrencySymbol, RENTAL_VEHICLES, INTER_CITY_TRAVEL_MODES } from '../constants';
@@ -19,7 +20,7 @@ interface PlannerFormProps {
 }
 
 const ProgressDots: React.FC<{ current: number; total: number }> = ({ current, total }) => (
-    <div className="flex justify-center items-center gap-2 mb-12">
+    <div className="flex justify-center items-center gap-2 mb-8">
         {Array.from({ length: total }).map((_, i) => (
             <motion.div
                 key={i}
@@ -41,7 +42,7 @@ const StepWrapper: React.FC<{ children: React.ReactNode; title: string; subtitle
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
-            className="text-4xl md:text-5xl font-extrabold text-light-text-primary dark:text-dark-text-primary tracking-tight"
+            className="text-3xl md:text-4xl font-extrabold text-light-text-primary dark:text-dark-text-primary tracking-tight"
         >
             {title}
         </motion.h2>
@@ -50,7 +51,7 @@ const StepWrapper: React.FC<{ children: React.ReactNode; title: string; subtitle
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.2 }}
-            className="text-light-text-secondary dark:text-dark-text-secondary mt-4 mb-10 md:mb-12 max-w-xl mx-auto text-lg"
+            className="text-light-text-secondary dark:text-dark-text-secondary mt-2 mb-6 md:mb-8 max-w-xl mx-auto text-base"
         >
             {subtitle}
         </motion.p>
@@ -354,11 +355,11 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         // Step 4: Group & Quality
         { id: 'group', content: (
             <StepWrapper title="Who’s coming along?" subtitle="Tell us about your travel party and the style of your quest.">
-                <div className="max-w-3xl mx-auto space-y-12">
+                <div className="max-w-3xl mx-auto space-y-8">
                     <div className="flex items-center justify-center gap-6">
                         <Button onClick={() => setFormData(p => ({...p, people: Math.max(1, p.people - 1)}))} variant="secondary" size="lg" className="rounded-full w-16 h-16 text-3xl font-light">-</Button>
                         <div className="text-center w-24">
-                            <p className="text-6xl font-bold text-light-text-primary dark:text-dark-text-primary">{formData.people}</p>
+                            <p className="text-5xl font-bold text-light-text-primary dark:text-dark-text-primary">{formData.people}</p>
                             <p className="text-light-text-secondary dark:text-dark-text-secondary tracking-wide">{formData.people > 1 ? 'Travelers' : 'Traveler'}</p>
                         </div>
                         <Button onClick={() => setFormData(p => ({...p, people: p.people + 1}))} variant="secondary" size="lg" className="rounded-full w-16 h-16 text-3xl font-light">+</Button>
@@ -382,15 +383,15 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         // Step 5: Family & Pets (NEW)
         { id: 'family', content: (
             <StepWrapper title="Any kids or pets joining?" subtitle="Let us know so we can plan a trip that's fun and safe for everyone.">
-                <div className="max-w-3xl mx-auto space-y-12">
+                <div className="max-w-3xl mx-auto space-y-8">
                     {/* Children counter */}
                     <div>
                         <h3 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary mb-2">Children</h3>
-                        <p className="text-light-text-secondary dark:text-dark-text-secondary mb-6">We'll find family-friendly activities and accommodations.</p>
+                        <p className="text-light-text-secondary dark:text-dark-text-secondary mb-4">We'll find family-friendly activities and accommodations.</p>
                         <div className="flex items-center justify-center gap-6">
                             <Button onClick={() => setFormData(p => ({...p, childrenCount: Math.max(0, p.childrenCount - 1)}))} variant="secondary" size="lg" className="rounded-full w-16 h-16 text-3xl font-light">-</Button>
                             <div className="text-center w-24">
-                                <p className="text-6xl font-bold text-light-text-primary dark:text-dark-text-primary">{formData.childrenCount}</p>
+                                <p className="text-5xl font-bold text-light-text-primary dark:text-dark-text-primary">{formData.childrenCount}</p>
                                 <p className="text-light-text-secondary dark:text-dark-text-secondary tracking-wide">{formData.childrenCount === 1 ? 'Child' : 'Children'}</p>
                             </div>
                             <Button onClick={() => setFormData(p => ({...p, childrenCount: p.childrenCount + 1}))} variant="secondary" size="lg" className="rounded-full w-16 h-16 text-3xl font-light">+</Button>
@@ -399,11 +400,11 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                     {/* Pets counter */}
                     <div>
                         <h3 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary mb-2">Pets</h3>
-                         <p className="text-light-text-secondary dark:text-dark-text-secondary mb-6">We'll look for pet-friendly places so no one gets left behind.</p>
+                         <p className="text-light-text-secondary dark:text-dark-text-secondary mb-4">We'll look for pet-friendly places so no one gets left behind.</p>
                         <div className="flex items-center justify-center gap-6">
                             <Button onClick={() => setFormData(p => ({...p, petsCount: Math.max(0, p.petsCount - 1)}))} variant="secondary" size="lg" className="rounded-full w-16 h-16 text-3xl font-light">-</Button>
                             <div className="text-center w-24">
-                                <p className="text-6xl font-bold text-light-text-primary dark:text-dark-text-primary">{formData.petsCount}</p>
+                                <p className="text-5xl font-bold text-light-text-primary dark:text-dark-text-primary">{formData.petsCount}</p>
                                 <p className="text-light-text-secondary dark:text-dark-text-secondary tracking-wide">{formData.petsCount === 1 ? 'Pet' : 'Pets'}</p>
                             </div>
                             <Button onClick={() => setFormData(p => ({...p, petsCount: p.petsCount + 1}))} variant="secondary" size="lg" className="rounded-full w-16 h-16 text-3xl font-light">+</Button>
@@ -426,7 +427,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                             name="budget"
                             value={formData.budget}
                             onChange={(e) => setFormData(p => ({ ...p, budget: Math.max(0, parseInt(e.target.value, 10) || 0) }))}
-                            className="pl-14 pr-6 py-4 text-5xl font-extrabold text-light-text-primary dark:text-dark-text-primary bg-light-bg dark:bg-dark-bg focus:bg-light-card-bg dark:focus:bg-dark-card-bg"
+                            className="pl-14 pr-6 py-3 text-4xl font-extrabold text-light-text-primary dark:text-dark-text-primary bg-light-bg dark:bg-dark-bg focus:bg-light-card-bg dark:focus:bg-dark-card-bg"
                             placeholder="0"
                             min="0"
                         />
@@ -501,7 +502,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         // Step 9: Activities & Interests
         { id: 'interests', content: (
             <StepWrapper title="What would you love to experience?" subtitle="Choose the moments you're chasing. What activities and interests will fill the pages of your travel journal?">
-                <div className="space-y-10 max-w-4xl mx-auto">
+                <div className="space-y-6 max-w-4xl mx-auto">
                     <div>
                         <h3 className="text-xl font-bold text-light-text-primary dark:text-dark-text-primary mb-4">General Interests</h3>
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -575,7 +576,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         // Step 10: Getting Around
         { id: 'transport', content: (
             <StepWrapper title="How will you be getting around?" subtitle="Select your main modes of transport for exploring your destination(s).">
-                <div className="space-y-12 max-w-4xl mx-auto">
+                <div className="space-y-8 max-w-4xl mx-auto">
                     <div>
                         <h3 className="text-xl font-bold text-light-text-primary dark:text-dark-text-primary mb-4">Rental Vehicle</h3>
                         <p className="text-light-text-secondary dark:text-dark-text-secondary mt-2 mb-6 max-w-lg mx-auto">Will you need a rental? This is great for day trips or destinations with limited public transport.</p>
@@ -704,7 +705,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                         </div>
                     ))}
                 </div>
-                <Button onClick={handleSubmit} size="lg" disabled={isLoading} className="mt-10">
+                <Button onClick={handleSubmit} size="lg" disabled={isLoading} className="mt-8">
                     {isLoading ? 'Generating...' : 'Generate My Voyage'}
                 </Button>
                 {apiError && (
@@ -727,10 +728,10 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     };
 
     return (
-        <div className="bg-light-card-bg dark:bg-dark-card-bg p-6 md:p-12 rounded-2xl border border-light-divider dark:border-dark-divider shadow-xl overflow-hidden">
+        <div className="bg-light-card-bg dark:bg-dark-card-bg p-4 md:p-8 rounded-2xl border border-light-divider dark:border-dark-divider shadow-xl overflow-hidden">
             <ProgressDots current={currentStep} total={totalSteps} />
             
-            <div className="relative min-h-[500px]">
+            <div className="relative min-h-[420px]">
                 <AnimatePresence initial={false} custom={direction} mode="wait">
                     <motion.div
                         key={currentStep}
@@ -750,7 +751,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                 </AnimatePresence>
             </div>
 
-            <div className="flex justify-between items-center mt-12 pt-6 border-t border-light-divider dark:border-dark-divider">
+            <div className="flex justify-between items-center mt-8 pt-4 border-t border-light-divider dark:border-dark-divider">
                 <Button variant="secondary" onClick={handleBack} disabled={currentStep === 0}>Back</Button>
                 {currentStep < totalSteps - 1 && (
                     <Button onClick={handleNext}>Next</Button>
