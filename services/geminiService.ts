@@ -1,3 +1,4 @@
+
 import { GoogleGenAI, Type } from "@google/genai";
 import { Itinerary, TripPlanForm, PlanType, Review, Quality } from '../types';
 
@@ -47,10 +48,21 @@ function buildPrompt(formData: TripPlanForm): string {
 *   **Practicality Check:** If the user's chosen Inter-City Travel Preference is impractical for the given origin and destination(s) (e.g., choosing 'Car' for travel from New York to London), you MUST state this in the \`budgetFeedback\` field (e.g., "Note: Car travel is not possible for this route; we have planned flights instead.") and then proceed to create the itinerary using the most logical and practical alternative (e.g., 'Flight'). You must provide all necessary details and costs for this new, corrected mode of transport.`;
     }
 
+    const hasUserBudget = formData.budget !== undefined && formData.budget > 0;
+
     prompt += `
 *   **Dates:** From ${formData.startDate} to ${formData.endDate}
-*   **Group Size:** ${formData.people} people
-*   **Total Budget:** ${formData.budget} ${formData.currency} (This is a strict constraint)
+*   **Group Size:** ${formData.people} people`;
+
+    if (hasUserBudget) {
+        prompt += `
+*   **Total Budget:** ${formData.budget} ${formData.currency} (This is a strict constraint)`;
+    } else {
+        prompt += `
+*   **Total Budget:** You, the AI, must decide the budget. Determine a realistic budget based on all other preferences (quality, destination, etc.), place this value in \`summary.suggestedBudget\`, and then build the itinerary to strictly adhere to that budget. The \`totalEstimatedCost\` must be less than or equal to your suggested budget. In the \`budgetFeedback\`, state that you've determined the budget and briefly explain it. This instruction overrides the "Handling Insufficient Budgets" rule.`;
+    }
+
+    prompt += `
 *   **Accommodation & Travel Quality:** ${formData.quality} (This dictates the type of hotels and travel to suggest)
 *   **Pace:** ${formData.pace}. (Adjust the number of activities per day accordingly: Relaxed means fewer activities with more downtime, Moderate is a balanced schedule, Packed means a very busy schedule to see as much as possible.)
 *   **Mood/Vibe:** ${formData.moods.join(', ')}. (The overall tone, suggested activities, and descriptions should reflect this vibe.)`;

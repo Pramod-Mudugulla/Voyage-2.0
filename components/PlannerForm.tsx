@@ -1,5 +1,4 @@
 
-
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { TripPlanForm, PlanType, LocalCommute, Pace, Quality, RentalVehicle, InterCityTravel } from '../types';
 import { INTERESTS, POPULAR_ACTIVITIES, QUALITY_OPTIONS, PACE_OPTIONS, LOCAL_COMMUTE_MODES, MOODS, POPULAR_DESTINATIONS, PLAN_TYPES, CURRENCIES, getCurrencySymbol, RENTAL_VEHICLES, INTER_CITY_TRAVEL_MODES } from '../constants';
@@ -100,7 +99,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     const [formData, setFormData] = useState<TripPlanForm>({
         planType: PlanType.DestinationOnly,
         destinations: [{ id: 1, name: '' }],
-        budget: 1000,
+        budget: undefined,
         currency: defaultCurrency,
         people: 1,
         childrenCount: 0,
@@ -125,6 +124,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     const [customInterest, setCustomInterest] = useState('');
     const [customActivity, setCustomActivity] = useState('');
     const [currentCalendarDate, setCurrentCalendarDate] = useState(new Date());
+    const [aiDecidesBudget, setAiDecidesBudget] = useState(false);
 
 
     useEffect(() => {
@@ -132,52 +132,8 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     }, [defaultCurrency]);
     
     const isTravelIncluded = formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity;
-    
-    const validateStep = () => {
-        const newErrors: Record<string, string> = {};
-        const stepToValidate = allSteps.filter(s => s.condition !== false)[currentStep];
 
-        if (stepToValidate.id === 'destination') {
-            if (formData.planType !== PlanType.DestinationOnly && !formData.origin?.trim()) {
-                newErrors.origin = "An origin is required for this trip type.";
-            }
-            if (formData.destinations.some(d => !d.name.trim())) {
-                newErrors.destinations = "At least one destination is required.";
-            }
-        } else if (stepToValidate.id === 'dates') {
-            if (!formData.startDate) newErrors.dates = "Please select a start date.";
-            if (!formData.endDate) newErrors.dates = "Please select an end date.";
-            if (formData.startDate && formData.endDate && formData.startDate > formData.endDate) {
-                newErrors.dates = "End date cannot be before start date.";
-            }
-        }
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
-    
-    const handleNext = () => {
-        if (validateStep()) {
-            setDirection(1);
-            if (currentStep < steps.length - 1) {
-                setCurrentStep(s => s + 1);
-            }
-        }
-    };
-
-    const handleBack = () => {
-        setDirection(-1);
-        if (currentStep > 0) {
-            setCurrentStep(s => s - 1);
-        }
-    };
-
-    const goToStep = (step: number) => {
-        if (step >= 0 && step < steps.length) {
-            setDirection(step > currentStep ? 1 : -1);
-            setCurrentStep(step);
-        }
-    };
-    
+    // FIX: Moved simple handler definitions before they are used in `allSteps`.
     const handleMultiToggle = (field: keyof TripPlanForm, value: string) => {
         setFormData(prev => {
             const currentValues = (prev[field] as string[]) || [];
@@ -203,6 +159,19 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         setter(''); // Clear the input field
     };
 
+    const handleAiDecideToggle = () => {
+        setErrors({});
+        setAiDecidesBudget(prev => {
+            const isEnabling = !prev;
+            if (isEnabling) {
+                setFormData(p => ({...p, budget: undefined}));
+            } else {
+                setFormData(p => ({...p, budget: undefined}));
+            }
+            return isEnabling;
+        });
+    };
+
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -211,8 +180,67 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
 
     const addDestination = () => setFormData(prev => ({ ...prev, destinations: [...prev.destinations, { id: Date.now(), name: '' }] }));
     const removeDestination = (id: number) => setFormData(prev => ({ ...prev, destinations: prev.destinations.filter(d => d.id !== id) }));
+
+    const goToStep = useCallback((step: number) => {
+        // This logic is tricky because `totalSteps` is defined later.
+        // We'll calculate it inline for this handler to avoid dependency cycles.
+        // @ts-ignore - allSteps is defined later but available in closure at call time.
+        const tempTotalSteps = allSteps.filter(s => s.condition).length;
+        if (step >= 0 && step < tempTotalSteps) {
+            setDirection(step > currentStep ? 1 : -1);
+            setCurrentStep(step);
+        }
+    }, [currentStep]);
+
+    // FIX: Moved handleNext and validateStep before allSteps to fix "used before declaration" error.
+    // They use `allSteps` from closure, which is available at call time, to avoid circular dependencies.
+    const validateStep = useCallback(() => {
+        const newErrors: Record<string, string> = {};
+        // @ts-ignore - allSteps is defined later but available in closure at call time.
+        const visibleSteps = allSteps.filter(s => s.condition);
+        const stepToValidate = visibleSteps[currentStep];
+
+        if (stepToValidate?.id === 'destination') {
+            if (formData.planType !== PlanType.DestinationOnly && !formData.origin?.trim()) {
+                newErrors.origin = "An origin is required for this trip type.";
+            }
+            if (formData.destinations.some(d => !d.name.trim())) {
+                newErrors.destinations = "At least one destination is required.";
+            }
+        } else if (stepToValidate?.id === 'dates') {
+            if (!formData.startDate) newErrors.dates = "Please select a start date.";
+            if (!formData.endDate) newErrors.dates = "Please select an end date.";
+            if (formData.startDate && formData.endDate && formData.startDate > formData.endDate) {
+                newErrors.dates = "End date cannot be before start date.";
+            }
+        } else if (stepToValidate?.id === 'budget') {
+            if (!aiDecidesBudget && (formData.budget === undefined || formData.budget <= 0)) {
+                newErrors.budget = "Please enter a valid budget or let the AI decide.";
+            }
+        }
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    }, [currentStep, formData, setErrors, aiDecidesBudget]);
+
+    const handleNext = useCallback(() => {
+        if (validateStep()) {
+            setDirection(1);
+            // @ts-ignore - allSteps is defined later but available in closure at call time.
+            const totalVisibleSteps = allSteps.filter(s => s.condition).length;
+            if (currentStep < totalVisibleSteps - 1) {
+                setCurrentStep(s => s + 1);
+            }
+        }
+    }, [currentStep, validateStep]);
     
-    // Date Picker Logic
+    const formatDate = (dateString: string | null) => {
+        if (!dateString) return null;
+        const date = new Date(dateString);
+        // add timezone offset to show correct date
+        date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
+        return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    };
+
     const today = useMemo(() => {
         const d = new Date();
         d.setHours(0, 0, 0, 0);
@@ -240,24 +268,17 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     };
     const handleNextMonth = () => setCurrentCalendarDate(d => new Date(d.getFullYear(), d.getMonth() + 1, 1));
     const handlePrevMonth = () => setCurrentCalendarDate(d => new Date(d.getFullYear(), d.getMonth() - 1, 1));
-    const formatDate = (dateString: string | null) => {
-        if (!dateString) return null;
-        const date = new Date(dateString);
-        // add timezone offset to show correct date
-        date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
-        return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-    };
 
-    const allSteps = [
+    const allSteps = useMemo(() => [
         // Step 0: Welcome
-        { id: 'welcome', content: (
+        { id: 'welcome', condition: true, content: (
             <StepWrapper title="Plan your next adventure." subtitle="Tell us your story, and we’ll build your perfect trip, right down to the last detail.">
-                <Button onClick={handleNext} size="lg" className="mt-4">Start Planning</Button>
+                <Button onClick={() => handleNext()} size="lg" className="mt-4">Start Planning</Button>
             </StepWrapper>
         )},
 
         // Step 1: Destination
-        { id: 'destination', content: (
+        { id: 'destination', condition: true, content: (
             <StepWrapper title="Where will your story begin?" subtitle="Choose your trip type and tell us where your adventure will unfold.">
                 <div className="flex justify-center mb-6">
                     <div className="grid grid-cols-3 gap-2 bg-light-bg dark:bg-dark-bg p-1 rounded-xl max-w-lg mx-auto border border-light-divider dark:border-dark-divider">
@@ -334,7 +355,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         )},
 
         // Step 3: Dates
-        { id: 'dates', content: (
+        { id: 'dates', condition: true, content: (
              <StepWrapper title="When will this adventure happen?" subtitle="Select a start and end date for your journey.">
                 <div className="max-w-xl mx-auto">
                     <DatePicker
@@ -353,7 +374,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         )},
         
         // Step 4: Group & Quality
-        { id: 'group', content: (
+        { id: 'group', condition: true, content: (
             <StepWrapper title="Who’s coming along?" subtitle="Tell us about your travel party and the style of your quest.">
                 <div className="max-w-3xl mx-auto space-y-8">
                     <div className="flex items-center justify-center gap-6">
@@ -381,7 +402,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         )},
 
         // Step 5: Family & Pets (NEW)
-        { id: 'family', content: (
+        { id: 'family', condition: true, content: (
             <StepWrapper title="Any kids or pets joining?" subtitle="Let us know so we can plan a trip that's fun and safe for everyone.">
                 <div className="max-w-3xl mx-auto space-y-8">
                     {/* Children counter */}
@@ -415,38 +436,56 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         )},
 
         // Step 6: Budget
-        { id: 'budget', content: (
-            <StepWrapper title="What's your travel budget?" subtitle="This helps us tailor recommendations. You can provide a rough estimate.">
+        { id: 'budget', condition: true, content: (
+            <StepWrapper title="What's your travel budget?" subtitle="Give us a number to work with, or let our AI craft a budget based on your trip's style.">
                 <div className="max-w-xs mx-auto space-y-4">
-                    <div className="relative">
-                        <span className="absolute left-5 top-1/2 -translate-y-1/2 text-3xl text-light-text-secondary/50 dark:text-dark-text-secondary/50 pointer-events-none">
-                            {getCurrencySymbol(formData.currency)}
-                        </span>
-                        <Input
-                            type="number"
-                            name="budget"
-                            value={formData.budget}
-                            onChange={(e) => setFormData(p => ({ ...p, budget: Math.max(0, parseInt(e.target.value, 10) || 0) }))}
-                            className="pl-14 pr-6 py-3 text-4xl font-extrabold text-light-text-primary dark:text-dark-text-primary bg-light-bg dark:bg-dark-bg focus:bg-light-card-bg dark:focus:bg-dark-card-bg"
-                            placeholder="0"
-                            min="0"
-                        />
+                    <div className={`transition-opacity duration-300 ${aiDecidesBudget ? 'opacity-40 pointer-events-none' : 'opacity-100'}`}>
+                        <div className="relative">
+                            <span className="absolute left-5 top-1/2 -translate-y-1/2 text-3xl text-light-text-secondary/50 dark:text-dark-text-secondary/50 pointer-events-none">
+                                {getCurrencySymbol(formData.currency)}
+                            </span>
+                            <Input
+                                type="number"
+                                name="budget"
+                                value={formData.budget === undefined ? '' : formData.budget}
+                                onChange={(e) => setFormData(p => ({ ...p, budget: Math.max(0, parseInt(e.target.value, 10) || 0) }))}
+                                className="pl-14 pr-6 py-3 text-4xl font-extrabold text-light-text-primary dark:text-dark-text-primary bg-light-bg dark:bg-dark-bg focus:bg-light-card-bg dark:focus:bg-dark-card-bg"
+                                placeholder="0"
+                                min="0"
+                                disabled={aiDecidesBudget}
+                            />
+                        </div>
+                        <Select
+                            name="currency"
+                            aria-label="Currency"
+                            value={formData.currency}
+                            onChange={(e) => setFormData(p => ({...p, currency: e.target.value}))}
+                            className="w-full mt-4"
+                            disabled={aiDecidesBudget}
+                        >
+                            {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+                        </Select>
                     </div>
-                    <Select
-                        name="currency"
-                        aria-label="Currency"
-                        value={formData.currency}
-                        onChange={(e) => setFormData(p => ({...p, currency: e.target.value}))}
+                    <div className="flex items-center gap-4 !my-6">
+                        <div className="flex-grow h-px bg-light-divider dark:bg-dark-divider"></div>
+                        <span className="text-xs text-light-text-secondary dark:text-dark-text-secondary">OR</span>
+                        <div className="flex-grow h-px bg-light-divider dark:bg-dark-divider"></div>
+                    </div>
+                    <Button 
+                        type="button" 
+                        variant={aiDecidesBudget ? 'primary' : 'secondary'}
+                        onClick={handleAiDecideToggle}
                         className="w-full"
                     >
-                        {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
-                    </Select>
+                        Let AI Decide
+                    </Button>
+                     {errors.budget && <p className="text-red-500 text-sm mt-4">{errors.budget}</p>}
                 </div>
             </StepWrapper>
         )},
         
         // Step 7: Mood
-        { id: 'mood', content: (
+        { id: 'mood', condition: true, content: (
             <StepWrapper title="What’s the vibe of your trip?" subtitle="Select the moods that best describe your ideal trip. Choose as many as you like.">
                 <div className="flex flex-wrap justify-center gap-3 max-w-3xl mx-auto">
                     {MOODS.map(mood => (
@@ -482,7 +521,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         )},
         
         // Step 8: Pace
-        { id: 'pace', content: (
+        { id: 'pace', condition: true, content: (
             <StepWrapper title="Are we taking it slow or packing it all in?" subtitle="Will this be a whirlwind tour, a leisurely stroll, or something in between?">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto">
                     {PACE_OPTIONS.map(opt => (
@@ -500,7 +539,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         )},
 
         // Step 9: Activities & Interests
-        { id: 'interests', content: (
+        { id: 'interests', condition: true, content: (
             <StepWrapper title="What would you love to experience?" subtitle="Choose the moments you're chasing. What activities and interests will fill the pages of your travel journal?">
                 <div className="space-y-6 max-w-4xl mx-auto">
                     <div>
@@ -574,7 +613,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         )},
         
         // Step 10: Getting Around
-        { id: 'transport', content: (
+        { id: 'transport', condition: true, content: (
             <StepWrapper title="How will you be getting around?" subtitle="Select your main modes of transport for exploring your destination(s).">
                 <div className="space-y-8 max-w-4xl mx-auto">
                     <div>
@@ -645,7 +684,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
 
 
         // Step 11: Hidden Gems
-        { id: 'gems', content: (
+        { id: 'gems', condition: true, content: (
             <StepWrapper title="Want to uncover local secrets?" subtitle="We can prioritize hidden gems over the usual tourist spots to make your story truly unique.">
                 <label className="max-w-lg mx-auto bg-light-card-bg dark:bg-dark-card-bg p-6 rounded-2xl flex items-center justify-between cursor-pointer w-full hover:border-accent-blue/50 border-2 border-transparent transition-colors shadow-sm">
                     <span className="flex flex-col text-left">
@@ -666,44 +705,48 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         )},
         
         // Step 12: Final Recap
-        { id: 'recap', content: (
+        { id: 'recap', condition: true, content: (
             <StepWrapper title="Review your story." subtitle="Here's the blueprint of your adventure. If something doesn't feel right, you can rewrite any chapter.">
                 <div className="text-left bg-light-bg dark:bg-dark-bg p-4 sm:p-6 rounded-2xl max-w-2xl mx-auto space-y-4 border border-light-divider dark:border-dark-divider">
-                    {[
-                        { key: "Setting", value: `${formData.planType !== 'DestinationOnly' ? `${formData.origin} to ` : ''}${formData.destinations.map(d=>d.name).join(', ')}`, step: 1 },
-                        isTravelIncluded && { key: "Main Travel", value: formData.interCityTravel || 'Not specified', step: 2 },
-                        { key: "Timeline", value: `${formatDate(formData.startDate)} to ${formatDate(formData.endDate) || '...'}`, step: isTravelIncluded ? 3 : 2 },
-                        { key: "Group", value: `${formData.people} ${formData.people > 1 ? 'travelers' : 'traveler'}, ${formData.quality} style`, step: isTravelIncluded ? 4 : 3 },
-                        (formData.childrenCount > 0 || formData.petsCount > 0) && { 
-                            key: "Family", 
-                            value: [
-                                formData.childrenCount > 0 ? `${formData.childrenCount} ${formData.childrenCount > 1 ? 'children' : 'child'}` : null,
-                                formData.petsCount > 0 ? `${formData.petsCount} ${formData.petsCount > 1 ? 'pets' : 'pet'}` : null
-                            ].filter(Boolean).join(', '),
-                            step: isTravelIncluded ? 5 : 4 
-                        },
-                        { key: "Budget", value: `${getCurrencySymbol(formData.currency)}${formData.budget.toLocaleString()} ${formData.currency}`, step: isTravelIncluded ? 6 : 5 },
-                        { key: "Vibe", value: formData.moods.join(', ') || 'Not specified', step: isTravelIncluded ? 7 : 6 },
-                        { key: "Pace", value: formData.pace, step: isTravelIncluded ? 8 : 7 },
-                        { key: "Interests", value: formData.interests.join(', ') || 'Not specified', step: isTravelIncluded ? 9 : 8 },
-                        { 
-                            key: "Getting Around", 
-                            value: [
-                                (formData.rentalVehicle && formData.rentalVehicle !== RentalVehicle.None) ? `${formData.rentalVehicleCount} ${formData.rentalVehicle}${formData.rentalVehicleCount > 1 ? 's' : ''}` : null,
-                                ...formData.localCommute
-                            ].filter(Boolean).join(', ') || 'Not specified',
-                            step: isTravelIncluded ? 10 : 9
-                        },
-                        { key: "Discovery", value: formData.includeUnderratedPlaces ? 'Yes to hidden gems!' : 'Sticking to the highlights', step: isTravelIncluded ? 11 : 10 },
-                    ].filter(Boolean).map(({ key, value, step }) => (
-                        <div key={key} className="flex justify-between items-center border-b border-light-divider dark:border-dark-divider pb-3 last:border-b-0">
-                            <div>
-                                <p className="font-semibold text-light-text-secondary dark:text-dark-text-secondary">{key}</p>
-                                <p className="text-lg text-light-text-primary dark:text-dark-text-primary">{value}</p>
+                    {(() => {
+                        const recapItems = [
+                            { id: 'destination', key: "Setting", value: `${formData.planType !== 'DestinationOnly' ? `${formData.origin} to ` : ''}${formData.destinations.map(d=>d.name).join(', ')}` },
+                            isTravelIncluded && { id: 'intercity', key: "Main Travel", value: formData.interCityTravel || 'Not specified' },
+                            { id: 'dates', key: "Timeline", value: `${formatDate(formData.startDate)} to ${formatDate(formData.endDate) || '...'}` },
+                            { id: 'group', key: "Group", value: `${formData.people} ${formData.people > 1 ? 'travelers' : 'traveler'}, ${formData.quality} style` },
+                            (formData.childrenCount > 0 || formData.petsCount > 0) && { 
+                                id: 'family',
+                                key: "Family", 
+                                value: [
+                                    formData.childrenCount > 0 ? `${formData.childrenCount} ${formData.childrenCount > 1 ? 'children' : 'child'}` : null,
+                                    formData.petsCount > 0 ? `${formData.petsCount} ${formData.petsCount > 1 ? 'pets' : 'pet'}` : null
+                                ].filter(Boolean).join(', '),
+                            },
+                            { id: 'budget', key: "Budget", value: aiDecidesBudget ? 'Let AI Decide' : `${getCurrencySymbol(formData.currency)}${formData.budget?.toLocaleString() || ''} ${formData.currency}` },
+                            { id: 'mood', key: "Vibe", value: formData.moods.join(', ') || 'Not specified' },
+                            { id: 'pace', key: "Pace", value: formData.pace },
+                            { id: 'interests', key: "Interests", value: formData.interests.join(', ') || 'Not specified' },
+                            { 
+                                id: 'transport',
+                                key: "Getting Around", 
+                                value: [
+                                    (formData.rentalVehicle && formData.rentalVehicle !== RentalVehicle.None) ? `${formData.rentalVehicleCount} ${formData.rentalVehicle}${formData.rentalVehicleCount > 1 ? 's' : ''}` : null,
+                                    ...formData.localCommute
+                                ].filter(Boolean).join(', ') || 'Not specified',
+                            },
+                            { id: 'gems', key: "Discovery", value: formData.includeUnderratedPlaces ? 'Yes to hidden gems!' : 'Sticking to the highlights' },
+                        ].filter(Boolean) as { id: string; key: string; value: string; step?: number }[];
+                        
+                        return recapItems.map(({ id, key, value }) => (
+                            <div key={key} className="flex justify-between items-center border-b border-light-divider dark:border-dark-divider pb-3 last:border-b-0">
+                                <div>
+                                    <p className="font-semibold text-light-text-secondary dark:text-dark-text-secondary">{key}</p>
+                                    <p className="text-lg text-light-text-primary dark:text-dark-text-primary">{value || 'Not specified'}</p>
+                                </div>
+                                <button onClick={() => goToStep(stepIdToIndexMap.get(id)!)} className="text-accent-blue font-semibold text-sm hover:underline">Edit</button>
                             </div>
-                            <button onClick={() => goToStep(step)} className="text-accent-blue font-semibold text-sm hover:underline">Edit</button>
-                        </div>
-                    ))}
+                        ));
+                    })()}
                 </div>
                 <Button onClick={handleSubmit} size="lg" disabled={isLoading} className="mt-8">
                     {isLoading ? 'Generating...' : 'Generate My Voyage'}
@@ -716,10 +759,87 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                 )}
             </StepWrapper>
         )},
-    ];
+    ], [isTravelIncluded, formData, errors, customMood, customInterest, customActivity, currentCalendarDate, today, goToStep, handleNext, aiDecidesBudget]);
     
-    const steps = allSteps.filter(step => step.condition !== false).map(step => step.content);
+    const visibleSteps = useMemo(() => allSteps.filter(step => step.condition), [allSteps]);
+    const steps = useMemo(() => visibleSteps.map(step => step.content), [visibleSteps]);
+    const stepIdToIndexMap = useMemo(() => {
+        const map = new Map<string, number>();
+        visibleSteps.forEach((step, index) => {
+            map.set(step.id, index);
+        });
+        return map;
+    }, [visibleSteps]);
     const totalSteps = steps.length;
+    
+    const handleBack = () => {
+        setDirection(-1);
+        if (currentStep > 0) {
+            setCurrentStep(s => s - 1);
+        }
+    };
+    
+    const handleSkip = () => {
+        setErrors({}); // Clear previous errors
+
+        // 1. Validate destination step
+        const destinationErrors: Record<string, string> = {};
+        if (isTravelIncluded && !formData.origin?.trim()) {
+            destinationErrors.origin = "An origin is required for this trip type.";
+        }
+        if (formData.destinations.some(d => !d.name.trim())) {
+            destinationErrors.destinations = "At least one destination is required.";
+        }
+
+        if (Object.keys(destinationErrors).length > 0) {
+            setErrors(destinationErrors);
+            const destinationStepIndex = stepIdToIndexMap.get('destination');
+            if (destinationStepIndex !== undefined) {
+                goToStep(destinationStepIndex);
+            }
+            return;
+        }
+
+        // 2. Validate dates step
+        const dateErrors: Record<string, string> = {};
+        if (!formData.startDate) {
+            dateErrors.dates = "Please select a start date.";
+        } else if (!formData.endDate) { // 'else if' to avoid double message
+            dateErrors.dates = "Please select an end date.";
+        } else if (formData.startDate > formData.endDate) {
+            dateErrors.dates = "End date cannot be before start date.";
+        }
+
+
+        if (Object.keys(dateErrors).length > 0) {
+            setErrors(dateErrors);
+            const dateStepIndex = stepIdToIndexMap.get('dates');
+            if (dateStepIndex !== undefined) {
+                goToStep(dateStepIndex);
+            }
+            return;
+        }
+        
+        // 3. Validate budget step
+        const budgetErrors: Record<string, string> = {};
+        if (!aiDecidesBudget && (formData.budget === undefined || formData.budget <= 0)) {
+            budgetErrors.budget = "Please enter a valid budget or let the AI decide.";
+        }
+        if (Object.keys(budgetErrors).length > 0) {
+            setErrors(budgetErrors);
+            const budgetStepIndex = stepIdToIndexMap.get('budget');
+            if (budgetStepIndex !== undefined) {
+                goToStep(budgetStepIndex);
+            }
+            return;
+        }
+
+        // 4. All good, go to recap
+        const recapStepIndex = stepIdToIndexMap.get('recap');
+        if (recapStepIndex !== undefined) {
+            goToStep(recapStepIndex);
+        }
+    };
 
     const variants = {
         enter: (direction: number) => ({ x: direction > 0 ? '50%' : '-50%', opacity: 0 }),
@@ -753,9 +873,14 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
 
             <div className="flex justify-between items-center mt-8 pt-4 border-t border-light-divider dark:border-dark-divider">
                 <Button variant="secondary" onClick={handleBack} disabled={currentStep === 0}>Back</Button>
-                {currentStep < totalSteps - 1 && (
-                    <Button onClick={handleNext}>Next</Button>
-                )}
+                <div className="flex items-center gap-3">
+                    {currentStep > 0 && currentStep < totalSteps - 1 && (
+                        <Button variant="outline" onClick={handleSkip}>Skip to Review</Button>
+                    )}
+                    {currentStep < totalSteps - 1 && (
+                        <Button onClick={handleNext}>Next</Button>
+                    )}
+                </div>
             </div>
         </div>
     );

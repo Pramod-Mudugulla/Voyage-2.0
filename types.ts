@@ -1,3 +1,4 @@
+
 // FIX: Removed self-import of 'PlanType' which was causing a conflict with its own declaration.
 export enum PlanType {
     DestinationOnly = 'DestinationOnly',
@@ -56,7 +57,7 @@ export interface TripPlanForm {
     origin?: string;
     destinations: MultiCityDestination[];
     interCityTravel?: InterCityTravel;
-    budget: number;
+    budget?: number;
     currency: string;
     people: number;
     childrenCount: number;
