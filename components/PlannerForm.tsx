@@ -451,16 +451,22 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
             <StepWrapper title="What's your travel budget?" subtitle="Give us a number to work with, or let our AI craft a budget based on your trip's style.">
                 <div className="max-w-xs mx-auto space-y-4">
                     <div className={`transition-opacity duration-300 ${aiDecidesBudget ? 'opacity-40 pointer-events-none' : 'opacity-100'}`}>
-                        <div className="relative">
-                            <span className="absolute left-5 top-1/2 -translate-y-1/2 text-3xl text-light-text-secondary/50 dark:text-dark-text-secondary/50 pointer-events-none">
+                        <div className="flex items-baseline bg-light-bg dark:bg-dark-bg border border-light-divider dark:border-dark-divider rounded-xl px-4 py-3 focus-within:ring-2 focus-within:ring-light-text-primary dark:focus-within:ring-dark-text-primary focus-within:border-transparent transition-colors">
+                            <label htmlFor="budget-input" className="text-4xl font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 pr-2">
                                 {getCurrencySymbol(formData.currency)}
-                            </span>
-                            <Input
+                            </label>
+                            <input
+                                id="budget-input"
                                 type="number"
                                 name="budget"
+                                aria-label={`Budget in ${formData.currency}`}
                                 value={formData.budget === undefined ? '' : formData.budget}
-                                onChange={(e) => setFormData(p => ({ ...p, budget: Math.max(0, parseInt(e.target.value, 10) || 0) }))}
-                                className="pl-14 pr-6 py-3 text-4xl font-extrabold text-light-text-primary dark:text-dark-text-primary bg-light-bg dark:bg-dark-bg focus:bg-light-card-bg dark:focus:bg-dark-card-bg"
+                                onChange={(e) => {
+                                    const value = e.target.value;
+                                    const parsedValue = parseInt(value, 10);
+                                    setFormData(p => ({ ...p, budget: isNaN(parsedValue) ? undefined : Math.max(0, parsedValue) }))
+                                }}
+                                className="w-full text-4xl font-extrabold text-light-text-primary dark:text-dark-text-primary bg-transparent focus:outline-none placeholder-light-text-primary/50 dark:placeholder-dark-text-primary/50"
                                 placeholder="0"
                                 min="0"
                                 disabled={aiDecidesBudget}
