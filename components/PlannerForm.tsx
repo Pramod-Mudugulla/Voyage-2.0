@@ -1,4 +1,5 @@
 
+
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { TripPlanForm, PlanType, LocalCommute, Pace, Quality, RentalVehicle, InterCityTravel } from '../types';
 import { INTERESTS, POPULAR_ACTIVITIES, QUALITY_OPTIONS, PACE_OPTIONS, LOCAL_COMMUTE_MODES, MOODS, POPULAR_DESTINATIONS, PLAN_TYPES, CURRENCIES, getCurrencySymbol, RENTAL_VEHICLES, INTER_CITY_TRAVEL_MODES } from '../constants';
@@ -23,10 +24,9 @@ const ProgressDots: React.FC<{ current: number; total: number }> = ({ current, t
         {Array.from({ length: total }).map((_, i) => (
             <motion.div
                 key={i}
-                className={`h-2 rounded-full transition-colors`}
+                className={`h-2 rounded-full transition-colors ${i === current ? 'bg-light-text-primary dark:bg-dark-text-primary' : 'bg-light-divider dark:bg-dark-divider'}`}
                 animate={{ 
-                    width: i === current ? '24px' : '8px',
-                    backgroundColor: i === current ? '#007AFF' : '#DCDCDD'
+                    width: i === current ? '24px' : '8px'
                 }}
                 transition={{ duration: 0.4, ease: "easeInOut" }}
             />
@@ -70,10 +70,10 @@ const SelectableCard: React.FC<{ isSelected: boolean; onClick: () => void; title
     <button 
         type="button" 
         onClick={onClick} 
-        className={`p-6 rounded-2xl border-2 text-left transition-all duration-200 ${className} ${isSelected ? 'bg-accent-blue/10 border-accent-blue scale-105 shadow-lg' : 'bg-light-card-bg dark:bg-dark-card-bg border-light-divider dark:border-dark-divider hover:border-accent-blue/50'}`}
+        className={`p-6 rounded-2xl border-2 text-left transition-all duration-200 ${className} ${isSelected ? 'bg-light-text-primary/10 dark:bg-dark-text-primary/10 border-light-text-primary dark:border-dark-text-primary scale-105 shadow-lg' : 'bg-light-card-bg dark:bg-dark-card-bg border-light-divider dark:border-dark-divider hover:border-light-text-primary/50 dark:hover:border-dark-text-primary/50'}`}
     >
         {children}
-        <p className={`font-bold text-lg ${isSelected ? 'text-accent-blue' : 'text-light-text-primary dark:text-dark-text-primary'}`}>{title}</p>
+        <p className={`font-bold text-lg ${isSelected ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-primary dark:text-dark-text-primary'}`}>{title}</p>
         <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mt-1">{description}</p>
     </button>
 );
@@ -84,10 +84,10 @@ const CustomTag: React.FC<{ label: string; onRemove: () => void }> = ({ label, o
         initial={{ opacity: 0, scale: 0.5 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.5 }}
-        className="bg-accent-blue/10 text-accent-blue text-sm font-medium pl-3 pr-2 py-1.5 rounded-full flex items-center gap-2"
+        className="bg-light-text-primary/10 dark:bg-dark-text-primary/10 text-light-text-primary dark:text-dark-text-primary text-sm font-medium pl-3 pr-2 py-1.5 rounded-full flex items-center gap-2"
     >
         <span>{label}</span>
-        <button onClick={onRemove} type="button" className="text-accent-blue/70 hover:text-accent-blue focus:outline-none focus:ring-2 focus:ring-accent-blue rounded-full p-0.5">
+        <button onClick={onRemove} type="button" className="text-light-text-primary/70 dark:text-dark-text-primary/70 hover:text-light-text-primary dark:hover:text-dark-text-primary focus:outline-none focus:ring-2 focus:ring-light-text-primary dark:focus:ring-dark-text-primary rounded-full p-0.5">
             <ICONS.XIcon className="w-3 h-3" />
         </button>
     </motion.div>
@@ -102,6 +102,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         budget: undefined,
         currency: defaultCurrency,
         people: 1,
+        rooms: 1,
         childrenCount: 0,
         petsCount: 0,
         startDate: '',
@@ -335,7 +336,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                             description=""
                             className="text-center items-center !py-8"
                         >
-                            {React.cloneElement(mode.icon, { className: `w-12 h-12 mx-auto mb-3 ${formData.interCityTravel === mode.value ? 'text-accent-blue' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
+                            {React.cloneElement(mode.icon, { className: `w-12 h-12 mx-auto mb-3 ${formData.interCityTravel === mode.value ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
                         </SelectableCard>
                     ))}
                 </div>
@@ -376,16 +377,26 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         // Step 4: Group & Quality
         { id: 'group', condition: true, content: (
             <StepWrapper title="Who’s coming along?" subtitle="Tell us about your travel party and the style of your quest.">
-                <div className="max-w-3xl mx-auto space-y-8">
-                    <div className="flex items-center justify-center gap-6">
-                        <Button onClick={() => setFormData(p => ({...p, people: Math.max(1, p.people - 1)}))} variant="secondary" size="lg" className="rounded-full w-16 h-16 text-3xl font-light">-</Button>
-                        <div className="text-center w-24">
-                            <p className="text-5xl font-bold text-light-text-primary dark:text-dark-text-primary">{formData.people}</p>
-                            <p className="text-light-text-secondary dark:text-dark-text-secondary tracking-wide">{formData.people > 1 ? 'Travelers' : 'Traveler'}</p>
+                <div className="max-w-4xl mx-auto space-y-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                        <div className="flex items-center justify-center gap-6">
+                            <Button onClick={() => setFormData(p => ({...p, people: Math.max(1, p.people - 1)}))} variant="secondary" size="lg" className="rounded-full w-16 h-16 text-3xl font-light">-</Button>
+                            <div className="text-center w-24">
+                                <p className="text-5xl font-bold text-light-text-primary dark:text-dark-text-primary">{formData.people}</p>
+                                <p className="text-light-text-secondary dark:text-dark-text-secondary tracking-wide">{formData.people > 1 ? 'Travelers' : 'Traveler'}</p>
+                            </div>
+                            <Button onClick={() => setFormData(p => ({...p, people: p.people + 1}))} variant="secondary" size="lg" className="rounded-full w-16 h-16 text-3xl font-light">+</Button>
                         </div>
-                        <Button onClick={() => setFormData(p => ({...p, people: p.people + 1}))} variant="secondary" size="lg" className="rounded-full w-16 h-16 text-3xl font-light">+</Button>
+                        <div className="flex items-center justify-center gap-6">
+                            <Button onClick={() => setFormData(p => ({...p, rooms: Math.max(1, p.rooms - 1)}))} variant="secondary" size="lg" className="rounded-full w-16 h-16 text-3xl font-light">-</Button>
+                            <div className="text-center w-24">
+                                <p className="text-5xl font-bold text-light-text-primary dark:text-dark-text-primary">{formData.rooms}</p>
+                                <p className="text-light-text-secondary dark:text-dark-text-secondary tracking-wide">{formData.rooms > 1 ? 'Rooms' : 'Room'}</p>
+                            </div>
+                            <Button onClick={() => setFormData(p => ({...p, rooms: p.rooms + 1}))} variant="secondary" size="lg" className="rounded-full w-16 h-16 text-3xl font-light">+</Button>
+                        </div>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-8 border-t border-light-divider dark:border-dark-divider">
                         {QUALITY_OPTIONS.map(opt => (
                             <SelectableCard 
                                 key={opt.value} 
@@ -547,7 +558,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                             {INTERESTS.map(interest => (
                                 <SelectableCard key={interest.value} isSelected={formData.interests.includes(interest.value)} onClick={() => handleMultiToggle('interests', interest.value)} title={interest.value} description="">
-                                    {React.cloneElement(interest.icon, { className: `w-8 h-8 mb-3 ${formData.interests.includes(interest.value) ? 'text-accent-blue' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
+                                    {React.cloneElement(interest.icon, { className: `w-8 h-8 mb-3 ${formData.interests.includes(interest.value) ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
                                 </SelectableCard>
                             ))}
                         </div>
@@ -580,7 +591,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             {POPULAR_ACTIVITIES.map(activity => (
                                 <SelectableCard key={activity.value} isSelected={formData.activityPreferences.includes(activity.value)} onClick={() => handleMultiToggle('activityPreferences', activity.value)} title={activity.value} description="" className="text-center items-center">
-                                    {React.cloneElement(activity.icon, { className: `w-8 h-8 mb-3 mx-auto ${formData.activityPreferences.includes(activity.value) ? 'text-accent-blue' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
+                                    {React.cloneElement(activity.icon, { className: `w-8 h-8 mb-3 mx-auto ${formData.activityPreferences.includes(activity.value) ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
                                 </SelectableCard>
                             ))}
                         </div>
@@ -636,7 +647,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                                     description=""
                                     className="text-center items-center"
                                 >
-                                    {React.cloneElement(vehicle.icon, { className: `w-10 h-10 mx-auto mb-3 ${formData.rentalVehicle === vehicle.value ? 'text-accent-blue' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
+                                    {React.cloneElement(vehicle.icon, { className: `w-10 h-10 mx-auto mb-3 ${formData.rentalVehicle === vehicle.value ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
                                 </SelectableCard>
                             ))}
                         </div>
@@ -663,17 +674,17 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                     <div>
                         <h3 className="text-xl font-bold text-light-text-primary dark:text-dark-text-primary mb-4">Local Commute</h3>
                         <p className="text-light-text-secondary dark:text-dark-text-secondary mt-2 mb-6 max-w-lg mx-auto">Choose your preferred ways to get around within cities.</p>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto">
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
                             {LOCAL_COMMUTE_MODES.map(mode => (
                                 <SelectableCard
                                     key={mode.value}
                                     isSelected={formData.localCommute.includes(mode.value)}
-                                    onClick={() => handleMultiToggle('localCommute', mode.value)}
+                                    onClick={() => handleMultiToggle('localCommute', mode.value as LocalCommute)}
                                     title={mode.label}
                                     description=""
                                     className="text-center items-center"
                                 >
-                                    {React.cloneElement(mode.icon, { className: `w-10 h-10 mx-auto mb-3 ${formData.localCommute.includes(mode.value) ? 'text-accent-blue' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
+                                    {React.cloneElement(mode.icon, { className: `w-10 h-10 mx-auto mb-3 ${formData.localCommute.includes(mode.value) ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
                                 </SelectableCard>
                             ))}
                         </div>
@@ -686,7 +697,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         // Step 11: Hidden Gems
         { id: 'gems', condition: true, content: (
             <StepWrapper title="Want to uncover local secrets?" subtitle="We can prioritize hidden gems over the usual tourist spots to make your story truly unique.">
-                <label className="max-w-lg mx-auto bg-light-card-bg dark:bg-dark-card-bg p-6 rounded-2xl flex items-center justify-between cursor-pointer w-full hover:border-accent-blue/50 border-2 border-transparent transition-colors shadow-sm">
+                <label className="max-w-lg mx-auto bg-light-card-bg dark:bg-dark-card-bg p-6 rounded-2xl flex items-center justify-between cursor-pointer w-full hover:border-light-text-primary/50 dark:hover:border-dark-text-primary/50 border-2 border-transparent transition-colors shadow-sm">
                     <span className="flex flex-col text-left">
                         <span className="font-semibold text-lg text-light-text-primary dark:text-dark-text-primary">Prioritize hidden gems</span>
                         <span className="text-sm text-light-text-secondary dark:text-dark-text-secondary">Discover spots loved by locals.</span>
@@ -698,7 +709,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                             checked={formData.includeUnderratedPlaces}
                             onChange={(e) => setFormData(p => ({ ...p, includeUnderratedPlaces: e.target.checked }))}
                         />
-                        <div className="w-14 h-8 bg-light-divider dark:bg-dark-divider rounded-full peer peer-focus:ring-4 peer-focus:ring-accent-blue/30 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:border-light-divider after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-accent-blue"></div>
+                        <div className="w-14 h-8 bg-light-divider dark:bg-dark-divider rounded-full peer peer-focus:ring-4 peer-focus:ring-light-text-primary/30 dark:peer-focus:ring-dark-text-primary/30 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:border-light-divider after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-light-text-primary dark:peer-checked:bg-dark-text-primary"></div>
                     </div>
                 </label>
             </StepWrapper>
@@ -713,7 +724,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                             { id: 'destination', key: "Setting", value: `${formData.planType !== 'DestinationOnly' ? `${formData.origin} to ` : ''}${formData.destinations.map(d=>d.name).join(', ')}` },
                             isTravelIncluded && { id: 'intercity', key: "Main Travel", value: formData.interCityTravel || 'Not specified' },
                             { id: 'dates', key: "Timeline", value: `${formatDate(formData.startDate)} to ${formatDate(formData.endDate) || '...'}` },
-                            { id: 'group', key: "Group", value: `${formData.people} ${formData.people > 1 ? 'travelers' : 'traveler'}, ${formData.quality} style` },
+                            { id: 'group', key: "Group", value: `${formData.people} ${formData.people > 1 ? 'travelers' : 'traveler'} in ${formData.rooms} ${formData.rooms > 1 ? 'rooms' : 'room'}, ${formData.quality} style` },
                             (formData.childrenCount > 0 || formData.petsCount > 0) && { 
                                 id: 'family',
                                 key: "Family", 
@@ -743,7 +754,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                                     <p className="font-semibold text-light-text-secondary dark:text-dark-text-secondary">{key}</p>
                                     <p className="text-lg text-light-text-primary dark:text-dark-text-primary">{value || 'Not specified'}</p>
                                 </div>
-                                <button onClick={() => goToStep(stepIdToIndexMap.get(id)!)} className="text-accent-blue font-semibold text-sm hover:underline">Edit</button>
+                                <button onClick={() => goToStep(stepIdToIndexMap.get(id)!)} className="text-light-text-primary dark:text-dark-text-primary font-semibold text-sm hover:underline">Edit</button>
                             </div>
                         ));
                     })()}

@@ -9,7 +9,7 @@ const ThemeToggle: React.FC = () => {
     return (
         <button
             onClick={toggleTheme}
-            className="relative w-10 h-10 flex items-center justify-center rounded-full bg-light-divider/60 hover:bg-light-divider text-light-text-primary dark:bg-dark-card-bg dark:text-dark-text-primary dark:hover:bg-dark-divider focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-light-bg dark:focus:ring-offset-dark-bg focus:ring-accent-blue transition-colors duration-200"
+            className="relative w-10 h-10 flex items-center justify-center rounded-full bg-light-divider/60 hover:bg-light-divider text-light-text-primary dark:bg-dark-card-bg dark:text-dark-text-primary dark:hover:bg-dark-divider focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-light-bg dark:focus:ring-offset-dark-bg focus:ring-light-text-primary dark:focus:ring-dark-text-primary transition-colors duration-200"
             aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
         >
             <AnimatePresence initial={false} mode="wait">

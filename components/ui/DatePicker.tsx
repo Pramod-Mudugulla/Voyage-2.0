@@ -103,8 +103,8 @@ const DatePicker: React.FC<DatePickerProps> = ({
                 </button>
             </div>
             <div className="grid grid-cols-7 gap-y-1 text-center">
-                {DAY_NAMES.map(day => (
-                    <div key={day} className="text-xs font-medium text-light-text-secondary dark:text-dark-text-secondary">
+                {DAY_NAMES.map((day, i) => (
+                    <div key={i} className="text-xs font-medium text-light-text-secondary dark:text-dark-text-secondary">
                         {day}
                     </div>
                 ))}
@@ -112,47 +112,64 @@ const DatePicker: React.FC<DatePickerProps> = ({
                 {calendarGrid.map((day, index) => {
                     if (!day) return <div key={`empty-${index}`} />;
                     
+                    const hDate = hoveredDate ? new Date(hoveredDate) : null;
+                    if (hDate) hDate.setUTCHours(0, 0, 0, 0);
+
                     const isToday = day.getTime() === today.getTime();
-                    const isDisabled = (minDate && day < minDate) || (sDate && !eDate && day < sDate);
+                    const isDisabled = (minDate && day < minDate);
 
                     const isStartDate = sDate && day.getTime() === sDate.getTime();
                     const isEndDate = eDate && day.getTime() === eDate.getTime();
                     
-                    const effectiveEndDate = eDate || (sDate && hoveredDate && hoveredDate > sDate ? hoveredDate : null);
+                    const effectiveEndDate = eDate || (sDate && hDate && hDate > sDate ? hDate : null);
+                    
+                    const isStartOfRange = isStartDate;
+                    const isEndOfRange = effectiveEndDate && day.getTime() === effectiveEndDate.getTime();
                     const isInRange = sDate && effectiveEndDate && day > sDate && day < effectiveEndDate;
-                    const isHoveredEndDate = sDate && !eDate && hoveredDate && day.getTime() === hoveredDate.getTime() && day > sDate;
-
-                    let containerClass = 'flex justify-center items-center h-10';
-                    if (isInRange) {
-                        containerClass += ' bg-accent-blue/10';
+                    
+                    let containerClass = 'h-10 flex items-center justify-center';
+                    let buttonClass = 'w-10 h-10 rounded-full flex items-center justify-center transition-all duration-150 text-sm font-medium';
+                    
+                    // Apply range background styling to the container
+                    if (isStartOfRange && effectiveEndDate) {
+                        containerClass += ' bg-light-text-primary/10 dark:bg-dark-text-primary/10 rounded-l-full';
+                    } else if (isEndOfRange) {
+                        containerClass += ' bg-light-text-primary/10 dark:bg-dark-text-primary/10 rounded-r-full';
+                    } else if (isInRange) {
+                        containerClass += ' bg-light-text-primary/10 dark:bg-dark-text-primary/10';
                     }
-                    if (isStartDate) {
-                         containerClass += ' bg-accent-blue/10 rounded-l-full';
-                    }
-                    if (isEndDate || isHoveredEndDate) {
-                        containerClass += ' bg-accent-blue/10 rounded-r-full';
-                    }
-                    if(isStartDate && isEndDate) {
-                         containerClass = 'flex justify-center items-center h-10';
+                    
+                    // Apply button styling
+                    if (isDisabled || (sDate && !eDate && day < sDate)) {
+                        buttonClass += ' text-light-text-secondary/30 dark:text-dark-text-secondary/30 cursor-not-allowed';
+                    } else {
+                        buttonClass += ' text-light-text-primary dark:text-dark-text-primary';
+                        
+                        if (isStartDate || isEndDate) {
+                            buttonClass += ' bg-light-text-primary dark:bg-dark-text-primary text-light-card-bg dark:text-dark-card-bg shadow-md scale-105';
+                        } else if (isEndOfRange) { // Hovered end date
+                            buttonClass += ' bg-light-text-primary/80 dark:bg-dark-text-primary/80 text-light-card-bg dark:text-dark-card-bg';
+                        } else if (!isInRange){
+                            buttonClass += ' hover:bg-light-divider dark:hover:bg-dark-divider';
+                        }
+                        
+                        if (isToday && !isStartDate && !isEndDate) {
+                            buttonClass += ' ring-1 ring-light-text-primary dark:ring-dark-text-primary';
+                        }
                     }
 
                     return (
                         <div 
                             key={day.toISOString()} 
                             className={containerClass}
-                            onMouseEnter={() => setHoveredDate(day)}
+                            onMouseEnter={() => !isDisabled && setHoveredDate(day)}
                             onMouseLeave={() => setHoveredDate(null)}
                         >
                             <button
                                 type="button"
-                                disabled={isDisabled}
+                                disabled={isDisabled || (sDate && !eDate && day < sDate)}
                                 onClick={() => handleDayClick(day)}
-                                className={`w-10 h-10 rounded-full transition-all duration-150 flex items-center justify-center
-                                    ${isDisabled ? 'text-light-text-secondary/30 dark:text-dark-text-secondary/30 cursor-not-allowed' : ''}
-                                    ${!isDisabled && !isStartDate && !isEndDate && !isInRange && !isHoveredEndDate ? 'hover:bg-light-divider dark:hover:bg-dark-divider' : ''}
-                                    ${isToday && !isStartDate && !isEndDate ? 'text-accent-blue font-bold ring-1 ring-accent-blue/60' : ''}
-                                    ${(isStartDate || isEndDate || isHoveredEndDate) ? 'bg-accent-blue text-white shadow-lg shadow-accent-blue/40' : ''}
-                                `}
+                                className={buttonClass}
                             >
                                 {day.getDate()}
                             </button>

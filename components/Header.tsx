@@ -38,7 +38,7 @@ const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ user, onShowMyTrips, 
         <div className="relative" ref={dropdownRef}>
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="w-10 h-10 rounded-full bg-light-divider/80 hover:bg-light-divider focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-light-bg dark:focus:ring-offset-dark-bg focus:ring-accent-blue dark:bg-dark-card-bg dark:hover:bg-dark-divider transition-all duration-200 flex items-center justify-center"
+                className="w-10 h-10 rounded-full bg-light-divider/80 hover:bg-light-divider focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-light-bg dark:focus:ring-offset-dark-bg focus:ring-light-text-primary dark:focus:ring-dark-text-primary dark:bg-dark-card-bg dark:hover:bg-dark-divider transition-all duration-200 flex items-center justify-center"
             >
                 <img src={user.profilePicUrl} alt="Profile" className="w-full h-full rounded-full object-cover" />
             </button>
@@ -97,7 +97,7 @@ const Header: React.FC<HeaderProps> = (props) => {
     return (
         <header className="p-4 md:px-8 border-b border-light-divider dark:border-dark-divider bg-light-bg/80 dark:bg-dark-bg/80 backdrop-blur-sm sticky top-0 z-20 no-print">
             <div className="flex justify-between items-center max-w-screen-2xl mx-auto">
-                <button onClick={onGoHome} className="flex items-center gap-3 focus:outline-none focus:ring-2 focus:ring-offset-4 focus:ring-offset-light-bg dark:focus:ring-offset-dark-bg focus:ring-accent-blue rounded-lg p-1 -ml-1">
+                <button onClick={onGoHome} className="flex items-center gap-3 focus:outline-none focus:ring-2 focus:ring-offset-4 focus:ring-offset-light-bg dark:focus:ring-offset-dark-bg focus:ring-light-text-primary dark:focus:ring-dark-text-primary rounded-lg p-1 -ml-1">
                      <div className="w-10 h-10 text-light-text-primary dark:text-dark-text-primary">
                         {VOYAGE_LOGO_ICON}
                     </div>

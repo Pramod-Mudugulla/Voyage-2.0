@@ -142,7 +142,7 @@ const AuthForm: React.FC<{
                         <button
                             type="button"
                             onClick={() => alert("Password reset functionality is not implemented in this demo.")}
-                            className="text-sm font-medium text-accent-blue hover:underline focus:outline-none"
+                            className="text-sm font-medium text-light-text-primary dark:text-dark-text-primary hover:underline focus:outline-none"
                         >
                             Forgot Password?
                         </button>
@@ -177,7 +177,7 @@ const AuthForm: React.FC<{
             <div className="mt-8 text-center">
                 <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary">
                     {isLogin ? "Don't have an account?" : "Already have an account?"}
-                    <button onClick={() => setMode(isLogin ? 'signup' : 'login')} className="font-semibold text-accent-blue hover:underline ml-2 focus:outline-none">
+                    <button onClick={() => setMode(isLogin ? 'signup' : 'login')} className="font-semibold text-light-text-primary dark:text-dark-text-primary hover:underline ml-2 focus:outline-none">
                         {isLogin ? 'Sign Up' : 'Sign In'}
                     </button>
                 </p>
@@ -215,7 +215,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, onSignu
                         className="bg-light-card-bg dark:bg-dark-card-bg rounded-2xl border border-light-divider dark:border-dark-divider p-8 w-full max-w-sm relative overflow-hidden"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <button onClick={onClose} className="absolute top-4 right-4 p-1 text-light-text-secondary dark:text-dark-text-secondary hover:text-light-text-primary dark:hover:text-dark-text-primary rounded-full focus:outline-none focus:ring-2 focus:ring-accent-blue">
+                        <button onClick={onClose} className="absolute top-4 right-4 p-1 text-light-text-secondary dark:text-dark-text-secondary hover:text-light-text-primary dark:hover:text-dark-text-primary rounded-full focus:outline-none focus:ring-2 focus:ring-light-text-primary dark:focus:ring-dark-text-primary">
                             <ICONS.XIcon className="w-5 h-5" />
                         </button>
                         <AnimatePresence mode="wait">

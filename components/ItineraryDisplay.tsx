@@ -15,7 +15,7 @@ const NavItem: React.FC<{ active: boolean; onClick: () => void; icon: React.Reac
         onClick={onClick}
         className={`flex items-center gap-3 w-full text-left px-3 py-2.5 rounded-lg transition-all duration-200 text-sm ${
             active 
-                ? 'bg-accent-blue/10 text-accent-blue font-semibold' 
+                ? 'bg-light-text-primary/10 dark:bg-dark-text-primary/10 text-light-text-primary dark:text-dark-text-primary font-semibold' 
                 : 'text-light-text-secondary dark:text-dark-text-secondary hover:bg-light-bg dark:hover:bg-dark-bg hover:text-light-text-primary dark:hover:text-dark-text-primary'
         }`}
     >
@@ -117,7 +117,7 @@ const ActivityCard: React.FC<{ event: Event; currencySymbol: string; isCompact: 
                 <div className="relative w-7 h-7 mt-1">
                     <div className="absolute inset-0 bg-light-bg dark:bg-dark-bg rounded-full z-0"></div>
                      <div className="absolute inset-0.5 bg-light-card-bg dark:bg-dark-card-bg rounded-full z-0"></div>
-                    <div className="relative w-full h-full rounded-full bg-light-bg dark:bg-dark-bg flex items-center justify-center text-accent-blue z-10">
+                    <div className="relative w-full h-full rounded-full bg-light-bg dark:bg-dark-bg flex items-center justify-center text-light-text-primary dark:text-dark-text-primary z-10">
                         {CATEGORY_ICON_MAP[event.category] || <ICONS.MapPinIcon />}
                     </div>
                 </div>
@@ -136,7 +136,7 @@ const ActivityCard: React.FC<{ event: Event; currencySymbol: string; isCompact: 
                     )}
                 </h4>
                 <div className="text-xs mt-1 flex flex-wrap gap-x-4 gap-y-1 text-light-text-secondary/90 dark:text-dark-text-secondary/80">
-                    <a href={`https://www.google.com/maps?q=${event.location.latitude},${event.location.longitude}(${encodeURIComponent(event.location.name)})`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-accent-blue">
+                    <a href={`https://www.google.com/maps?q=${event.location.latitude},${event.location.longitude}(${encodeURIComponent(event.location.name)})`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-light-text-primary dark:hover:text-dark-text-primary">
                         <ICONS.MapPinIcon className="w-3 h-3"/> {event.location.name}
                     </a>
                 </div>
@@ -162,7 +162,7 @@ const ActivityCard: React.FC<{ event: Event; currencySymbol: string; isCompact: 
                         </span>
                     )}
                 </div>
-                {event.bookingLink && <a href={event.bookingLink} target="_blank" rel="noopener noreferrer" className="inline-block mt-2 text-sm text-accent-blue hover:underline font-semibold">Book Now &rarr;</a>}
+                {event.bookingLink && <a href={event.bookingLink} target="_blank" rel="noopener noreferrer" className="inline-block mt-2 text-sm text-light-text-primary dark:text-dark-text-primary hover:underline font-semibold">Book Now &rarr;</a>}
             </div>
         </div>
     );
@@ -178,7 +178,7 @@ const DayPlanCard: React.FC<{ plan: DailyPlan; currencySymbol: string; isCompact
             className="bg-light-card-bg dark:bg-dark-card-bg rounded-2xl p-4 sm:p-6 border border-light-divider dark:border-dark-divider"
         >
             <div className="border-b border-light-divider dark:border-dark-divider pb-4 mb-4">
-                <p className="text-sm font-semibold text-accent-blue">{new Date(plan.date).toLocaleDateString('en-US', { weekday: 'long' })} &bull; {plan.date}</p>
+                <p className="text-sm font-semibold text-light-text-primary dark:text-dark-text-primary">{new Date(plan.date).toLocaleDateString('en-US', { weekday: 'long' })} &bull; {plan.date}</p>
                 <h3 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary mt-1">Day {plan.day}</h3>
                 <p className="text-light-text-secondary dark:text-dark-text-secondary mt-1">{plan.dailySummary}</p>
             </div>
@@ -242,7 +242,7 @@ const TravelAndStayView: React.FC<{ travel: TravelDetail[], stay: StayDetail[], 
                             <p className="font-bold text-lg text-light-text-primary dark:text-dark-text-primary">{item.type}</p>
                             <p className="text-light-text-secondary dark:text-dark-text-secondary mt-1">{item.details}</p>
                             <p className="text-sm text-light-text-secondary/90 dark:text-dark-text-secondary/80 mt-2">Estimated Cost: {currencySymbol}{item.cost}</p>
-                            <a href={item.bookingLink} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 text-sm text-accent-blue hover:underline font-semibold">Book Now &rarr;</a>
+                            <a href={item.bookingLink} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 text-sm text-light-text-primary dark:text-dark-text-primary hover:underline font-semibold">Book Now &rarr;</a>
                         </div>
                     ))}
                 </div>
@@ -255,7 +255,7 @@ const TravelAndStayView: React.FC<{ travel: TravelDetail[], stay: StayDetail[], 
                             <p className="font-bold text-lg text-light-text-primary dark:text-dark-text-primary">{item.name}</p>
                             <p className="text-light-text-secondary dark:text-dark-text-secondary mt-1">{item.details}</p>
                             <p className="text-sm text-light-text-secondary/90 dark:text-dark-text-secondary/80 mt-2">Estimated Cost: {currencySymbol}{item.cost}</p>
-                            <a href={item.bookingLink} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 text-sm text-accent-blue hover:underline font-semibold">Book Now &rarr;</a>
+                            <a href={item.bookingLink} target="_blank" rel="noopener noreferrer" className="inline-block mt-3 text-sm text-light-text-primary dark:text-dark-text-primary hover:underline font-semibold">Book Now &rarr;</a>
                         </div>
                     ))}
                 </div>
@@ -301,7 +301,7 @@ const MapView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinerary }) 
                         {allLocations.map((loc, i) => (
                             <li key={i}>
                                 <a href={`https://www.google.com/maps?q=${loc.latitude},${loc.longitude}(${encodeURIComponent(loc.name)})`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 p-3 bg-light-card-bg dark:bg-dark-card-bg rounded-md hover:bg-light-divider/60 dark:hover:bg-dark-divider transition-colors">
-                                    <ICONS.MapPinIcon className="text-accent-blue flex-shrink-0"/>
+                                    <ICONS.MapPinIcon className="text-light-text-primary dark:text-dark-text-primary flex-shrink-0"/>
                                     <span className="font-semibold text-light-text-primary dark:text-dark-text-primary flex-grow truncate">{loc.name}</span>
                                 </a>
                             </li>
@@ -360,7 +360,7 @@ const PackingListView: React.FC<{ packingList: PackingListCategory[] }> = ({ pac
                             <li key={item}>
                                 <label className="flex items-center gap-3 cursor-pointer group">
                                     <input type="checkbox" checked={checkedItems.has(item)} onChange={() => handleToggleItem(item)}
-                                        className="h-5 w-5 rounded bg-light-card-bg dark:bg-dark-card-bg border-light-divider dark:border-dark-divider text-accent-blue focus:ring-accent-blue cursor-pointer" />
+                                        className="h-5 w-5 rounded bg-light-card-bg dark:bg-dark-card-bg border-light-divider dark:border-dark-divider text-light-text-primary dark:text-dark-text-primary focus:ring-light-text-primary dark:focus:ring-dark-text-primary cursor-pointer" />
                                     <span className={`transition-colors ${checkedItems.has(item) ? 'line-through text-light-text-secondary/60 dark:text-dark-text-secondary/60' : 'text-light-text-secondary dark:text-dark-text-secondary group-hover:text-light-text-primary dark:group-hover:text-dark-text-primary'}`}>
                                         {item}
                                     </span>
@@ -494,7 +494,7 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
                                 { id: 'travel_lodging', icon: <ICONS.TicketIcon />, label: 'Travel' },
                                 { id: 'feedback', icon: <ICONS.MessageSquareIcon />, label: 'Feedback' },
                             ].map(item => (
-                                <button key={item.id} onClick={() => setActiveView(item.id as ItineraryView)} className={`flex-shrink-0 flex items-center gap-2 px-3 py-1.5 text-xs rounded-full transition-colors ${activeView === item.id ? 'bg-accent-blue text-white' : 'bg-light-bg dark:bg-dark-card-bg text-light-text-secondary dark:text-dark-text-secondary'}`}>
+                                <button key={item.id} onClick={() => setActiveView(item.id as ItineraryView)} className={`flex-shrink-0 flex items-center gap-2 px-3 py-1.5 text-xs rounded-full transition-colors ${activeView === item.id ? 'bg-light-text-primary dark:bg-dark-text-primary text-light-card-bg dark:text-dark-card-bg' : 'bg-light-bg dark:bg-dark-card-bg text-light-text-secondary dark:text-dark-text-secondary'}`}>
                                     {item.icon} {item.label}
                                 </button>
                             ))}
@@ -506,7 +506,7 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
                                 <span>Expanded View</span>
                                 <div className="relative inline-flex items-center cursor-pointer">
                                     <input type="checkbox" className="sr-only peer" checked={isCompact} onChange={() => setIsCompact(p => !p)} />
-                                    <div className="w-9 h-5 bg-light-divider dark:bg-dark-divider rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent-blue"></div>
+                                    <div className="w-9 h-5 bg-light-divider dark:bg-dark-divider rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-light-text-primary dark:peer-checked:bg-dark-text-primary"></div>
                                 </div>
                                 <span>Compact View</span>
                             </label>

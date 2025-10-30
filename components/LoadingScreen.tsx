@@ -2,14 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ICONS } from '../constants';
-import Spinner from './ui/Spinner';
+import { ICONS, VOYAGE_LOGO_ICON } from '../constants';
 
 const loadingSteps = [
-    { text: "Charting the course to your next adventure...", icon: <ICONS.MountainIcon className="w-16 h-16 text-accent-blue" /> },
-    { text: "Discovering hidden gems and local secrets...", icon: <ICONS.CityscapeIcon className="w-16 h-16 text-accent-blue" /> },
-    { text: "Packing the perfect weather forecast...", icon: <ICONS.BeachIcon className="w-16 h-16 text-accent-blue" /> },
-    { text: "Finalizing your personalized travel blueprint...", icon: <ICONS.MapIcon className="w-16 h-16 text-accent-blue" /> },
+    { text: "Charting the course to your next adventure...", icon: <ICONS.MountainIcon className="w-16 h-16 text-light-text-primary dark:text-dark-text-primary" /> },
+    { text: "Discovering hidden gems and local secrets...", icon: <ICONS.CityscapeIcon className="w-16 h-16 text-light-text-primary dark:text-dark-text-primary" /> },
+    { text: "Packing the perfect weather forecast...", icon: <ICONS.BeachIcon className="w-16 h-16 text-light-text-primary dark:text-dark-text-primary" /> },
+    { text: "Finalizing your personalized travel blueprint...", icon: <ICONS.MapIcon className="w-16 h-16 text-light-text-primary dark:text-dark-text-primary" /> },
 ];
 
 
@@ -28,7 +27,9 @@ const LoadingScreen: React.FC = () => {
 
     return (
         <div className="flex flex-col items-center justify-center h-[calc(100vh-12rem)] text-center">
-            <Spinner />
+            <div className="w-16 h-16 text-light-text-primary dark:text-dark-text-primary animate-pulse">
+                {VOYAGE_LOGO_ICON}
+            </div>
             <div className="relative mt-8 h-24 w-24">
                  <AnimatePresence mode="wait">
                     <motion.div

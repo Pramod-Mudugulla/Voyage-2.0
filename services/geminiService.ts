@@ -1,4 +1,5 @@
 
+
 import { GoogleGenAI, Type } from "@google/genai";
 import { Itinerary, TripPlanForm, PlanType, Review, Quality } from '../types';
 
@@ -25,8 +26,8 @@ function buildPrompt(formData: TripPlanForm): string {
     *   **Free Items:** The only time a cost can be \`0\` is for genuinely free activities (e.g., 'Walk in Central Park', 'Visit the beach'). The description for such items must explicitly state that they are free.
 4.  **Final Cost Validation:** Before outputting the JSON, perform a final validation pass. The \`totalEstimatedCost\` MUST be the exact mathematical sum of all individual \`cost\` and \`estimatedCost\` fields throughout the entire itinerary. As part of this check, you must verify that no item from the 'Mandatory Pricing' list in rule #3 has a cost of \`0\`. If you find a zero-cost item, you must go back and assign a realistic estimated cost before finalizing the response.
 5.  **Handling Insufficient Budgets:** If the user's budget seems insufficient for their stated preferences (e.g., a 'Best' quality trip on a backpacker's budget), follow this two-step process:
-    a. First, in the \`summary.suggestedBudget\` field, provide a realistic budget that would better accommodate the user's desires.
-    b. Second, in the \`summary.budgetFeedback\` field, explain *why* the user's budget is tight and what the suggested budget would allow for (e.g., "Your budget is a bit tight for a luxury experience. A budget of around $[suggestedBudget] would allow for 5-star hotels and fine dining.").
+    a. First, in the \`summary.suggestedBudget\` field, provide a realistic budget in **${formData.currency}** that would better accommodate the user's desires.
+    b. Second, in the \`summary.budgetFeedback\` field, explain *why* the user's budget is tight and what the suggested budget would allow for (e.g., "Your budget is a bit tight for a luxury experience. A budget of around [suggestedBudget] ${formData.currency} would allow for 5-star hotels and fine dining.").
     c. **Crucially, after providing this feedback, you MUST proceed to create a complete and enjoyable itinerary that STRICTLY adheres to the user's original, stated budget.** This will require making budget-conscious choices (e.g., selecting more affordable hotels, suggesting free activities, prioritizing public transport). The final \`totalEstimatedCost\` must not exceed the user's budget.
 
 **User Preferences (Adhere Strictly to ALL of these):**
@@ -52,14 +53,15 @@ function buildPrompt(formData: TripPlanForm): string {
 
     prompt += `
 *   **Dates:** From ${formData.startDate} to ${formData.endDate}
-*   **Group Size:** ${formData.people} people`;
+*   **Group Size:** ${formData.people} people
+*   **Number of Rooms:** ${formData.rooms}. All lodging suggestions and cost estimations must account for this number of rooms. If the number of travelers is high relative to the rooms (e.g., 4 people in 2 rooms), assume travelers are willing to share rooms. If it's 1 room for many people, suggest suites or family rooms.`;
 
     if (hasUserBudget) {
         prompt += `
 *   **Total Budget:** ${formData.budget} ${formData.currency} (This is a strict constraint)`;
     } else {
         prompt += `
-*   **Total Budget:** You, the AI, must decide the budget. Determine a realistic budget based on all other preferences (quality, destination, etc.), place this value in \`summary.suggestedBudget\`, and then build the itinerary to strictly adhere to that budget. The \`totalEstimatedCost\` must be less than or equal to your suggested budget. In the \`budgetFeedback\`, state that you've determined the budget and briefly explain it. This instruction overrides the "Handling Insufficient Budgets" rule.`;
+*   **Total Budget:** You, the AI, must decide the budget in **${formData.currency}**. Determine a realistic budget in **${formData.currency}** based on all other preferences (quality, destination, etc.), place this value in \`summary.suggestedBudget\`, and then build the itinerary to strictly adhere to that budget. The \`totalEstimatedCost\` must be less than or equal to your suggested budget. In the \`budgetFeedback\`, state that you've determined the budget and briefly explain it. This instruction overrides the "Handling Insufficient Budgets" rule.`;
     }
 
     prompt += `
@@ -100,7 +102,7 @@ function buildPrompt(formData: TripPlanForm): string {
     prompt += `
 *   **Travel Radius around destination cities:** ${formData.travelRadius} km. (Use this radius to suggest relevant day trips or activities outside the main city center.)
 *   **Rental Vehicle:** ${formData.rentalVehicle} (${formData.rentalVehicleCount > 0 ? formData.rentalVehicleCount : 'N/A'}). (If a vehicle is selected, incorporate driving times, suggest activities accessible by car, and add a 'Rental' entry to the 'travelAndStay' section with estimated costs.)
-*   **Local Commute Preferences:** ${formData.localCommute.join(', ')}. (Factor these into daily plans. If 'Walking' is preferred, design pedestrian-friendly routes. If 'Public Transport' is chosen, suggest specific bus/metro lines and include pass costs.)
+*   **Local Commute Preferences:** ${formData.localCommute.join(', ')}. (Factor these into daily plans. If 'Walking' is preferred, design pedestrian-friendly routes. If 'Public Transport' is chosen, suggest specific bus/metro lines and include pass costs. If 'Private Vehicle' is chosen, suggest using taxis or ride-sharing services and include estimated costs for short trips.)
 
 **JSON Output Instructions:**
 
@@ -138,7 +140,7 @@ function buildPromptFromText(promptText: string): string {
 
 **Your Task:**
 1.  Analyze the user's request to understand their desired destination(s), dates, budget, interests, and any other preferences.
-2.  If some information is missing (like budget, specific dates, or number of people), make reasonable and realistic assumptions. For example, assume 2 people, a moderate budget of $2000 USD, and dates in the near future if not specified. You can state your key assumptions in the \`budgetFeedback\` field.
+2.  If some information is missing (like budget, specific dates, or number of people), make reasonable and realistic assumptions. For example, assume 2 people, 1 room, a moderate budget of $2000 USD, and dates in the near future if not specified. You can state your key assumptions in the \`budgetFeedback\` field.
 3.  Generate a complete travel itinerary that STRICTLY ADHERES to the JSON schema provided.
 4.  **CRITICAL Instructions on Budget and Pricing:** Follow all the budget, pricing, and cost estimation rules. Every single item that requires payment MUST have a non-zero \`cost\` or \`estimatedCost\`. The prices must be realistic. The \`totalEstimatedCost\` must be the exact mathematical sum of all individual costs.
 5.  Set the \`people\` field to the number of people you assumed (e.g., 2).

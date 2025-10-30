@@ -1,4 +1,5 @@
 
+
 // FIX: Removed self-import of 'PlanType' which was causing a conflict with its own declaration.
 export enum PlanType {
     DestinationOnly = 'DestinationOnly',
@@ -23,7 +24,8 @@ export enum RentalVehicle {
 export enum LocalCommute {
     PublicTransport = 'PublicTransport',
     Walking = 'Walking',
-    Cycling = 'Cycling'
+    Cycling = 'Cycling',
+    PrivateVehicle = 'PrivateVehicle'
 }
 
 export enum ActivityCategory {
@@ -71,6 +73,7 @@ export interface TripPlanForm {
     localCommute: LocalCommute[];
     pace: Pace;
     quality: Quality;
+    rooms: number;
     interests: string[];
     dietaryPreferences: string[];
     activityPreferences: string[];

@@ -15,7 +15,7 @@ const Input: React.FC<InputProps> = ({ label, name, id, error, className = '', r
                 <input
                     id={inputId}
                     name={name}
-                    className={`w-full bg-light-bg dark:bg-dark-bg border border-light-divider dark:border-dark-divider rounded-xl px-4 py-3 text-light-text-primary dark:text-dark-text-primary placeholder-light-text-secondary/80 dark:placeholder-dark-text-secondary/60 focus:outline-none focus:ring-2 focus:ring-accent-blue focus:border-transparent transition-colors ${error ? 'border-red-500 focus:ring-red-500' : ''} ${rightElement ? 'pr-12' : ''} ${className}`}
+                    className={`w-full bg-light-bg dark:bg-dark-bg border border-light-divider dark:border-dark-divider rounded-xl px-4 py-3 text-light-text-primary dark:text-dark-text-primary placeholder-light-text-secondary/80 dark:placeholder-dark-text-secondary/60 focus:outline-none focus:ring-2 focus:ring-light-text-primary dark:focus:ring-dark-text-primary focus:border-transparent transition-colors ${error ? 'border-red-500 focus:ring-red-500' : ''} ${rightElement ? 'pr-12' : ''} ${className}`}
                     {...props}
                 />
                 {rightElement && (

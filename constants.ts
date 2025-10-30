@@ -36,6 +36,7 @@ export const LOCAL_COMMUTE_MODES = [
     { value: LocalCommute.PublicTransport, label: 'Public Transport', icon: React.createElement(BusIcon) },
     { value: LocalCommute.Walking, label: 'Walking', icon: React.createElement(FootprintsIcon) },
     { value: LocalCommute.Cycling, label: 'Cycling', icon: React.createElement(BikeIcon) },
+    { value: LocalCommute.PrivateVehicle, label: 'Private Vehicle', icon: React.createElement(CarIcon) },
 ];
 
 export const MOODS = [

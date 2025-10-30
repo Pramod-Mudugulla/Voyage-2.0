@@ -13,7 +13,7 @@ const Hero: React.FC<{ onPlanTrip: () => void }> = ({ onPlanTrip }) => {
         >
             <div className="relative z-10">
                 <h1 className="text-4xl md:text-6xl font-extrabold text-light-text-primary dark:text-dark-text-primary tracking-tight">
-                    Your Journey, Reimagined.
+                    Your Journey, Reimagined
                 </h1>
                 <p className="mt-4 max-w-2xl mx-auto text-lg md:text-xl text-light-text-secondary dark:text-dark-text-secondary">
                     VOYAGE is your personal AI travel agent. From spontaneous weekend getaways to meticulously planned expeditions, we craft bespoke itineraries that turn your travel dreams into reality.

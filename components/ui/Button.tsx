@@ -22,7 +22,7 @@ const Button: React.FC<ButtonProps> = ({
     const baseStyles = 'inline-flex items-center justify-center font-semibold rounded-xl focus:outline-none focus:ring-4 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed tracking-wide';
 
     const variantStyles = {
-        primary: 'bg-accent-blue text-white hover:bg-opacity-90 focus:ring-accent-blue/30',
+        primary: 'bg-light-text-primary text-light-card-bg hover:bg-opacity-90 focus:ring-light-text-primary/30 dark:bg-dark-text-primary dark:text-dark-card-bg dark:focus:ring-dark-text-primary/30',
         secondary: 'bg-light-divider/60 text-light-text-primary hover:bg-light-divider focus:ring-gray-500/30 dark:bg-dark-card-bg dark:text-dark-text-primary dark:hover:bg-dark-divider focus:ring-gray-400/20',
         outline: 'bg-transparent border border-light-divider text-light-text-secondary hover:bg-light-divider/50 focus:ring-gray-500/30 dark:border-dark-divider dark:text-dark-text-secondary dark:hover:bg-dark-card-bg',
     };
