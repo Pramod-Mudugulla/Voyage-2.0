@@ -1,5 +1,4 @@
 
-
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { TripPlanForm, PlanType, LocalCommute, Pace, Quality, RentalVehicle, InterCityTravel } from '../types';
 import { INTERESTS, POPULAR_ACTIVITIES, QUALITY_OPTIONS, PACE_OPTIONS, LOCAL_COMMUTE_MODES, MOODS, POPULAR_DESTINATIONS, PLAN_TYPES, CURRENCIES, getCurrencySymbol, RENTAL_VEHICLES, INTER_CITY_TRAVEL_MODES } from '../constants';
@@ -126,6 +125,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     const [customActivity, setCustomActivity] = useState('');
     const [currentCalendarDate, setCurrentCalendarDate] = useState(new Date());
     const [aiDecidesBudget, setAiDecidesBudget] = useState(false);
+    const [radiusUnit, setRadiusUnit] = useState<'km' | 'mi'>('km');
 
 
     useEffect(() => {
@@ -172,7 +172,6 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
             return isEnabling;
         });
     };
-
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -269,6 +268,22 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     };
     const handleNextMonth = () => setCurrentCalendarDate(d => new Date(d.getFullYear(), d.getMonth() + 1, 1));
     const handlePrevMonth = () => setCurrentCalendarDate(d => new Date(d.getFullYear(), d.getMonth() - 1, 1));
+    
+    const KM_TO_MI = 0.621371;
+    const MI_TO_KM = 1.60934;
+    const MAX_KM = 200;
+    const MAX_MI = 125;
+
+    const handleRadiusChange = (valueInCurrentUnit: number) => {
+        const valueInKm = radiusUnit === 'mi'
+            ? Math.round(valueInCurrentUnit * MI_TO_KM)
+            : valueInCurrentUnit;
+        setFormData(p => ({ ...p, travelRadius: valueInKm }));
+    };
+    
+    const displayedRadius = radiusUnit === 'mi'
+        ? Math.round(formData.travelRadius * KM_TO_MI)
+        : formData.travelRadius;
 
     const allSteps = useMemo(() => [
         // Step 0: Welcome
@@ -699,6 +714,37 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
             </StepWrapper>
         )},
 
+        // NEW STEP: RADIUS
+        { id: 'radius', condition: true, content: (
+            <StepWrapper title="How far will you venture?" subtitle="Set your exploration radius for day trips and activities outside the main city.">
+                <div className="max-w-lg mx-auto space-y-4 pt-8">
+                    <div className="flex justify-center items-center gap-2 mb-4">
+                        <div className="p-1 bg-light-bg dark:bg-dark-bg rounded-lg flex border border-light-divider dark:border-dark-divider">
+                            <button type="button" onClick={() => setRadiusUnit('km')} className={`px-3 py-1 text-sm rounded-md transition-colors font-semibold ${radiusUnit === 'km' ? 'bg-light-card-bg dark:bg-dark-card-bg shadow' : 'text-light-text-secondary dark:text-dark-text-secondary'}`}>km</button>
+                            <button type="button" onClick={() => setRadiusUnit('mi')} className={`px-3 py-1 text-sm rounded-md transition-colors font-semibold ${radiusUnit === 'mi' ? 'bg-light-card-bg dark:bg-dark-card-bg shadow' : 'text-light-text-secondary dark:text-dark-text-secondary'}`}>miles</button>
+                        </div>
+                    </div>
+
+                    <div className="text-center mb-4">
+                        <span className="text-5xl font-extrabold text-light-text-primary dark:text-dark-text-primary">{displayedRadius}</span>
+                        <span className="text-lg font-semibold text-light-text-secondary dark:text-dark-text-secondary ml-2">{radiusUnit === 'km' ? 'km' : 'miles'}</span>
+                    </div>
+                    <input
+                        type="range"
+                        min="0"
+                        max={radiusUnit === 'km' ? MAX_KM : MAX_MI}
+                        step={radiusUnit === 'km' ? 5 : 5}
+                        value={displayedRadius}
+                        onChange={(e) => handleRadiusChange(parseInt(e.target.value, 10))}
+                        className="w-full h-2 bg-light-divider dark:bg-dark-divider rounded-lg appearance-none cursor-pointer accent-light-text-primary dark:accent-dark-text-primary"
+                    />
+                    <div className="flex justify-between text-xs text-light-text-secondary dark:text-dark-text-secondary px-1">
+                        <span>City Only (0 {radiusUnit})</span>
+                        <span>Far & Wide ({radiusUnit === 'km' ? MAX_KM : MAX_MI} {radiusUnit})</span>
+                    </div>
+                </div>
+            </StepWrapper>
+        )},
 
         // Step 11: Hidden Gems
         { id: 'gems', condition: true, content: (
@@ -751,6 +797,13 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                                     ...formData.localCommute
                                 ].filter(Boolean).join(', ') || 'Not specified',
                             },
+                             { 
+                                id: 'radius',
+                                key: "Exploration Radius", 
+                                value: radiusUnit === 'km'
+                                    ? `${formData.travelRadius} km`
+                                    : `${Math.round(formData.travelRadius * KM_TO_MI)} miles`,
+                            },
                             { id: 'gems', key: "Discovery", value: formData.includeUnderratedPlaces ? 'Yes to hidden gems!' : 'Sticking to the highlights' },
                         ].filter(Boolean) as { id: string; key: string; value: string; step?: number }[];
                         
@@ -776,7 +829,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                 )}
             </StepWrapper>
         )},
-    ], [isTravelIncluded, formData, errors, customMood, customInterest, customActivity, currentCalendarDate, today, goToStep, handleNext, aiDecidesBudget]);
+    ], [isTravelIncluded, formData, errors, customMood, customInterest, customActivity, currentCalendarDate, today, goToStep, handleNext, aiDecidesBudget, radiusUnit, displayedRadius]);
     
     const visibleSteps = useMemo(() => allSteps.filter(step => step.condition), [allSteps]);
     const steps = useMemo(() => visibleSteps.map(step => step.content), [visibleSteps]);
