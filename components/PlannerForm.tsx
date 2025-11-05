@@ -234,9 +234,9 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     
     const formatDate = (dateString: string | null) => {
         if (!dateString) return null;
-        const date = new Date(dateString);
-        // add timezone offset to show correct date
-        date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
+        // The date string is 'YYYY-MM-DD', which is parsed as UTC by default in many modern browsers,
+        // but can be local time in others. To be safe, we treat it as local and format it.
+        const date = new Date(dateString + 'T00:00:00');
         return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
     };
 
@@ -247,7 +247,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     }, []);
 
     const handleDateClick = (date: Date) => {
-        // FIX: Manually construct date string to avoid timezone shifts from toISOString().
+        // Manually construct date string to avoid timezone shifts from toISOString().
         const year = date.getFullYear();
         const month = (date.getMonth() + 1).toString().padStart(2, '0');
         const day = date.getDate().toString().padStart(2, '0');

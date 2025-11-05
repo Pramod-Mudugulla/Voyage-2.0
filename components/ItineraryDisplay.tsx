@@ -1,5 +1,3 @@
-
-
 import React, { useState, useMemo } from 'react';
 import { Itinerary, DailyPlan, Event, ActivityCategory, TravelDetail, StayDetail, WeatherForecast, PackingListCategory, Review, Comment } from '../types';
 import { ACTIVITY_FILTERS, ICONS, CATEGORY_ICON_MAP, getCurrencySymbol } from '../constants';
@@ -178,7 +176,7 @@ const DayPlanCard: React.FC<{ plan: DailyPlan; currencySymbol: string; isCompact
             className="bg-light-card-bg dark:bg-dark-card-bg rounded-2xl p-4 sm:p-6 border border-light-divider dark:border-dark-divider"
         >
             <div className="border-b border-light-divider dark:border-dark-divider pb-4 mb-4">
-                <p className="text-sm font-semibold text-light-text-primary dark:text-dark-text-primary">{new Date(plan.date).toLocaleDateString('en-US', { weekday: 'long' })} &bull; {plan.date}</p>
+                <p className="text-sm font-semibold text-light-text-primary dark:text-dark-text-primary">{new Date(plan.date + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })} &bull; {new Date(plan.date + 'T00:00:00Z').toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</p>
                 <h3 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary mt-1">Day {plan.day}</h3>
                 <p className="text-light-text-secondary dark:text-dark-text-secondary mt-1">{plan.dailySummary}</p>
             </div>
@@ -324,8 +322,8 @@ const WeatherView: React.FC<{ forecasts: WeatherForecast[] }> = ({ forecasts }) 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {forecast.daily.map(day => (
                         <div key={day.date} className="bg-light-bg dark:bg-dark-bg border border-light-divider dark:border-dark-divider p-4 rounded-lg">
-                            <p className="font-bold text-light-text-primary dark:text-dark-text-primary">{new Date(day.date).toLocaleDateString('en-US', { weekday: 'short' })}</p>
-                            <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary">{day.date}</p>
+                            <p className="font-bold text-light-text-primary dark:text-dark-text-primary">{new Date(day.date + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}</p>
+                            <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary">{new Date(day.date + 'T00:00:00Z').toLocaleDateString('en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</p>
                             <p className="font-semibold text-light-text-primary dark:text-dark-text-primary mt-2">{day.condition}</p>
                             <div className="flex items-baseline justify-between mt-2 text-sm">
                                 <span>{day.lowTemp}°C / {day.highTemp}°C</span>
@@ -505,8 +503,8 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
                              <label className="flex items-center gap-2 cursor-pointer text-xs text-light-text-secondary dark:text-dark-text-secondary">
                                 <span>Expanded View</span>
                                 <div className="relative inline-flex items-center cursor-pointer">
-                                    <input type="checkbox" className="sr-only peer" checked={isCompact} onChange={() => setIsCompact(p => !p)} />
-                                    <div className="w-9 h-5 bg-light-divider dark:bg-dark-divider rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-light-text-primary dark:peer-checked:bg-dark-text-primary"></div>
+                                    <input type="checkbox" className="sr-only peer" checked={!isCompact} onChange={() => setIsCompact(p => !p)} />
+                                    <div className="w-14 h-8 bg-light-divider dark:bg-dark-divider rounded-full peer peer-focus:ring-4 peer-focus:ring-light-text-primary/30 dark:peer-focus:ring-dark-text-primary/30 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:border-light-divider after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-light-text-primary dark:peer-checked:bg-dark-text-primary"></div>
                                 </div>
                                 <span>Compact View</span>
                             </label>

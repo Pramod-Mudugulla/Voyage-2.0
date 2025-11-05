@@ -1,5 +1,3 @@
-
-
 import React, { useMemo, useState } from 'react';
 import { ICONS } from '../../constants';
 import Button from './Button';
@@ -62,14 +60,17 @@ const DatePicker: React.FC<DatePickerProps> = ({
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     
-    // FIX: Parse start and end dates as UTC to avoid timezone issues.
+    // Parse start and end dates as UTC to avoid timezone issues.
     // The string format from the parent is 'YYYY-MM-DD'. Appending 'T00:00:00Z' makes it explicitly UTC.
     const sDate = startDate ? new Date(`${startDate}T00:00:00Z`) : null;
     const eDate = endDate ? new Date(`${endDate}T00:00:00Z`) : null;
 
     const selectedDayForIcon = useMemo(() => {
-        const dateToShow = startDate ? new Date(`${startDate}T00:00:00Z`) : today;
-        return String(startDate ? dateToShow.getUTCDate() : dateToShow.getDate()).padStart(2, '0');
+        if (startDate) {
+            const date = new Date(`${startDate}T00:00:00Z`);
+            return String(date.getUTCDate()).padStart(2, '0');
+        }
+        return String(today.getDate()).padStart(2, '0');
     }, [startDate, today]);
 
     const handleMonthChange = (newMonth: number) => {
@@ -85,11 +86,11 @@ const DatePicker: React.FC<DatePickerProps> = ({
         else for (let i = 0; i < -monthDiff; i++) onPrevMonth();
     };
 
-    const formatDateForDisplay = (dateString: string) => {
+    const formatDateForDisplay = (dateString: string | null) => {
         if (!dateString) return '';
-        // dateString is 'YYYY-MM-DD', which needs to be parsed carefully to avoid timezone issues.
-        // By appending T00:00:00, we tell the parser it's a local time, but we only care about date parts.
-        const date = new Date(dateString + 'T00:00:00'); 
+        // dateString is 'YYYY-MM-DD'. To avoid timezone issues when formatting,
+        // create a UTC date and then format its parts.
+        const date = new Date(dateString + 'T00:00:00Z');
         return date.toLocaleDateString('en-GB', {
             day: '2-digit',
             month: 'short',
@@ -103,7 +104,13 @@ const DatePicker: React.FC<DatePickerProps> = ({
             {/* Header */}
             <div className="flex justify-between items-start mb-4">
                 <div className="flex-1">
-                    <h2 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary tracking-tight">Select Date</h2>
+                    <div className="flex items-center justify-between">
+                         <h2 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary tracking-tight">Select Dates</h2>
+                         <div className="flex items-center gap-1">
+                            <Button onClick={onPrevMonth} variant="secondary" size="sm" className="!p-2 rounded-full h-8 w-8"><ICONS.ChevronLeftIcon /></Button>
+                            <Button onClick={onNextMonth} variant="secondary" size="sm" className="!p-2 rounded-full h-8 w-8"><ICONS.ChevronRightIcon /></Button>
+                        </div>
+                    </div>
                      {/* Month/Year Selectors */}
                     <div className="flex items-center gap-1 mt-3 text-base">
                         <div className="relative inline-flex items-center">
@@ -130,27 +137,18 @@ const DatePicker: React.FC<DatePickerProps> = ({
                         </div>
                     </div>
                 </div>
-                <div className="flex-shrink-0">
-                    <div className="w-20 h-20 bg-light-text-primary dark:bg-dark-text-primary rounded-2xl flex flex-col items-center justify-center text-light-card-bg dark:text-dark-card-bg shadow-lg">
-                        <div className="h-4 w-full flex items-center justify-center gap-2">
-                             <div className="w-2 h-2 bg-light-card-bg/50 dark:bg-dark-card-bg/50 rounded-full"></div>
-                             <div className="w-2 h-2 bg-light-card-bg/50 dark:bg-dark-card-bg/50 rounded-full"></div>
-                        </div>
-                        <span className="text-4xl font-bold tracking-tighter">{selectedDayForIcon}</span>
-                    </div>
-                </div>
             </div>
 
             {/* Calendar */}
             <div className="grid grid-cols-7 gap-y-1 text-center mt-4">
                 {DAY_NAMES_SHORT.map((day, i) => (
-                    <div key={i} className={`text-sm font-bold ${day === 'SUN' ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}`}>
+                    <div key={i} className={`text-xs font-bold ${day === 'SUN' || day === 'SAT' ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}`}>
                         {day}
                     </div>
                 ))}
 
                 {calendarGrid.map(({ day, isCurrentMonth, date }, index) => {
-                    // FIX: Normalize all dates to UTC midnight for robust, timezone-agnostic comparisons.
+                    // Normalize all dates to UTC midnight for robust, timezone-agnostic comparisons.
                     const dateUTC = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
                     const hDate = hoveredDate ? new Date(hoveredDate) : null;
                     const hDateUTC = hDate ? new Date(Date.UTC(hDate.getFullYear(), hDate.getMonth(), hDate.getDate())) : null;
@@ -164,38 +162,45 @@ const DatePicker: React.FC<DatePickerProps> = ({
                     
                     const isWithinRange = sDate && effectiveEndDate && dateUTC > sDate && dateUTC < effectiveEndDate;
                     
-                    const isSunday = date.getDay() === 0;
+                    const isWeekend = date.getDay() === 0 || date.getDay() === 6;
 
-                    let dayButtonClasses = 'w-10 h-10 flex items-center justify-center transition-all duration-150 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-light-text-primary/50 dark:focus:ring-dark-text-primary/50 focus:z-10 rounded-full';
+                    let dayButtonClasses = 'w-10 h-10 flex items-center justify-center transition-all duration-150 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-light-text-primary/50 dark:focus:ring-dark-text-primary/50 focus:z-10';
 
                     if (isStartDate || isEndDate) {
                         dayButtonClasses += ' relative';
                     }
 
                     if (isDisabled) {
-                        dayButtonClasses += ' text-light-text-secondary/30 dark:text-dark-text-secondary/30 cursor-not-allowed';
+                        dayButtonClasses += ' text-light-text-secondary/30 dark:text-dark-text-secondary/30 cursor-not-allowed rounded-full';
                     } else if (isCurrentMonth) {
                          if (isStartDate || isEndDate) {
-                            dayButtonClasses += ' text-light-card-bg dark:text-dark-card-bg bg-light-text-primary dark:bg-dark-text-primary scale-105 shadow-md font-semibold';
+                            dayButtonClasses += ' text-light-card-bg dark:text-dark-card-bg bg-light-text-primary dark:bg-dark-text-primary scale-105 shadow-md font-semibold rounded-full';
                          } else if (isWithinRange) {
                              dayButtonClasses += ' bg-light-bg dark:bg-dark-bg rounded-none';
-                             dayButtonClasses += isSunday ? ' text-light-text-primary dark:text-dark-text-primary font-medium' : ' text-light-text-primary dark:text-dark-text-primary';
+                             dayButtonClasses += isWeekend ? ' text-light-text-primary dark:text-dark-text-primary font-medium' : ' text-light-text-primary dark:text-dark-text-primary';
                          } else {
-                            dayButtonClasses += isSunday ? ' text-light-text-primary dark:text-dark-text-primary font-medium' : ' text-light-text-secondary dark:text-dark-text-secondary';
+                            dayButtonClasses += ' rounded-full';
+                            dayButtonClasses += isWeekend ? ' text-light-text-primary dark:text-dark-text-primary font-medium' : ' text-light-text-secondary dark:text-dark-text-secondary';
                             dayButtonClasses += ' hover:bg-light-bg dark:hover:bg-dark-bg';
                          }
+                    } else {
+                        dayButtonClasses += ' text-transparent cursor-default rounded-full'; // Hide days from other months
                     }
 
                     return (
                         <div 
                             key={index}
-                            className="h-10 w-full flex items-center justify-center"
+                            className={`h-10 w-full flex items-center justify-center
+                                ${isWithinRange ? 'bg-light-bg dark:bg-dark-bg' : ''}
+                                ${isStartDate && isWithinRange ? 'rounded-l-full' : ''}
+                                ${isEndDate && isWithinRange ? 'rounded-r-full' : ''}
+                            `}
                             onMouseEnter={() => !isDisabled && setHoveredDate(date)}
                             onMouseLeave={() => setHoveredDate(null)}
                         >
                             <button
                                 type="button"
-                                disabled={isDisabled}
+                                disabled={isDisabled || !isCurrentMonth}
                                 onClick={() => onDateClick(date)}
                                 className={dayButtonClasses}
                                 aria-label={`Select date ${date.toDateString()}`}
@@ -219,23 +224,13 @@ const DatePicker: React.FC<DatePickerProps> = ({
             {/* Selected Range Display */}
             <div className="mt-4 text-center text-sm text-light-text-secondary dark:text-dark-text-secondary min-h-[20px]">
                 {startDate && !endDate && (
-                     <p>Selected start date: <strong className="text-light-text-primary dark:text-dark-text-primary">{formatDateForDisplay(startDate)}</strong></p>
+                     <p>Selected: <strong className="text-light-text-primary dark:text-dark-text-primary">{formatDateForDisplay(startDate)}</strong>. Now select an end date.</p>
                 )}
                 {startDate && endDate && (
                     <p>
                         From <strong className="text-light-text-primary dark:text-dark-text-primary">{formatDateForDisplay(startDate)}</strong> to <strong className="text-light-text-primary dark:text-dark-text-primary">{formatDateForDisplay(endDate)}</strong>
                     </p>
                 )}
-            </div>
-            
-             <div className="mt-2">
-                <Button 
-                    className="w-full" 
-                    size="md" 
-                    disabled={!startDate || !endDate}
-                >
-                    Confirm
-                </Button>
             </div>
         </div>
     );
