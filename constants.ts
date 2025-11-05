@@ -8,7 +8,7 @@ import {
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
     PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon,
-    GoogleIcon, EyeIcon, EyeOffIcon
+    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon
 } from './components/icons/Icons';
 import React from 'react';
 
@@ -153,7 +153,7 @@ export const ICONS = {
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
     PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon,
-    GoogleIcon, EyeIcon, EyeOffIcon
+    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon,
 };
 
 export const CATEGORY_ICON_MAP: Record<ActivityCategory, React.ReactElement> = {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ICONS } from '../../constants';
 import Button from '../ui/Button';
@@ -14,53 +14,81 @@ interface AuthModalProps {
 }
 
 type AuthMode = 'login' | 'signup';
+type SignupStep = 'details' | 'verify';
 
 const AuthForm: React.FC<{
     mode: AuthMode;
     setMode: React.Dispatch<React.SetStateAction<AuthMode>>;
     onLogin: (user: User) => void;
-    onSignup: (user: User) => void;
-}> = ({ mode, setMode, onLogin, onSignup }) => {
+    onProceedToVerify: (data: { name: string, email: string, password: string }) => void;
+}> = ({ mode, setMode, onLogin, onProceedToVerify }) => {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [honeypot, setHoneypot] = useState(''); // Honeypot state for bot detection
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+    const [passwordCriteria, setPasswordCriteria] = useState({
+        length: false,
+        uppercase: false,
+        special: false,
+    });
 
     const isLogin = mode === 'login';
+
+    useEffect(() => {
+        if (!isLogin) {
+            setPasswordCriteria({
+                length: password.length >= 10,
+                uppercase: /[A-Z]/.test(password),
+                special: /[!@#$%^&*(),.?":{}|<>]/.test(password),
+            });
+        }
+    }, [password, isLogin]);
+
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
 
-        if (!isLogin && password !== confirmPassword) {
-            setError("Passwords do not match.");
-            return;
-        }
-
-        setIsLoading(true);
-        try {
-            if (isLogin) {
-                const user = authService.login(email, `password_for_${email}`); // Simulated password check
+        if (isLogin) {
+            setIsLoading(true);
+            try {
+                // In a real app, you wouldn't do this, but it's fine for the demo.
+                const user = authService.login(email, `password_for_${email}`); 
                 if (user) {
                     onLogin(user);
                 } else {
                     throw new Error("Invalid email or password. Please try again.");
                 }
-            } else {
-                const newUser = authService.signup(name, email, password);
-                if (newUser) {
-                    onSignup(newUser);
-                } else {
-                    throw new Error("Signup failed. An account may already exist with this email.");
-                }
+            } catch (err) {
+                setError(err instanceof Error ? err.message : "An unknown error occurred.");
+            } finally {
+                setIsLoading(false);
             }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "An unknown error occurred.");
-        } finally {
-            setIsLoading(false);
+        } else { // Signup
+             if (name.trim().length < 4) {
+                setError("Name must be at least 4 characters long.");
+                return;
+            }
+
+            const allCriteriaMet = passwordCriteria.length && passwordCriteria.uppercase && passwordCriteria.special;
+            if (!allCriteriaMet) {
+                setError("Password does not meet all the requirements below.");
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                setError("Passwords do not match.");
+                return;
+            }
+             if (honeypot) { // If honeypot field is filled, it's likely a bot.
+                setError("An unexpected error occurred. Please try again later.");
+                return; // Fail silently
+            }
+            onProceedToVerify({ name, email, password });
         }
     };
 
@@ -102,7 +130,7 @@ const AuthForm: React.FC<{
                     <Input
                         name="name"
                         type="text"
-                        placeholder="Full Name"
+                        placeholder="Full Name (min. 4 characters)"
                         value={name}
                         onChange={e => setName(e.target.value)}
                         required
@@ -133,9 +161,38 @@ const AuthForm: React.FC<{
                         value={confirmPassword}
                         onChange={e => setConfirmPassword(e.target.value)}
                         required
-                        rightElement={passwordToggleIcon}
                     />
                 )}
+
+                {!isLogin && (
+                    <div className="mt-4 text-xs space-y-1.5 text-light-text-secondary dark:text-dark-text-secondary">
+                        <p className={`flex items-center gap-2 transition-colors ${passwordCriteria.length ? 'text-green-600 dark:text-green-400' : ''}`}>
+                            {passwordCriteria.length ? <ICONS.CheckIcon className="w-4 h-4" /> : <ICONS.XIcon className="w-4 h-4" />}
+                            At least 10 characters long
+                        </p>
+                        <p className={`flex items-center gap-2 transition-colors ${passwordCriteria.uppercase ? 'text-green-600 dark:text-green-400' : ''}`}>
+                            {passwordCriteria.uppercase ? <ICONS.CheckIcon className="w-4 h-4" /> : <ICONS.XIcon className="w-4 h-4" />}
+                            Contains an uppercase letter (A-Z)
+                        </p>
+                        <p className={`flex items-center gap-2 transition-colors ${passwordCriteria.special ? 'text-green-600 dark:text-green-400' : ''}`}>
+                            {passwordCriteria.special ? <ICONS.CheckIcon className="w-4 h-4" /> : <ICONS.XIcon className="w-4 h-4" />}
+                            Contains a special character (!@#$%)
+                        </p>
+                    </div>
+                )}
+
+
+                {/* Honeypot Field for bot detection. Visually hidden. */}
+                <div style={{ position: 'absolute', left: '-5000px' }} aria-hidden="true">
+                    <input
+                        type="text"
+                        name="website_url" // A name likely to be filled by bots
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={honeypot}
+                        onChange={e => setHoneypot(e.target.value)}
+                    />
+                </div>
 
                 {isLogin && (
                     <div className="text-right">
@@ -153,7 +210,7 @@ const AuthForm: React.FC<{
                 
                 <div className="pt-2">
                     <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
-                        {isLoading ? 'Processing...' : (isLogin ? 'Sign In' : 'Create Account')}
+                        {isLoading ? 'Signing In...' : (isLogin ? 'Sign In' : 'Continue')}
                     </Button>
                 </div>
             </form>
@@ -187,15 +244,134 @@ const AuthForm: React.FC<{
 };
 
 
+const VerificationForm: React.FC<{
+    email: string;
+    onVerify: (code: string) => Promise<void>;
+    onBack: () => void;
+}> = ({ email, onVerify, onBack }) => {
+    const [code, setCode] = useState('');
+    const [error, setError] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setError(null);
+        setIsLoading(true);
+        try {
+            await onVerify(code);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "An unknown error occurred.");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const formVariants = {
+        hidden: { opacity: 0, x: 30 },
+        visible: { opacity: 1, x: 0 },
+        exit: { opacity: 0, x: -30 },
+    };
+
+    return (
+        <motion.div
+            key="verify"
+            variants={formVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            transition={{ duration: 0.3, ease: "easeInOut" }}
+            className="w-full"
+        >
+            <div className="text-center mb-8">
+                <h2 className="text-3xl font-bold text-light-text-primary dark:text-dark-text-primary tracking-tight">
+                    Check your email
+                </h2>
+                <p className="text-light-text-secondary dark:text-dark-text-secondary mt-2">
+                    Enter the 6-digit code we sent to <strong className="text-light-text-primary dark:text-dark-text-primary break-all">{email}</strong>.
+                </p>
+                <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary mt-2">
+                    (For this demo, the code is <strong className="text-light-text-primary dark:text-dark-text-primary">123456</strong>)
+                </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+                <Input
+                    name="code"
+                    type="text"
+                    placeholder="______"
+                    value={code}
+                    onChange={e => setCode(e.target.value.replace(/\D/g, ''))} // Only allow digits
+                    required
+                    className="text-center tracking-[0.5em] font-mono text-2xl"
+                    maxLength={6}
+                />
+                {error && <p className="text-red-500 text-xs text-center bg-red-500/10 p-2 rounded-md">{error}</p>}
+                
+                <div className="pt-2">
+                    <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
+                        {isLoading ? 'Verifying...' : 'Verify Account'}
+                    </Button>
+                </div>
+            </form>
+
+            <div className="mt-8 text-center">
+                <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary">
+                    Entered the wrong email?
+                    <button onClick={onBack} className="font-semibold text-light-text-primary dark:text-dark-text-primary hover:underline ml-2 focus:outline-none">
+                        Go Back
+                    </button>
+                </p>
+            </div>
+        </motion.div>
+    );
+};
+
+
 const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, onSignup }) => {
     const [mode, setMode] = useState<AuthMode>('login');
+    const [signupStep, setSignupStep] = useState<SignupStep>('details');
+    const [pendingSignupData, setPendingSignupData] = useState<{name: string, email: string, password: string} | null>(null);
     
-    // Reset to login mode when modal is opened
+    // Reset to login mode when modal is opened/closed
     React.useEffect(() => {
-        if(isOpen) {
+        if (isOpen) {
             setMode('login');
         }
+        setSignupStep('details');
+        setPendingSignupData(null);
     }, [isOpen]);
+
+    const handleProceedToVerify = (data: {name: string, email: string, password: string}) => {
+        setPendingSignupData(data);
+        setSignupStep('verify');
+    };
+
+    const handleVerify = async (code: string) => {
+        const DEMO_CODE = "123456";
+        if (code !== DEMO_CODE) {
+            throw new Error("Invalid verification code. Please try again.");
+        }
+        if (!pendingSignupData) {
+            // This case should ideally not happen.
+            setSignupStep('details');
+            throw new Error("Signup data was lost. Please enter your details again.");
+        }
+        
+        const newUser = authService.signup(pendingSignupData.name, pendingSignupData.email, pendingSignupData.password);
+        if (newUser) {
+            onSignup(newUser);
+        } else {
+            // This error from authService will be caught by the calling component's catch block.
+            // We can also handle it here and maybe send the user back.
+            setSignupStep('details');
+            throw new Error("Signup failed. An account may already exist with this email.");
+        }
+    };
+    
+    const handleSetMode = (newMode: AuthMode) => {
+        setMode(newMode);
+        setSignupStep('details');
+    };
 
     return (
         <AnimatePresence>
@@ -219,12 +395,22 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, onSignu
                             <ICONS.XIcon className="w-5 h-5" />
                         </button>
                         <AnimatePresence mode="wait">
-                           <AuthForm
-                                mode={mode}
-                                setMode={setMode}
-                                onLogin={onLogin}
-                                onSignup={onSignup}
-                            />
+                           {mode === 'signup' && signupStep === 'verify' ? (
+                               <VerificationForm
+                                    key="verify-form"
+                                    email={pendingSignupData?.email || ''}
+                                    onVerify={handleVerify}
+                                    onBack={() => setSignupStep('details')}
+                               />
+                           ) : (
+                               <AuthForm
+                                    key="auth-form"
+                                    mode={mode}
+                                    setMode={handleSetMode}
+                                    onLogin={onLogin}
+                                    onProceedToVerify={handleProceedToVerify}
+                                />
+                           )}
                         </AnimatePresence>
                     </motion.div>
                 </motion.div>
