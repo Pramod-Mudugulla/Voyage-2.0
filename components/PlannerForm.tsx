@@ -1,4 +1,3 @@
-
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { TripPlanForm, PlanType, LocalCommute, Pace, Quality, RentalVehicle, InterCityTravel } from '../types';
 import { INTERESTS, POPULAR_ACTIVITIES, QUALITY_OPTIONS, PACE_OPTIONS, LOCAL_COMMUTE_MODES, MOODS, POPULAR_DESTINATIONS, PLAN_TYPES, CURRENCIES, getCurrencySymbol, RENTAL_VEHICLES, INTER_CITY_TRAVEL_MODES } from '../constants';
@@ -248,17 +247,24 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     }, []);
 
     const handleDateClick = (date: Date) => {
-        const dateString = date.toISOString().split('T')[0];
+        // FIX: Manually construct date string to avoid timezone shifts from toISOString().
+        const year = date.getFullYear();
+        const month = (date.getMonth() + 1).toString().padStart(2, '0');
+        const day = date.getDate().toString().padStart(2, '0');
+        const dateString = `${year}-${month}-${day}`;
+    
         setErrors({});
-
+    
         if (!formData.startDate || (formData.startDate && formData.endDate)) {
             // Start a new selection or reset
             setFormData(p => ({ ...p, startDate: dateString, endDate: '' }));
         } else if (formData.startDate && !formData.endDate) {
             // Selecting end date
-            const start = new Date(formData.startDate);
-            start.setUTCHours(0,0,0,0);
-            if (date > start) {
+            // Use UTC dates for comparison to be robust against timezone changes.
+            const startDateObj = new Date(`${formData.startDate}T00:00:00Z`);
+            const clickedDateObj = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    
+            if (clickedDateObj >= startDateObj) {
                 setFormData(p => ({ ...p, endDate: dateString }));
             } else {
                 // If end date is before start date, treat as new start date

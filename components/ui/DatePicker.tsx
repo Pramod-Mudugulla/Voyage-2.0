@@ -1,6 +1,9 @@
+
+
 import React, { useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { ICONS } from '../../constants';
+import Button from './Button';
+import { motion } from 'framer-motion';
 
 interface DatePickerProps {
     startDate: string | null;
@@ -14,15 +17,7 @@ interface DatePickerProps {
 }
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const DAY_NAMES = ["S", "M", "T", "W", "T", "F", "S"];
-
-const formatDate = (dateString: string | null) => {
-    if (!dateString) return '';
-    const date = new Date(dateString);
-    date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-};
-
+const DAY_NAMES_SHORT = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
 const DatePicker: React.FC<DatePickerProps> = ({
     startDate,
@@ -35,163 +30,214 @@ const DatePicker: React.FC<DatePickerProps> = ({
     onPrevMonth,
 }) => {
     const [hoveredDate, setHoveredDate] = useState<Date | null>(null);
-    const [shake, setShake] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    const triggerShakeAndError = (message: string) => {
-        setError(message);
-        setShake(true);
-        setTimeout(() => setShake(false), 500); // Animation duration
-        setTimeout(() => setError(null), 3000); // Message duration
-    };
-
-    const guidanceText = useMemo(() => {
-        if (error) return error;
-        if (!startDate) return "Select a start date.";
-        if (startDate && !endDate) return `Now pick an end date after ${formatDate(startDate)}.`;
-        return "Your dates are selected.";
-    }, [startDate, endDate, error]);
-
 
     const calendarGrid = useMemo(() => {
         const firstDayOfMonth = new Date(year, month, 1).getDay();
         const daysInMonth = new Date(year, month + 1, 0).getDate();
         
         const days = [];
-        for (let i = 0; i < firstDayOfMonth; i++) {
-            days.push(null);
+        // Add days from previous month
+        const prevMonthDate = new Date(year, month, 0);
+        const prevMonthDays = prevMonthDate.getDate();
+        for (let i = firstDayOfMonth; i > 0; i--) {
+            days.push({ day: prevMonthDays - i + 1, isCurrentMonth: false, date: new Date(year, month - 1, prevMonthDays - i + 1) });
         }
+        
+        // Add days for current month
         for (let i = 1; i <= daysInMonth; i++) {
-            days.push(new Date(year, month, i));
+            days.push({ day: i, isCurrentMonth: true, date: new Date(year, month, i) });
         }
-        return days;
+        
+        // Add days for next month to fill grid
+        const gridCells = 35; // 5 rows * 7 days for a more compact view
+        while (days.length < gridCells) {
+            const dayNumber = days.length - (firstDayOfMonth + daysInMonth) + 1;
+            days.push({ day: dayNumber, isCurrentMonth: false, date: new Date(year, month + 1, dayNumber) });
+        }
+
+        // Return exactly 35 days for a consistent 5-row layout
+        return days.slice(0, 35);
     }, [month, year]);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    
+    // FIX: Parse start and end dates as UTC to avoid timezone issues.
+    // The string format from the parent is 'YYYY-MM-DD'. Appending 'T00:00:00Z' makes it explicitly UTC.
+    const sDate = startDate ? new Date(`${startDate}T00:00:00Z`) : null;
+    const eDate = endDate ? new Date(`${endDate}T00:00:00Z`) : null;
 
-    const sDate = startDate ? new Date(startDate) : null;
-    if (sDate) sDate.setUTCHours(0, 0, 0, 0);
+    const selectedDayForIcon = useMemo(() => {
+        const dateToShow = startDate ? new Date(`${startDate}T00:00:00Z`) : today;
+        return String(startDate ? dateToShow.getUTCDate() : dateToShow.getDate()).padStart(2, '0');
+    }, [startDate, today]);
 
-    const eDate = endDate ? new Date(endDate) : null;
-    if (eDate) eDate.setUTCHours(0, 0, 0, 0);
-
-    const handleDayClick = (day: Date) => {
-        if (sDate && !eDate && day <= sDate) {
-            triggerShakeAndError("End date must be after the start date.");
-        } else {
-            onDateClick(day);
-            setError(null);
-        }
+    const handleMonthChange = (newMonth: number) => {
+        const monthDiff = newMonth - month;
+        if (monthDiff > 0) for (let i = 0; i < monthDiff; i++) onNextMonth();
+        else for (let i = 0; i < -monthDiff; i++) onPrevMonth();
     };
 
+    const handleYearChange = (newYear: number) => {
+        const yearDiff = newYear - year;
+        const monthDiff = yearDiff * 12;
+        if (monthDiff > 0) for (let i = 0; i < monthDiff; i++) onNextMonth();
+        else for (let i = 0; i < -monthDiff; i++) onPrevMonth();
+    };
+
+    const formatDateForDisplay = (dateString: string) => {
+        if (!dateString) return '';
+        // dateString is 'YYYY-MM-DD', which needs to be parsed carefully to avoid timezone issues.
+        // By appending T00:00:00, we tell the parser it's a local time, but we only care about date parts.
+        const date = new Date(dateString + 'T00:00:00'); 
+        return date.toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+        }).replace(/ /g, '-');
+    };
+
+
     return (
-        <motion.div
-            animate={{ x: shake ? [0, -6, 6, -6, 6, 0] : 0 }}
-            transition={{ duration: 0.5, ease: "easeInOut" }}
-            className="bg-light-bg dark:bg-dark-bg p-4 rounded-2xl w-full max-w-sm mx-auto border border-light-divider/50 dark:border-dark-divider/50"
-        >
-            <div className="flex justify-between items-center mb-4">
-                <button type="button" onClick={onPrevMonth} className="p-2 rounded-full hover:bg-light-divider/60 dark:hover:bg-dark-divider">
-                    <ICONS.ChevronLeftIcon className="w-5 h-5" />
-                </button>
-                <span className="font-semibold text-light-text-primary dark:text-dark-text-primary">
-                    {MONTH_NAMES[month]} {year}
-                </span>
-                <button type="button" onClick={onNextMonth} className="p-2 rounded-full hover:bg-light-divider/60 dark:hover:bg-dark-divider">
-                    <ICONS.ChevronRightIcon className="w-5 h-5" />
-                </button>
+        <div className="bg-light-card-bg dark:bg-dark-card-bg p-4 rounded-2xl w-full max-w-sm mx-auto border border-light-divider/50 dark:border-dark-divider/50 shadow-lg">
+            {/* Header */}
+            <div className="flex justify-between items-start mb-4">
+                <div className="flex-1">
+                    <h2 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary tracking-tight">Select Date</h2>
+                     {/* Month/Year Selectors */}
+                    <div className="flex items-center gap-1 mt-3 text-base">
+                        <div className="relative inline-flex items-center">
+                            <select
+                                value={month}
+                                onChange={(e) => handleMonthChange(parseInt(e.target.value, 10))}
+                                className="appearance-none font-semibold text-light-text-primary dark:text-dark-text-primary bg-transparent border-0 focus:ring-0 cursor-pointer pr-5"
+                                aria-label="Select month"
+                            >
+                                {MONTH_NAMES.map((m, i) => <option key={i} value={i}>{m}</option>)}
+                            </select>
+                             <ICONS.ChevronDownIcon className="w-4 h-4 text-light-text-secondary dark:text-dark-text-secondary absolute right-0 pointer-events-none" />
+                        </div>
+                         <div className="relative inline-flex items-center">
+                            <select
+                                value={year}
+                                onChange={(e) => handleYearChange(parseInt(e.target.value, 10))}
+                                className="appearance-none font-semibold text-light-text-primary dark:text-dark-text-primary bg-transparent border-0 focus:ring-0 cursor-pointer pr-5"
+                                aria-label="Select year"
+                            >
+                                {Array.from({length: 10}, (_, i) => today.getFullYear() + i).map(y => <option key={y} value={y}>{y}</option>)}
+                            </select>
+                            <ICONS.ChevronDownIcon className="w-4 h-4 text-light-text-secondary dark:text-dark-text-secondary absolute right-0 pointer-events-none" />
+                        </div>
+                    </div>
+                </div>
+                <div className="flex-shrink-0">
+                    <div className="w-20 h-20 bg-light-text-primary dark:bg-dark-text-primary rounded-2xl flex flex-col items-center justify-center text-light-card-bg dark:text-dark-card-bg shadow-lg">
+                        <div className="h-4 w-full flex items-center justify-center gap-2">
+                             <div className="w-2 h-2 bg-light-card-bg/50 dark:bg-dark-card-bg/50 rounded-full"></div>
+                             <div className="w-2 h-2 bg-light-card-bg/50 dark:bg-dark-card-bg/50 rounded-full"></div>
+                        </div>
+                        <span className="text-4xl font-bold tracking-tighter">{selectedDayForIcon}</span>
+                    </div>
+                </div>
             </div>
-            <div className="grid grid-cols-7 gap-y-1 text-center">
-                {DAY_NAMES.map((day, i) => (
-                    <div key={i} className="text-xs font-medium text-light-text-secondary dark:text-dark-text-secondary">
+
+            {/* Calendar */}
+            <div className="grid grid-cols-7 gap-y-1 text-center mt-4">
+                {DAY_NAMES_SHORT.map((day, i) => (
+                    <div key={i} className={`text-sm font-bold ${day === 'SUN' ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}`}>
                         {day}
                     </div>
                 ))}
 
-                {calendarGrid.map((day, index) => {
-                    if (!day) return <div key={`empty-${index}`} />;
-                    
+                {calendarGrid.map(({ day, isCurrentMonth, date }, index) => {
+                    // FIX: Normalize all dates to UTC midnight for robust, timezone-agnostic comparisons.
+                    const dateUTC = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
                     const hDate = hoveredDate ? new Date(hoveredDate) : null;
-                    if (hDate) hDate.setUTCHours(0, 0, 0, 0);
+                    const hDateUTC = hDate ? new Date(Date.UTC(hDate.getFullYear(), hDate.getMonth(), hDate.getDate())) : null;
+                    
+                    const isDisabled = !isCurrentMonth || (minDate && date < minDate);
+                    
+                    const isStartDate = sDate && dateUTC.getTime() === sDate.getTime();
+                    const isEndDate = eDate && dateUTC.getTime() === eDate.getTime();
+                    
+                    const effectiveEndDate = eDate || (sDate && hDateUTC && hDateUTC > sDate ? hDateUTC : null);
+                    
+                    const isWithinRange = sDate && effectiveEndDate && dateUTC > sDate && dateUTC < effectiveEndDate;
+                    
+                    const isSunday = date.getDay() === 0;
 
-                    const isToday = day.getTime() === today.getTime();
-                    const isDisabled = (minDate && day < minDate);
+                    let dayButtonClasses = 'w-10 h-10 flex items-center justify-center transition-all duration-150 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-light-text-primary/50 dark:focus:ring-dark-text-primary/50 focus:z-10 rounded-full';
 
-                    const isStartDate = sDate && day.getTime() === sDate.getTime();
-                    const isEndDate = eDate && day.getTime() === eDate.getTime();
-                    
-                    const effectiveEndDate = eDate || (sDate && hDate && hDate > sDate ? hDate : null);
-                    
-                    const isStartOfRange = isStartDate;
-                    const isEndOfRange = effectiveEndDate && day.getTime() === effectiveEndDate.getTime();
-                    const isInRange = sDate && effectiveEndDate && day > sDate && day < effectiveEndDate;
-                    
-                    let containerClass = 'h-10 flex items-center justify-center';
-                    let buttonClass = 'w-10 h-10 rounded-full flex items-center justify-center transition-all duration-150 text-sm font-medium';
-                    
-                    // Apply range background styling to the container
-                    if (isStartOfRange && effectiveEndDate) {
-                        containerClass += ' bg-light-text-primary/10 dark:bg-dark-text-primary/10 rounded-l-full';
-                    } else if (isEndOfRange) {
-                        containerClass += ' bg-light-text-primary/10 dark:bg-dark-text-primary/10 rounded-r-full';
-                    } else if (isInRange) {
-                        containerClass += ' bg-light-text-primary/10 dark:bg-dark-text-primary/10';
+                    if (isStartDate || isEndDate) {
+                        dayButtonClasses += ' relative';
                     }
-                    
-                    // Apply button styling
-                    if (isDisabled || (sDate && !eDate && day < sDate)) {
-                        buttonClass += ' text-light-text-secondary/30 dark:text-dark-text-secondary/30 cursor-not-allowed';
-                    } else {
-                        buttonClass += ' text-light-text-primary dark:text-dark-text-primary';
-                        
-                        if (isStartDate || isEndDate) {
-                            buttonClass += ' bg-light-text-primary dark:bg-dark-text-primary text-light-card-bg dark:text-dark-card-bg shadow-md scale-105';
-                        } else if (isEndOfRange) { // Hovered end date
-                            buttonClass += ' bg-light-text-primary/80 dark:bg-dark-text-primary/80 text-light-card-bg dark:text-dark-card-bg';
-                        } else if (!isInRange){
-                            buttonClass += ' hover:bg-light-divider dark:hover:bg-dark-divider';
-                        }
-                        
-                        if (isToday && !isStartDate && !isEndDate) {
-                            buttonClass += ' ring-1 ring-light-text-primary dark:ring-dark-text-primary';
-                        }
+
+                    if (isDisabled) {
+                        dayButtonClasses += ' text-light-text-secondary/30 dark:text-dark-text-secondary/30 cursor-not-allowed';
+                    } else if (isCurrentMonth) {
+                         if (isStartDate || isEndDate) {
+                            dayButtonClasses += ' text-light-card-bg dark:text-dark-card-bg bg-light-text-primary dark:bg-dark-text-primary scale-105 shadow-md font-semibold';
+                         } else if (isWithinRange) {
+                             dayButtonClasses += ' bg-light-bg dark:bg-dark-bg rounded-none';
+                             dayButtonClasses += isSunday ? ' text-light-text-primary dark:text-dark-text-primary font-medium' : ' text-light-text-primary dark:text-dark-text-primary';
+                         } else {
+                            dayButtonClasses += isSunday ? ' text-light-text-primary dark:text-dark-text-primary font-medium' : ' text-light-text-secondary dark:text-dark-text-secondary';
+                            dayButtonClasses += ' hover:bg-light-bg dark:hover:bg-dark-bg';
+                         }
                     }
 
                     return (
                         <div 
-                            key={day.toISOString()} 
-                            className={containerClass}
-                            onMouseEnter={() => !isDisabled && setHoveredDate(day)}
+                            key={index}
+                            className="h-10 w-full flex items-center justify-center"
+                            onMouseEnter={() => !isDisabled && setHoveredDate(date)}
                             onMouseLeave={() => setHoveredDate(null)}
                         >
                             <button
                                 type="button"
-                                disabled={isDisabled || (sDate && !eDate && day < sDate)}
-                                onClick={() => handleDayClick(day)}
-                                className={buttonClass}
+                                disabled={isDisabled}
+                                onClick={() => onDateClick(date)}
+                                className={dayButtonClasses}
+                                aria-label={`Select date ${date.toDateString()}`}
                             >
-                                {day.getDate()}
+                                <span className="relative z-10">{day}</span>
+                                {(isStartDate || isEndDate) && (
+                                    <motion.div
+                                        initial={{ opacity: 0, scale: 0.5 }}
+                                        animate={{ opacity: 1, scale: 1 }}
+                                        className="absolute inset-0 flex items-center justify-center z-0"
+                                    >
+                                        <ICONS.PlaneIcon className="w-6 h-6 text-light-card-bg/30 dark:text-dark-card-bg/30" />
+                                    </motion.div>
+                                )}
                             </button>
                         </div>
                     );
                 })}
             </div>
-             <div className="h-6 mt-4 text-center">
-                <AnimatePresence mode="wait">
-                    <motion.p
-                        key={guidanceText}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.3 }}
-                        className={`text-sm ${error ? 'text-red-500 font-semibold' : 'text-light-text-secondary dark:text-dark-text-secondary'}`}
-                    >
-                        {guidanceText}
-                    </motion.p>
-                </AnimatePresence>
+
+            {/* Selected Range Display */}
+            <div className="mt-4 text-center text-sm text-light-text-secondary dark:text-dark-text-secondary min-h-[20px]">
+                {startDate && !endDate && (
+                     <p>Selected start date: <strong className="text-light-text-primary dark:text-dark-text-primary">{formatDateForDisplay(startDate)}</strong></p>
+                )}
+                {startDate && endDate && (
+                    <p>
+                        From <strong className="text-light-text-primary dark:text-dark-text-primary">{formatDateForDisplay(startDate)}</strong> to <strong className="text-light-text-primary dark:text-dark-text-primary">{formatDateForDisplay(endDate)}</strong>
+                    </p>
+                )}
             </div>
-        </motion.div>
+            
+             <div className="mt-2">
+                <Button 
+                    className="w-full" 
+                    size="md" 
+                    disabled={!startDate || !endDate}
+                >
+                    Confirm
+                </Button>
+            </div>
+        </div>
     );
 };
 
