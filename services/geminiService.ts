@@ -1,7 +1,5 @@
-
-
 import { GoogleGenAI, Type } from "@google/genai";
-import { Itinerary, TripPlanForm, PlanType, Review, Quality } from '../types';
+import { Itinerary, TripPlanForm, PlanType, Review } from '../types';
 
 if (!process.env.API_KEY) {
     throw new Error("API_KEY environment variable not set");
@@ -118,7 +116,7 @@ function buildPrompt(formData: TripPlanForm): string {
     *   Suggest 1-2 lodging options per city that fit the budget tier, with details, realistic booking links, and prices.
 5.  **Daily Itinerary:**
     *   Create a day-by-day plan with a daily summary.
-    *   For each event, provide a time, title, description, category, estimated cost per person, and a precise location (name, latitude, longitude).
+    *   For each event, provide a start time (\`startTime\`), an optional end time (\`endTime\`), title, description, category, estimated cost per person, and a precise location (name, latitude, longitude). The times should be in "HH:MM" format. The endTime is optional but highly recommended for events with a clear duration.
     *   For 'Travel' category events, the 'estimatedCost' MUST be the correct **per-person cost**. Calculate this by dividing the total cost of the corresponding item in the 'travelAndStay' section by the number of people on the trip (${formData.people}). For example, if a flight for 4 people costs $2000 in 'travelAndStay', the corresponding 'Travel' event in 'dailyItinerary' must have an 'estimatedCost' of 500. DO NOT use 0 for these costs.
     *   Similarly, for 'Lodging' category events representing a check-in, the 'estimatedCost' MUST reflect the correct **per-person cost for the entire stay**. Calculate this by dividing the total cost of the corresponding hotel from the 'travelAndStay.stay' section by the number of people (${formData.people}). For a multi-night stay, this cost should only be associated with the 'Check-in' event. Any subsequent 'Check-out' event should have an 'estimatedCost' of 0. For example, if a hotel for 4 people costs $1200 total in 'travelAndStay', the corresponding 'Check-in' event must have an 'estimatedCost' of 300.
     *   If an event qualifies as an 'underrated place', set \`isUnderrated\` to true.
@@ -236,7 +234,8 @@ const itinerarySchema = {
                         items: {
                             type: Type.OBJECT,
                             properties: {
-                                time: { type: Type.STRING },
+                                startTime: { type: Type.STRING },
+                                endTime: { type: Type.STRING },
                                 title: { type: Type.STRING },
                                 description: { type: Type.STRING },
                                 category: { type: Type.STRING },
@@ -253,7 +252,7 @@ const itinerarySchema = {
                                 bookingLink: { type: Type.STRING },
                                 isUnderrated: { type: Type.BOOLEAN },
                             },
-                            required: ['time', 'title', 'description', 'category', 'estimatedCost', 'location'],
+                            required: ['startTime', 'title', 'description', 'category', 'estimatedCost', 'location'],
                         },
                     },
                 },
@@ -311,6 +310,77 @@ export const generateItinerary = async (formData: TripPlanForm | string): Promis
         throw new Error(errorMessage);
     }
 };
+
+export const regenerateEvent = async (
+    itinerary: Itinerary, 
+    dayIndex: number, 
+    eventIndex: number, 
+    instruction: string,
+    newDate?: string,
+): Promise<Itinerary> => {
+    
+    const mainTaskInstruction = newDate
+        ? `
+2.  **MOVE and UPDATE EVENT:** The user wants to move this event to a new date: **${newDate}**.
+    a.  Remove the event from its original day (\`dailyItinerary[${dayIndex}]\`).
+    b.  Find the correct day in the itinerary that corresponds to \`${newDate}\`.
+    c.  Insert the event into the schedule for the new day at a logical time, regenerating its details based on the user's instruction below.
+    d.  **RESCHEDULE BOTH DAYS:**
+        i.  Adjust the \`startTime\` and \`endTime\` of all subsequent events on the **original day** (\`dailyItinerary[${dayIndex}]\`) to fill the gap logically.
+        ii. Adjust the \`startTime\` and \`endTime\` of all subsequent events on the **new day** to accommodate the inserted event.
+    e.  Update the \`dailySummary\` for both affected days to reflect the schedule changes.
+`
+        : `
+2.  **UPDATE EVENT IN-PLACE:**
+    a.  Regenerate ONLY the specific event at \`dailyItinerary[${dayIndex}].events[${eventIndex}]\` based on the user's instruction.
+    b.  **CRITICAL TIME ADJUSTMENT:** After modifying the event, you MUST intelligently adjust the \`startTime\` and \`endTime\` of all subsequent events on the SAME DAY (\`dailyItinerary[${dayIndex}]\`) to ensure the schedule remains logical and feasible, taking into account the new event's duration (based on its \`startTime\` and new \`endTime\`).
+    c.  If the day's plan changes significantly, you must update the \`dailySummary\` for the affected day (\`dailyItinerary[${dayIndex}]\`).
+`;
+
+
+    const prompt = `
+You are VOYAGE, an expert trip planner AI. The user wants to modify a single event within an existing itinerary. Below is the complete JSON for the trip.
+
+**User's Instruction for the Change:**
+"${instruction}"
+
+**Your Task:**
+1.  Locate the specific event to change using the provided indices: \`dailyItinerary[${dayIndex}].events[${eventIndex}]\`.
+${mainTaskInstruction}
+3.  **CRITICAL COST RECALCULATION:** Recalculate the \`summary.totalEstimatedCost\` for the entire trip. Find the cost of the old event, subtract it from the total, and add the cost of the new event. Ensure the final total is accurate. The costs for regenerated events MUST be non-zero unless they are genuinely free activities.
+4.  Return the COMPLETE, UPDATED itinerary JSON object that strictly adheres to the provided schema. The final JSON should be a valid object, with no other text.
+
+**Original Itinerary JSON:**
+${JSON.stringify(itinerary)}
+`;
+
+    try {
+        const response = await ai.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: prompt,
+            config: {
+                responseMimeType: "application/json",
+                responseSchema: itinerarySchema,
+            },
+        });
+
+        const jsonText = response.text.trim();
+        const updatedItinerary = JSON.parse(jsonText);
+        return updatedItinerary as Itinerary;
+
+    } catch (error) {
+        console.error("Error regenerating event:", error);
+        let errorMessage = "Failed to update the event due to an unknown error.";
+        if (error instanceof Error) {
+            errorMessage = `An error occurred while communicating with the AI: ${error.message}`;
+        }
+        if (error.message && error.message.includes('SAFETY')) {
+            errorMessage = 'Your change request was blocked due to safety settings. Please rephrase and try again.';
+        }
+        throw new Error(errorMessage);
+    }
+};
+
 
 export const summarizeReviews = async (reviews: Review[]): Promise<string> => {
     if (reviews.length === 0) {

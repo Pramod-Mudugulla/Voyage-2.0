@@ -9,7 +9,6 @@ import { ICONS } from '../constants';
 import Select from './ui/Select';
 import DatePicker from './ui/DatePicker';
 
-// FIX: Define PlannerFormProps interface to fix typescript error.
 interface PlannerFormProps {
     onGeneratePlan: (formData: TripPlanForm | string) => void;
     isLoading: boolean;
@@ -133,7 +132,6 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     
     const isTravelIncluded = formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity;
 
-    // FIX: Moved simple handler definitions before they are used in `allSteps`.
     const handleMultiToggle = (field: keyof TripPlanForm, value: string) => {
         setFormData(prev => {
             const currentValues = (prev[field] as string[]) || [];
@@ -156,7 +154,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                 [field]: [...prev[field], trimmedValue]
             }));
         }
-        setter(''); // Clear the input field
+        setter('');
     };
 
     const handleAiDecideToggle = () => {
@@ -183,7 +181,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     const goToStep = useCallback((step: number) => {
         // This logic is tricky because `totalSteps` is defined later.
         // We'll calculate it inline for this handler to avoid dependency cycles.
-        // @ts-ignore - allSteps is defined later but available in closure at call time.
+        // @ts-ignore
         const tempTotalSteps = allSteps.filter(s => s.condition).length;
         if (step >= 0 && step < tempTotalSteps) {
             setDirection(step > currentStep ? 1 : -1);
@@ -191,11 +189,9 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         }
     }, [currentStep]);
 
-    // FIX: Moved handleNext and validateStep before allSteps to fix "used before declaration" error.
-    // They use `allSteps` from closure, which is available at call time, to avoid circular dependencies.
     const validateStep = useCallback(() => {
         const newErrors: Record<string, string> = {};
-        // @ts-ignore - allSteps is defined later but available in closure at call time.
+        // @ts-ignore
         const visibleSteps = allSteps.filter(s => s.condition);
         const stepToValidate = visibleSteps[currentStep];
 
@@ -219,12 +215,12 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         }
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
-    }, [currentStep, formData, setErrors, aiDecidesBudget]);
+    }, [currentStep, formData, aiDecidesBudget]);
 
     const handleNext = useCallback(() => {
         if (validateStep()) {
             setDirection(1);
-            // @ts-ignore - allSteps is defined later but available in closure at call time.
+            // @ts-ignore
             const totalVisibleSteps = allSteps.filter(s => s.condition).length;
             if (currentStep < totalVisibleSteps - 1) {
                 setCurrentStep(s => s + 1);
@@ -234,8 +230,6 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     
     const formatDate = (dateString: string | null) => {
         if (!dateString) return null;
-        // The date string is 'YYYY-MM-DD', which is parsed as UTC by default in many modern browsers,
-        // but can be local time in others. To be safe, we treat it as local and format it.
         const date = new Date(dateString + 'T00:00:00');
         return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
     };
@@ -247,7 +241,6 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     }, []);
 
     const handleDateClick = (date: Date) => {
-        // Manually construct date string to avoid timezone shifts from toISOString().
         const year = date.getFullYear();
         const month = (date.getMonth() + 1).toString().padStart(2, '0');
         const day = date.getDate().toString().padStart(2, '0');
@@ -256,18 +249,14 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         setErrors({});
     
         if (!formData.startDate || (formData.startDate && formData.endDate)) {
-            // Start a new selection or reset
             setFormData(p => ({ ...p, startDate: dateString, endDate: '' }));
         } else if (formData.startDate && !formData.endDate) {
-            // Selecting end date
-            // Use UTC dates for comparison to be robust against timezone changes.
             const startDateObj = new Date(`${formData.startDate}T00:00:00Z`);
             const clickedDateObj = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
     
             if (clickedDateObj >= startDateObj) {
                 setFormData(p => ({ ...p, endDate: dateString }));
             } else {
-                // If end date is before start date, treat as new start date
                 setFormData(p => ({ ...p, startDate: dateString, endDate: '' }));
             }
         }
@@ -433,11 +422,10 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
             </StepWrapper>
         )},
 
-        // Step 5: Family & Pets (NEW)
+        // Step 5: Family & Pets
         { id: 'family', condition: true, content: (
             <StepWrapper title="Any kids or pets joining?" subtitle="Let us know so we can plan a trip that's fun and safe for everyone.">
                 <div className="max-w-3xl mx-auto space-y-8">
-                    {/* Children counter */}
                     <div>
                         <h3 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary mb-2">Children</h3>
                         <p className="text-light-text-secondary dark:text-dark-text-secondary mb-4">We'll find family-friendly activities and accommodations.</p>
@@ -450,7 +438,6 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                             <Button onClick={() => setFormData(p => ({...p, childrenCount: p.childrenCount + 1}))} variant="secondary" size="lg" className="rounded-full w-16 h-16 text-3xl font-light">+</Button>
                         </div>
                     </div>
-                    {/* Pets counter */}
                     <div>
                         <h3 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary mb-2">Pets</h3>
                          <p className="text-light-text-secondary dark:text-dark-text-secondary mb-4">We'll look for pet-friendly places so no one gets left behind.</p>
@@ -856,9 +843,8 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     };
     
     const handleSkip = () => {
-        setErrors({}); // Clear previous errors
+        setErrors({});
 
-        // 1. Validate destination step
         const destinationErrors: Record<string, string> = {};
         if (isTravelIncluded && !formData.origin?.trim()) {
             destinationErrors.origin = "An origin is required for this trip type.";
@@ -876,11 +862,10 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
             return;
         }
 
-        // 2. Validate dates step
         const dateErrors: Record<string, string> = {};
         if (!formData.startDate) {
             dateErrors.dates = "Please select a start date.";
-        } else if (!formData.endDate) { // 'else if' to avoid double message
+        } else if (!formData.endDate) {
             dateErrors.dates = "Please select an end date.";
         } else if (formData.startDate > formData.endDate) {
             dateErrors.dates = "End date cannot be before start date.";
@@ -896,7 +881,6 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
             return;
         }
         
-        // 3. Validate budget step
         const budgetErrors: Record<string, string> = {};
         if (!aiDecidesBudget && (formData.budget === undefined || formData.budget <= 0)) {
             budgetErrors.budget = "Please enter a valid budget or let the AI decide.";
@@ -910,7 +894,6 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
             return;
         }
 
-        // 4. All good, go to recap
         const recapStepIndex = stepIdToIndexMap.get('recap');
         if (recapStepIndex !== undefined) {
             goToStep(recapStepIndex);

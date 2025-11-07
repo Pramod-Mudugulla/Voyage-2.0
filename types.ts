@@ -1,6 +1,3 @@
-
-
-// FIX: Removed self-import of 'PlanType' which was causing a conflict with its own declaration.
 export enum PlanType {
     DestinationOnly = 'DestinationOnly',
     FullTrip = 'FullTrip',
@@ -87,7 +84,8 @@ export interface Location {
 }
 
 export interface Event {
-    time: string;
+    startTime: string;
+    endTime?: string;
     title: string;
     description: string;
     category: ActivityCategory;
@@ -105,7 +103,7 @@ export interface DailyPlan {
 }
 
 export interface TravelDetail {
-    type: 'Flight' | 'Train' | 'Bus' | 'Rental';
+    type: 'Flight' | 'Train' | 'Bus' | 'Rental' | 'Ship' | 'Car';
     details: string;
     bookingLink: string;
     cost: number;

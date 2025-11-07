@@ -1,13 +1,13 @@
-import React, { useState, useMemo } from 'react';
-import { Itinerary, DailyPlan, Event, ActivityCategory, TravelDetail, StayDetail, WeatherForecast, PackingListCategory, Review, Comment } from '../types';
-import { ACTIVITY_FILTERS, ICONS, CATEGORY_ICON_MAP, getCurrencySymbol } from '../constants';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Itinerary, DailyPlan, Event, ActivityCategory, TravelDetail, StayDetail, WeatherForecast, PackingListCategory } from '../types';
+import { ICONS, CATEGORY_ICON_MAP, getCurrencySymbol } from '../constants';
 import { motion, AnimatePresence } from 'framer-motion';
 import Button from './ui/Button';
-import { summarizeReviews } from '../services/geminiService';
+import Input from './ui/Input';
+import { regenerateEvent } from '../services/geminiService';
 
-type ItineraryView = 'itinerary' | 'map' | 'weather' | 'travel_lodging' | 'packing' | 'feedback';
+type ItineraryView = 'itinerary' | 'map' | 'weather' | 'travel_lodging' | 'packing' | 'feedback' | 'budget';
 
-// FIX: The type for the icon prop was too generic, causing TypeScript to be unable to infer the element's props for React.cloneElement. By specifying the props type as React.SVGProps<SVGSVGElement>, we ensure that `className` is a valid prop.
 const NavItem: React.FC<{ active: boolean; onClick: () => void; icon: React.ReactElement<React.SVGProps<SVGSVGElement>>; label: string; }> = ({ active, onClick, icon, label }) => (
     <button
         onClick={onClick}
@@ -38,6 +38,7 @@ const Sidebar: React.FC<{
 
     const navItems = [
         { id: 'itinerary', icon: <ICONS.ListIcon />, label: 'Itinerary' },
+        { id: 'budget', icon: <ICONS.DollarSignIcon />, label: 'Cost Breakdown' },
         { id: 'packing', icon: <ICONS.SuitcaseIcon />, label: 'Packing List' },
         { id: 'map', icon: <ICONS.MapIcon />, label: 'Map View' },
         { id: 'weather', icon: <ICONS.CloudIcon />, label: 'Weather' },
@@ -83,7 +84,7 @@ const Sidebar: React.FC<{
 
             <div className="space-y-2 border-t border-light-divider dark:border-dark-divider pt-4">
                  <Button onClick={onShare} variant="secondary" className="w-full">
-                    {copied ? <ICONS.CopyIcon /> : <ICONS.ShareIcon />}
+                    {copied ? <ICONS.CheckIcon /> : <ICONS.ShareIcon />}
                     <span className="ml-2">{copied ? 'Link Copied!' : 'Share Itinerary'}</span>
                 </Button>
                 <Button onClick={onPrint} variant="secondary" className="w-full">
@@ -95,8 +96,81 @@ const Sidebar: React.FC<{
     );
 };
 
+interface EditedState extends Event {
+    date: string;
+}
 
-const ActivityCard: React.FC<{ event: Event; currencySymbol: string; isCompact: boolean; totalTravelCost?: number; totalLodgingCost?: number; peopleCount?: number; }> = ({ event, currencySymbol, isCompact, totalTravelCost, totalLodgingCost, peopleCount = 1 }) => {
+const ActivityCard: React.FC<{ 
+    event: Event;
+    date: string;
+    currencySymbol: string; 
+    isCompact: boolean; 
+    totalTravelCost?: number; 
+    totalLodgingCost?: number; 
+    peopleCount?: number; 
+    isEditing: boolean;
+    onStartEdit: () => void;
+    onCancelEdit: () => void;
+    onSaveEdit: (instruction: string, newDate?: string) => void;
+    isUpdating: boolean;
+    updateError: string | null;
+}> = ({ 
+    event, date, currencySymbol, isCompact, totalTravelCost, totalLodgingCost, peopleCount = 1,
+    isEditing, onStartEdit, onCancelEdit, onSaveEdit, isUpdating, updateError 
+}) => {
+    const [editedState, setEditedState] = useState<EditedState | null>(null);
+    
+    useEffect(() => {
+        if (isEditing) {
+            setEditedState({ ...event, date });
+        } else {
+            setEditedState(null);
+        }
+    }, [isEditing, event, date]);
+    
+    const handleStateChange = (field: string, value: any) => {
+        if (!editedState) return;
+
+        setEditedState(prevState => {
+            if (!prevState) return null;
+            const newState = { ...prevState };
+            
+            const keys = field.split('.');
+            let currentLevel: any = newState;
+            for (let i = 0; i < keys.length - 1; i++) {
+                currentLevel = currentLevel[keys[i]];
+            }
+            currentLevel[keys[keys.length - 1]] = value;
+            
+            return newState;
+        });
+    };
+
+    const handleSaveClick = () => {
+        if (!editedState) return;
+        
+        const changes: string[] = [];
+        if (editedState.title !== event.title) changes.push(`set title to "${editedState.title}"`);
+        if (editedState.startTime !== event.startTime) changes.push(`set start time to "${editedState.startTime}"`);
+        if (editedState.endTime !== event.endTime) changes.push(`set end time to "${editedState.endTime || 'none'}"`);
+        if (editedState.location.name !== event.location.name) changes.push(`change location to "${editedState.location.name}"`);
+        if (editedState.description !== event.description) changes.push(`update description to "${editedState.description}"`);
+        if (Number(editedState.estimatedCost) !== event.estimatedCost) changes.push(`update estimated cost per person to ${editedState.estimatedCost}`);
+        
+        let instruction = "Update the event as specified.";
+        if (changes.length > 0) {
+            instruction = `Update the event: ${changes.join(', ')}.`;
+        }
+
+        const newDate = editedState.date !== date ? editedState.date : undefined;
+        if (newDate) {
+            instruction += ` Also, move it to the new date ${newDate}.`
+        }
+        
+        onSaveEdit(instruction, newDate);
+    };
+
+
     const isTravelEvent = event.category === ActivityCategory.Travel && totalTravelCost !== undefined;
     const isLodgingEvent = event.category === ActivityCategory.Lodging && totalLodgingCost !== undefined;
     
@@ -111,7 +185,9 @@ const ActivityCard: React.FC<{ event: Event; currencySymbol: string; isCompact: 
         <div className="flex gap-4">
             {/* Timeline */}
             <div className="flex flex-col items-center">
-                <p className="text-xs font-semibold text-light-text-secondary dark:text-dark-text-secondary h-5">{event.time}</p>
+                <p className="text-xs font-semibold text-light-text-secondary dark:text-dark-text-secondary h-5 whitespace-nowrap">
+                    {event.startTime}{event.endTime && ` - ${event.endTime}`}
+                </p>
                 <div className="relative w-7 h-7 mt-1">
                     <div className="absolute inset-0 bg-light-bg dark:bg-dark-bg rounded-full z-0"></div>
                      <div className="absolute inset-0.5 bg-light-card-bg dark:bg-dark-card-bg rounded-full z-0"></div>
@@ -123,7 +199,16 @@ const ActivityCard: React.FC<{ event: Event; currencySymbol: string; isCompact: 
             </div>
 
             {/* Content */}
-            <div className="flex-1 pb-8 pt-1">
+            <div className="flex-1 pb-8 pt-1 relative">
+                {!isEditing && (
+                    <button
+                        onClick={onStartEdit}
+                        className="absolute top-0 right-0 p-1.5 text-light-text-secondary dark:text-dark-text-secondary hover:text-light-text-primary dark:hover:text-dark-text-primary rounded-full transition-colors bg-light-card-bg/50 dark:bg-dark-card-bg/50 hover:bg-light-bg dark:hover:bg-dark-bg no-print"
+                        aria-label="Edit event"
+                    >
+                        <ICONS.EditIcon className="w-4 h-4" />
+                    </button>
+                )}
                 <h4 className="font-bold text-md text-light-text-primary dark:text-dark-text-primary flex items-center gap-2 flex-wrap">
                     <span>{event.title}</span>
                     {event.isUnderrated && (
@@ -139,7 +224,7 @@ const ActivityCard: React.FC<{ event: Event; currencySymbol: string; isCompact: 
                     </a>
                 </div>
                 <AnimatePresence>
-                    {!isCompact && (
+                    {!isCompact && !isEditing && (
                          <motion.p 
                             initial={{ opacity: 0, height: 0, marginTop: 0 }}
                             animate={{ opacity: 1, height: 'auto', marginTop: '0.5rem' }}
@@ -149,6 +234,42 @@ const ActivityCard: React.FC<{ event: Event; currencySymbol: string; isCompact: 
                          >
                             {event.description}
                         </motion.p>
+                    )}
+                </AnimatePresence>
+                <AnimatePresence>
+                    {isEditing && editedState && (
+                        <motion.div
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 10 }}
+                            className="mt-4 space-y-3 bg-light-bg dark:bg-dark-bg p-3 rounded-lg border border-light-divider dark:border-dark-divider no-print"
+                        >
+                             <Input label="Title" value={editedState.title} onChange={(e) => handleStateChange('title', e.target.value)} disabled={isUpdating} autoFocus />
+                             <Input label="Date" type="date" value={editedState.date} onChange={(e) => handleStateChange('date', e.target.value)} disabled={isUpdating} />
+                             <div className="grid grid-cols-2 gap-2">
+                                <Input label="Start Time" type="time" value={editedState.startTime} onChange={(e) => handleStateChange('startTime', e.target.value)} disabled={isUpdating} />
+                                <Input label="End Time (optional)" type="time" value={editedState.endTime || ''} onChange={(e) => handleStateChange('endTime', e.target.value)} disabled={isUpdating} />
+                             </div>
+                             <Input label="Location" value={editedState.location.name} onChange={(e) => handleStateChange('location.name', e.target.value)} disabled={isUpdating} />
+                             <Input label="Est. Cost (per person)" type="number" value={editedState.estimatedCost} onChange={(e) => handleStateChange('estimatedCost', Number(e.target.value))} disabled={isUpdating} />
+                             <div>
+                                <label className="block text-sm font-medium text-light-text-secondary dark:text-dark-text-secondary mb-2">Description</label>
+                                <textarea
+                                    className="w-full bg-light-card-bg dark:bg-dark-card-bg border border-light-divider dark:border-dark-divider rounded-xl px-4 py-3 text-light-text-primary dark:text-dark-text-primary placeholder-light-text-secondary/80 dark:placeholder-dark-text-secondary/60 focus:outline-none focus:ring-2 focus:ring-light-text-primary dark:focus:ring-dark-text-primary focus:border-transparent transition-colors text-sm min-h-[80px]"
+                                    value={editedState.description}
+                                    onChange={(e) => handleStateChange('description', e.target.value)}
+                                    disabled={isUpdating}
+                                />
+                             </div>
+
+                            {updateError && <p className="text-red-500 text-xs">{updateError}</p>}
+                            <div className="flex justify-end gap-2 pt-2">
+                                <Button variant="outline" size="sm" onClick={onCancelEdit} disabled={isUpdating}>Cancel</Button>
+                                <Button size="sm" onClick={handleSaveClick} disabled={isUpdating}>
+                                    {isUpdating ? 'Updating...' : 'Save Changes'}
+                                </Button>
+                            </div>
+                        </motion.div>
                     )}
                 </AnimatePresence>
                 <div className="mt-2 text-sm font-semibold text-light-text-primary dark:text-dark-text-primary">
@@ -166,7 +287,22 @@ const ActivityCard: React.FC<{ event: Event; currencySymbol: string; isCompact: 
     );
 };
 
-const DayPlanCard: React.FC<{ plan: DailyPlan; currencySymbol: string; isCompact: boolean; travelEventMap: Map<Event, TravelDetail>; stayEventMap: Map<Event, StayDetail>; peopleCount: number; }> = ({ plan, currencySymbol, isCompact, travelEventMap, stayEventMap, peopleCount }) => {
+const DayPlanCard: React.FC<{ 
+    plan: DailyPlan;
+    date: string;
+    currencySymbol: string; 
+    isCompact: boolean; 
+    travelEventMap: Map<Event, TravelDetail>; 
+    stayEventMap: Map<Event, StayDetail>; 
+    peopleCount: number; 
+    dayIndex: number;
+    editingEventId: { dayIndex: number; eventIndex: number } | null;
+    isUpdating: boolean;
+    updateError: string | null;
+    onStartEdit: (dayIndex: number, eventIndex: number) => void;
+    onCancelEdit: () => void;
+    onSaveEdit: (instruction: string, newDate?: string) => void;
+}> = ({ plan, date, currencySymbol, isCompact, travelEventMap, stayEventMap, peopleCount, dayIndex, editingEventId, isUpdating, updateError, onStartEdit, onCancelEdit, onSaveEdit }) => {
      return (
         <motion.div 
             layout
@@ -181,19 +317,27 @@ const DayPlanCard: React.FC<{ plan: DailyPlan; currencySymbol: string; isCompact
                 <p className="text-light-text-secondary dark:text-dark-text-secondary mt-1">{plan.dailySummary}</p>
             </div>
              <div className="relative">
-                <div className="absolute left-[21px] top-7 bottom-0 w-px bg-light-divider dark:bg-dark-divider -z-0"></div>
+                <div className="absolute left-[14px] top-7 bottom-0 w-px bg-light-divider dark:bg-dark-divider -z-0"></div>
                 <div className="space-y-0">
-                    {plan.events.map((event, index) => {
+                    {plan.events.map((event, eventIndex) => {
                         const travelDetail = travelEventMap.get(event);
                         const stayDetail = stayEventMap.get(event);
+                        const isEditingThis = editingEventId?.dayIndex === dayIndex && editingEventId?.eventIndex === eventIndex;
                         return <ActivityCard 
-                                    key={index} 
+                                    key={eventIndex} 
                                     event={event} 
+                                    date={date}
                                     currencySymbol={currencySymbol} 
                                     isCompact={isCompact} 
                                     totalTravelCost={travelDetail?.cost}
                                     totalLodgingCost={stayDetail?.cost}
                                     peopleCount={peopleCount}
+                                    isEditing={isEditingThis}
+                                    onStartEdit={() => onStartEdit(dayIndex, eventIndex)}
+                                    onCancelEdit={onCancelEdit}
+                                    onSaveEdit={onSaveEdit}
+                                    isUpdating={isUpdating && isEditingThis}
+                                    updateError={isEditingThis ? updateError : null}
                                 />;
                         }
                     )}
@@ -203,18 +347,39 @@ const DayPlanCard: React.FC<{ plan: DailyPlan; currencySymbol: string; isCompact
     );
 }
 
-const ItineraryView: React.FC<{ dailyItinerary: DailyPlan[]; currencySymbol: string; isCompact: boolean; travelEventMap: Map<Event, TravelDetail>; stayEventMap: Map<Event, StayDetail>; peopleCount: number; }> = ({ dailyItinerary, currencySymbol, isCompact, travelEventMap, stayEventMap, peopleCount }) => (
+const ItineraryView: React.FC<{ 
+    dailyItinerary: DailyPlan[]; 
+    currencySymbol: string; 
+    isCompact: boolean; 
+    travelEventMap: Map<Event, TravelDetail>; 
+    stayEventMap: Map<Event, StayDetail>; 
+    peopleCount: number;
+    editingEventId: { dayIndex: number; eventIndex: number } | null;
+    isUpdating: boolean;
+    updateError: string | null;
+    onStartEdit: (dayIndex: number, eventIndex: number) => void;
+    onCancelEdit: () => void;
+    onSaveEdit: (instruction: string, newDate?: string) => void;
+}> = ({ dailyItinerary, currencySymbol, isCompact, travelEventMap, stayEventMap, peopleCount, editingEventId, isUpdating, updateError, onStartEdit, onCancelEdit, onSaveEdit }) => (
     <div className="p-4 sm:p-6 space-y-6">
         <AnimatePresence>
-            {dailyItinerary.map(plan => (
+            {dailyItinerary.map((plan, dayIndex) => (
                 <DayPlanCard 
                     key={plan.day} 
-                    plan={plan} 
+                    plan={plan}
+                    date={plan.date}
                     currencySymbol={currencySymbol} 
                     isCompact={isCompact}
                     travelEventMap={travelEventMap}
                     stayEventMap={stayEventMap}
                     peopleCount={peopleCount}
+                    dayIndex={dayIndex}
+                    editingEventId={editingEventId}
+                    isUpdating={isUpdating}
+                    updateError={updateError}
+                    onStartEdit={onStartEdit}
+                    onCancelEdit={onCancelEdit}
+                    onSaveEdit={onSaveEdit}
                 />
             ))}
         </AnimatePresence>
@@ -263,7 +428,6 @@ const TravelAndStayView: React.FC<{ travel: TravelDetail[], stay: StayDetail[], 
 );
 
 const MapView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinerary }) => {
-    // Re-using the logic from the old MapView, wrapped in the new layout
     const allLocations = useMemo(() => {
         const locations = dailyItinerary.flatMap(day => day.events.map(event => event.location));
         return Array.from(new Map(locations.map(loc => [`${loc.latitude},${loc.longitude}`, loc])).values());
@@ -278,7 +442,6 @@ const MapView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinerary }) 
         return `https://www.google.com/maps/dir/${waypoints}`;
     }, [allLocations]);
 
-    // FIX: Conditionally render a disabled button or an active anchor tag to avoid passing `disabled` to `<a>`.
     const isDisabled = allLocations.length === 0;
 
     return (
@@ -337,7 +500,6 @@ const WeatherView: React.FC<{ forecasts: WeatherForecast[] }> = ({ forecasts }) 
 );
 
 const PackingListView: React.FC<{ packingList: PackingListCategory[] }> = ({ packingList }) => {
-    // Re-using logic from old view
     const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
     const handleToggleItem = (item: string) => {
         setCheckedItems(prev => {
@@ -373,13 +535,102 @@ const PackingListView: React.FC<{ packingList: PackingListCategory[] }> = ({ pac
     );
 };
 
-// Simplified feedback view to fit new design
 const FeedbackView: React.FC<{ itinerary: Itinerary; onUpdateTrip: (updatedTrip: Itinerary) => void; }> = ({ itinerary, onUpdateTrip }) => (
     <GenericViewWrapper title="Feedback & Notes">
         <p className="text-light-text-secondary dark:text-dark-text-secondary">Feedback functionality is coming soon. Use this space to plan your next steps!</p>
     </GenericViewWrapper>
 );
 
+const ProgressBar: React.FC<{ value: number; max: number; colorClass: string }> = ({ value, max, colorClass }) => {
+    const percentage = max > 0 ? (value / max) * 100 : 0;
+    return (
+        <div className="w-full bg-light-divider dark:bg-dark-divider rounded-full h-2.5">
+            <motion.div
+                className={`h-2.5 rounded-full ${colorClass}`}
+                initial={{ width: 0 }}
+                animate={{ width: `${percentage}%` }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+            />
+        </div>
+    );
+};
+
+const CategoryCostItem: React.FC<{
+    icon: React.ReactElement;
+    label: string;
+    cost: number;
+    totalCost: number;
+    currencySymbol: string;
+    colorClass: string;
+}> = ({ icon, label, cost, totalCost, currencySymbol, colorClass }) => {
+    const percentage = totalCost > 0 ? ((cost / totalCost) * 100).toFixed(1) : "0.0";
+    return (
+        <div className="bg-light-bg dark:bg-dark-bg p-4 rounded-lg border border-light-divider dark:border-dark-divider">
+            <div className="flex justify-between items-center mb-2">
+                <div className="flex items-center gap-3">
+                    {React.cloneElement(icon, { className: "w-6 h-6 text-light-text-secondary dark:text-dark-text-secondary" })}
+                    <span className="font-semibold text-light-text-primary dark:text-dark-text-primary">{label}</span>
+                </div>
+                <div className="text-right">
+                    <p className="font-bold text-light-text-primary dark:text-dark-text-primary">{currencySymbol}{cost.toLocaleString()}</p>
+                    <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary">{percentage}% of total</p>
+                </div>
+            </div>
+            <ProgressBar value={cost} max={totalCost} colorClass={colorClass} />
+        </div>
+    );
+};
+
+
+const BudgetTrackerView: React.FC<{
+    categoryCosts: Record<string, number>;
+    totalEstimatedCost: number;
+    currencySymbol: string;
+}> = ({ categoryCosts, totalEstimatedCost, currencySymbol }) => {
+    const categories = [
+        { key: 'Travel', icon: <ICONS.PlaneIcon />, color: 'bg-blue-500' },
+        { key: 'Lodging', icon: <ICONS.BedDoubleIcon />, color: 'bg-purple-500' },
+        { key: 'Dining', icon: <ICONS.UtensilsIcon />, color: 'bg-orange-500' },
+        { key: 'Activity', icon: <ICONS.SparklesIcon />, color: 'bg-green-500' },
+        { key: 'Other', icon: <ICONS.MapPinIcon />, color: 'bg-gray-500' },
+    ];
+
+    const sortedCategories = categories
+        .map(cat => ({ ...cat, cost: categoryCosts[cat.key] || 0 }))
+        .filter(cat => cat.cost > 0)
+        .sort((a, b) => b.cost - a.cost);
+
+    return (
+        <GenericViewWrapper title="Cost Breakdown">
+            <div className="space-y-6">
+                <div className="bg-light-bg dark:bg-dark-bg p-4 rounded-lg border border-light-divider dark:border-dark-divider text-center">
+                    <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary">Total Estimated Cost</p>
+                    <p className="text-4xl font-extrabold text-light-text-primary dark:text-dark-text-primary mt-1">
+                        {currencySymbol}{totalEstimatedCost.toLocaleString()}
+                    </p>
+                </div>
+                <div className="space-y-4">
+                    <h3 className="text-xl font-bold text-light-text-primary dark:text-dark-text-primary">Spending by Category</h3>
+                    {sortedCategories.length > 0 ? (
+                        sortedCategories.map(cat => (
+                            <CategoryCostItem
+                                key={cat.key}
+                                icon={cat.icon}
+                                label={cat.key}
+                                cost={cat.cost}
+                                totalCost={totalEstimatedCost}
+                                currencySymbol={currencySymbol}
+                                colorClass={cat.color}
+                            />
+                        ))
+                    ) : (
+                        <p className="text-light-text-secondary dark:text-dark-text-secondary">No cost details available to display.</p>
+                    )}
+                </div>
+            </div>
+        </GenericViewWrapper>
+    );
+};
 
 interface ItineraryDisplayProps {
     itinerary: Itinerary;
@@ -391,17 +642,96 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
     const [activeView, setActiveView] = useState<ItineraryView>('itinerary');
     const [copied, setCopied] = useState(false);
     const [isCompact, setIsCompact] = useState(false);
+    const [editingEventId, setEditingEventId] = useState<{ dayIndex: number; eventIndex: number } | null>(null);
+    const [isUpdating, setIsUpdating] = useState(false);
+    const [updateError, setUpdateError] = useState<string | null>(null);
 
     const currencySymbol = useMemo(() => getCurrencySymbol(itinerary.summary.currency || 'USD'), [itinerary.summary.currency]);
-
     const peopleCount = itinerary.people || 1;
+
+    const handleStartEdit = (dayIndex: number, eventIndex: number) => {
+        setEditingEventId({ dayIndex, eventIndex });
+        setUpdateError(null);
+    };
+
+    const handleCancelEdit = () => {
+        setEditingEventId(null);
+        setUpdateError(null);
+    };
+
+    const handleSaveEdit = async (instruction: string, newDate?: string) => {
+        if (!editingEventId) return;
+        
+        const finalInstruction = instruction.trim() === 'Update the event as specified.' ? "Update this event with the provided details and reschedule accordingly." : instruction;
+
+        setIsUpdating(true);
+        setUpdateError(null);
+
+        try {
+            const updatedItinerary = await regenerateEvent(
+                itinerary,
+                editingEventId.dayIndex,
+                editingEventId.eventIndex,
+                finalInstruction,
+                newDate
+            );
+            onUpdateTrip(updatedItinerary);
+            setEditingEventId(null);
+        } catch (err) {
+            const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred.';
+            setUpdateError(errorMessage);
+        } finally {
+            setIsUpdating(false);
+        }
+    };
+
+
+    const budgetBreakdown = useMemo(() => {
+        const travelCost = itinerary.travelAndStay.travel.reduce((sum, t) => sum + t.cost, 0);
+        const lodgingCost = itinerary.travelAndStay.stay.reduce((sum, s) => sum + s.cost, 0);
+
+        const people = itinerary.people || 1;
+
+        let diningCost = 0;
+        let activityCost = 0;
+        let otherCost = 0;
+
+        itinerary.dailyItinerary.forEach(day => {
+            day.events.forEach(event => {
+                switch (event.category) {
+                    case ActivityCategory.Dining:
+                        diningCost += event.estimatedCost;
+                        break;
+                    case ActivityCategory.Activity:
+                        activityCost += event.estimatedCost;
+                        break;
+                    case ActivityCategory.Other:
+                        otherCost += event.estimatedCost;
+                        break;
+                    default:
+                        break;
+                }
+            });
+        });
+
+        diningCost *= people;
+        activityCost *= people;
+        otherCost *= people;
+
+        return {
+            Travel: travelCost,
+            Lodging: lodgingCost,
+            Dining: diningCost,
+            Activity: activityCost,
+            Other: otherCost,
+        };
+    }, [itinerary]);
 
     const travelEventMap = useMemo(() => {
         const travelEvents = itinerary.dailyItinerary.flatMap(day => day.events.filter(event => event.category === ActivityCategory.Travel));
         const travelDetails = itinerary.travelAndStay.travel;
         
         const map = new Map<Event, TravelDetail>();
-        // Assuming the order of travel events in the itinerary matches the order in the travel details array.
         travelEvents.forEach((event, index) => {
             if (travelDetails[index]) {
                 map.set(event, travelDetails[index]);
@@ -416,7 +746,6 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
         const stayDetails = itinerary.travelAndStay.stay;
     
         stayDetails.forEach(stayDetail => {
-            // Find the first matching check-in event that hasn't been mapped yet
             const checkInEvent = allEvents.find(event => 
                 !map.has(event) &&
                 event.category === ActivityCategory.Lodging &&
@@ -444,7 +773,7 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
     const renderActiveView = () => {
         switch(activeView) {
             case 'itinerary':
-                return <ItineraryView dailyItinerary={itinerary.dailyItinerary} currencySymbol={currencySymbol} isCompact={isCompact} travelEventMap={travelEventMap} stayEventMap={stayEventMap} peopleCount={peopleCount} />;
+                return <ItineraryView dailyItinerary={itinerary.dailyItinerary} currencySymbol={currencySymbol} isCompact={isCompact} travelEventMap={travelEventMap} stayEventMap={stayEventMap} peopleCount={peopleCount} editingEventId={editingEventId} isUpdating={isUpdating} updateError={updateError} onStartEdit={handleStartEdit} onCancelEdit={handleCancelEdit} onSaveEdit={handleSaveEdit} />;
             case 'map':
                 return <MapView dailyItinerary={itinerary.dailyItinerary} />;
             case 'weather':
@@ -455,6 +784,8 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
                 return <PackingListView packingList={itinerary.packingList} />;
             case 'feedback':
                 return <FeedbackView itinerary={itinerary} onUpdateTrip={onUpdateTrip} />;
+            case 'budget':
+                return <BudgetTrackerView categoryCosts={budgetBreakdown} totalEstimatedCost={itinerary.summary.totalEstimatedCost} currencySymbol={currencySymbol} />;
             default:
                 return null;
         }
@@ -467,7 +798,6 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
             transition={{ duration: 0.6, ease: 'easeOut' }}
             className="printable-content"
         >
-             {/* Page Header */}
             <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-6">
                 <div>
                     <h2 className="text-3xl md:text-4xl font-extrabold text-light-text-primary dark:text-dark-text-primary tracking-tight">{itinerary.tripTitle}</h2>
@@ -479,13 +809,13 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
             </div>
 
             <div className="md:grid md:grid-cols-3 lg:grid-cols-4 md:gap-8">
-                {/* Main Content */}
                 <main className="md:col-span-2 lg:col-span-3 rounded-2xl bg-light-bg/50 dark:bg-dark-bg/30 min-h-[60vh]">
                      {/* Mobile Nav */}
                     <div className="md:hidden p-2 border-b border-light-divider dark:border-dark-divider no-print">
                         <div className="flex gap-2 overflow-x-auto hide-scrollbar">
                            {[
                                 { id: 'itinerary', icon: <ICONS.ListIcon />, label: 'Itinerary' },
+                                { id: 'budget', icon: <ICONS.DollarSignIcon />, label: 'Budget' },
                                 { id: 'packing', icon: <ICONS.SuitcaseIcon />, label: 'Packing' },
                                 { id: 'map', icon: <ICONS.MapIcon />, label: 'Map' },
                                 { id: 'weather', icon: <ICONS.CloudIcon />, label: 'Weather' },
@@ -501,12 +831,12 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
                     {activeView === 'itinerary' && (
                         <div className="flex justify-end p-4 sm:p-6 sm:pb-0 no-print">
                              <label className="flex items-center gap-2 cursor-pointer text-xs text-light-text-secondary dark:text-dark-text-secondary">
-                                <span>Expanded View</span>
+                                <span>Compact View</span>
                                 <div className="relative inline-flex items-center cursor-pointer">
-                                    <input type="checkbox" className="sr-only peer" checked={!isCompact} onChange={() => setIsCompact(p => !p)} />
+                                    <input type="checkbox" className="sr-only peer" checked={isCompact} onChange={() => setIsCompact(p => !p)} />
                                     <div className="w-14 h-8 bg-light-divider dark:bg-dark-divider rounded-full peer peer-focus:ring-4 peer-focus:ring-light-text-primary/30 dark:peer-focus:ring-dark-text-primary/30 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:border-light-divider after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-light-text-primary dark:peer-checked:bg-dark-text-primary"></div>
                                 </div>
-                                <span>Compact View</span>
+                                <span>Expanded View</span>
                             </label>
                         </div>
                     )}
@@ -515,7 +845,6 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
                     </div>
                 </main>
 
-                {/* Sidebar */}
                 <aside className="hidden md:block md:col-span-1 lg:col-span-1 sticky top-24 h-[calc(100vh-8rem)] bg-light-card-bg dark:bg-dark-card-bg rounded-2xl border border-light-divider dark:border-dark-divider self-start no-print">
                      <Sidebar 
                         itinerary={itinerary} 

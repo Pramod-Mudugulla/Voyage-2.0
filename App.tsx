@@ -1,5 +1,3 @@
-
-
 import React, { useState, useCallback, useEffect } from 'react';
 import Header from './components/Header';
 import PlannerForm from './components/PlannerForm';
@@ -26,7 +24,6 @@ const App: React.FC = () => {
     const [settings, setSettings] = useState<AppSettings>({ defaultCurrency: 'USD' });
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-    // FIX: Added isGenerating state to handle form loading state separately from the main view.
     const [isGenerating, setIsGenerating] = useState(false);
 
     useEffect(() => {
@@ -103,7 +100,7 @@ const App: React.FC = () => {
     const handleShare = async () => {
         const shareData = {
             title: 'VOYAGE: AI Trip Planner',
-            text: 'Check out this awesome AI-powered trip planner!',
+            text: `Check out this trip I planned with VOYAGE: ${itinerary?.tripTitle || 'an amazing adventure'}!`,
             url: window.location.href,
         };
         try {
@@ -153,7 +150,6 @@ const App: React.FC = () => {
             alert("Profile updated successfully!");
         }
     };
-
 
     const renderContent = () => {
         if (!currentUser) return null;
@@ -209,7 +205,7 @@ const App: React.FC = () => {
             </main>
             <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} onSave={handleSaveSettings} currentSettings={settings} />
             <footer className="fixed bottom-0 left-0 right-0 p-2 text-center text-xs text-light-text-secondary dark:text-dark-text-secondary bg-light-bg/80 dark:bg-dark-bg/80 backdrop-blur-sm z-30 border-t border-light-divider dark:border-dark-divider no-print">
-                AI might make mistakes. Please check important info before planning the trip.
+                AI can make mistakes. Please verify important information.
             </footer>
         </div>
     );

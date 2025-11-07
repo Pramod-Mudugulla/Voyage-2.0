@@ -34,44 +34,30 @@ const DatePicker: React.FC<DatePickerProps> = ({
         const daysInMonth = new Date(year, month + 1, 0).getDate();
         
         const days = [];
-        // Add days from previous month
         const prevMonthDate = new Date(year, month, 0);
         const prevMonthDays = prevMonthDate.getDate();
         for (let i = firstDayOfMonth; i > 0; i--) {
             days.push({ day: prevMonthDays - i + 1, isCurrentMonth: false, date: new Date(year, month - 1, prevMonthDays - i + 1) });
         }
         
-        // Add days for current month
         for (let i = 1; i <= daysInMonth; i++) {
             days.push({ day: i, isCurrentMonth: true, date: new Date(year, month, i) });
         }
         
-        // Add days for next month to fill grid
-        const gridCells = 35; // 5 rows * 7 days for a more compact view
+        const gridCells = 35;
         while (days.length < gridCells) {
             const dayNumber = days.length - (firstDayOfMonth + daysInMonth) + 1;
             days.push({ day: dayNumber, isCurrentMonth: false, date: new Date(year, month + 1, dayNumber) });
         }
 
-        // Return exactly 35 days for a consistent 5-row layout
         return days.slice(0, 35);
     }, [month, year]);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     
-    // Parse start and end dates as UTC to avoid timezone issues.
-    // The string format from the parent is 'YYYY-MM-DD'. Appending 'T00:00:00Z' makes it explicitly UTC.
     const sDate = startDate ? new Date(`${startDate}T00:00:00Z`) : null;
     const eDate = endDate ? new Date(`${endDate}T00:00:00Z`) : null;
-
-    const selectedDayForIcon = useMemo(() => {
-        if (startDate) {
-            const date = new Date(`${startDate}T00:00:00Z`);
-            return String(date.getUTCDate()).padStart(2, '0');
-        }
-        return String(today.getDate()).padStart(2, '0');
-    }, [startDate, today]);
 
     const handleMonthChange = (newMonth: number) => {
         const monthDiff = newMonth - month;
@@ -88,8 +74,6 @@ const DatePicker: React.FC<DatePickerProps> = ({
 
     const formatDateForDisplay = (dateString: string | null) => {
         if (!dateString) return '';
-        // dateString is 'YYYY-MM-DD'. To avoid timezone issues when formatting,
-        // create a UTC date and then format its parts.
         const date = new Date(dateString + 'T00:00:00Z');
         return date.toLocaleDateString('en-GB', {
             day: '2-digit',
@@ -101,7 +85,6 @@ const DatePicker: React.FC<DatePickerProps> = ({
 
     return (
         <div className="bg-light-card-bg dark:bg-dark-card-bg p-4 rounded-2xl w-full max-w-sm mx-auto border border-light-divider/50 dark:border-dark-divider/50 shadow-lg">
-            {/* Header */}
             <div className="flex justify-between items-start mb-4">
                 <div className="flex-1">
                     <div className="flex items-center justify-between">
@@ -111,7 +94,6 @@ const DatePicker: React.FC<DatePickerProps> = ({
                             <Button onClick={onNextMonth} variant="secondary" size="sm" className="!p-2 rounded-full h-8 w-8"><ICONS.ChevronRightIcon /></Button>
                         </div>
                     </div>
-                     {/* Month/Year Selectors */}
                     <div className="flex items-center gap-1 mt-3 text-base">
                         <div className="relative inline-flex items-center">
                             <select
@@ -139,7 +121,6 @@ const DatePicker: React.FC<DatePickerProps> = ({
                 </div>
             </div>
 
-            {/* Calendar */}
             <div className="grid grid-cols-7 gap-y-1 text-center mt-4">
                 {DAY_NAMES_SHORT.map((day, i) => (
                     <div key={i} className={`text-xs font-bold ${day === 'SUN' || day === 'SAT' ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}`}>
@@ -148,7 +129,6 @@ const DatePicker: React.FC<DatePickerProps> = ({
                 ))}
 
                 {calendarGrid.map(({ day, isCurrentMonth, date }, index) => {
-                    // Normalize all dates to UTC midnight for robust, timezone-agnostic comparisons.
                     const dateUTC = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
                     const hDate = hoveredDate ? new Date(hoveredDate) : null;
                     const hDateUTC = hDate ? new Date(Date.UTC(hDate.getFullYear(), hDate.getMonth(), hDate.getDate())) : null;
@@ -184,7 +164,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
                             dayButtonClasses += ' hover:bg-light-bg dark:hover:bg-dark-bg';
                          }
                     } else {
-                        dayButtonClasses += ' text-transparent cursor-default rounded-full'; // Hide days from other months
+                        dayButtonClasses += ' text-transparent cursor-default rounded-full';
                     }
 
                     return (
@@ -221,7 +201,6 @@ const DatePicker: React.FC<DatePickerProps> = ({
                 })}
             </div>
 
-            {/* Selected Range Display */}
             <div className="mt-4 text-center text-sm text-light-text-secondary dark:text-dark-text-secondary min-h-[20px]">
                 {startDate && !endDate && (
                      <p>Selected: <strong className="text-light-text-primary dark:text-dark-text-primary">{formatDateForDisplay(startDate)}</strong>. Now select an end date.</p>

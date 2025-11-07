@@ -32,7 +32,7 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
         if (userInput) {
             const filtered = suggestions.filter(
                 suggestion => suggestion.toLowerCase().includes(userInput.toLowerCase())
-            ).slice(0, 5); // Limit to top 5 suggestions
+            ).slice(0, 5);
             setFilteredSuggestions(filtered);
             setIsDropdownVisible(filtered.length > 0);
         } else {
@@ -66,7 +66,7 @@ const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
             <input
                 id={inputId}
                 name={name}
-                className={`w-full bg-light-bg dark:bg-dark-bg border border-light-divider dark:border-dark-divider rounded-xl px-4 py-3 text-light-text-primary dark:text-dark-text-primary placeholder-light-text-secondary/80 dark:placeholder-dark-text-secondary/60 focus:outline-none focus:ring-2 focus:ring-accent-blue focus:border-transparent transition-colors ${error ? 'border-red-500 focus:ring-red-500' : ''}`}
+                className={`w-full bg-light-bg dark:bg-dark-bg border border-light-divider dark:border-dark-divider rounded-xl px-4 py-3 text-light-text-primary dark:text-dark-text-primary placeholder-light-text-secondary/80 dark:placeholder-dark-text-secondary/60 focus:outline-none focus:ring-2 focus:ring-light-text-primary dark:focus:ring-dark-text-primary focus:border-transparent transition-colors ${error ? 'border-red-500 focus:ring-red-500' : ''}`}
                 value={value}
                 onChange={handleInputChange}
                 onFocus={handleInputChange} 
