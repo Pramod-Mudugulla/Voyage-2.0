@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 
 interface ProfileViewProps {
     user: User;
-    onUpdateProfile: (profileData: UserProfile) => void;
+    onUpdateProfile: (profileData: UserProfile) => Promise<void>;
 }
 
 const ProfileView: React.FC<ProfileViewProps> = ({ user, onUpdateProfile }) => {
@@ -16,6 +16,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ user, onUpdateProfile }) => {
         profilePicUrl: user.profilePicUrl,
     });
     const [isEditing, setIsEditing] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
 
     useEffect(() => {
         setProfileData({
@@ -31,9 +32,11 @@ const ProfileView: React.FC<ProfileViewProps> = ({ user, onUpdateProfile }) => {
         setProfileData(prev => ({ ...prev, [name]: value }));
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        onUpdateProfile(profileData);
+        setIsSaving(true);
+        await onUpdateProfile(profileData);
+        setIsSaving(false);
         setIsEditing(false);
     };
 
@@ -44,12 +47,12 @@ const ProfileView: React.FC<ProfileViewProps> = ({ user, onUpdateProfile }) => {
             transition={{ duration: 0.5, ease: 'easeOut' }}
             className="max-w-screen-md mx-auto"
         >
-            <div className="bg-light-card-bg/50 dark:bg-dark-card-bg/30 p-6 md:p-8 rounded-2xl border border-light-divider dark:border-dark-divider backdrop-blur-sm">
+            <div className="bg-light-card-bg dark:bg-dark-card-bg p-6 md:p-8 rounded-2xl border-2 border-light-text-primary dark:border-dark-text-primary shadow-[8px_8px_0px_#1E293B] dark:shadow-[8px_8px_0px_#F0F8FF]">
                 <div className="flex flex-col sm:flex-row items-center gap-6 mb-8">
                     <img
                         src={profileData.profilePicUrl || `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(profileData.name)}`}
                         alt="Profile"
-                        className="w-24 h-24 rounded-full object-cover border-4 border-light-divider dark:border-dark-divider"
+                        className="w-24 h-24 rounded-full object-cover border-4 border-light-text-primary dark:border-dark-text-primary p-1 bg-light-bg dark:bg-dark-bg"
                     />
                     <div>
                         <h2 className="text-3xl font-bold text-light-text-primary dark:text-dark-text-primary">{user.name}</h2>
@@ -63,7 +66,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ user, onUpdateProfile }) => {
                         name="name"
                         value={profileData.name}
                         onChange={handleInputChange}
-                        disabled={!isEditing}
+                        disabled={!isEditing || isSaving}
                     />
                     <Input
                         label="Email"
@@ -71,24 +74,24 @@ const ProfileView: React.FC<ProfileViewProps> = ({ user, onUpdateProfile }) => {
                         type="email"
                         value={profileData.email}
                         onChange={handleInputChange}
-                        disabled={!isEditing}
+                        disabled={!isEditing || isSaving}
                     />
                      <Input
                         label="Profile Picture URL"
                         name="profilePicUrl"
                         value={profileData.profilePicUrl}
                         onChange={handleInputChange}
-                        disabled={!isEditing}
+                        disabled={!isEditing || isSaving}
                     />
 
-                    <div className="flex justify-end gap-4 mt-8 pt-6 border-t border-light-divider dark:border-dark-divider">
+                    <div className="flex justify-end gap-4 mt-8 pt-6 border-t-2 border-light-text-primary/20 dark:border-dark-text-primary/20">
                         {isEditing ? (
                             <>
-                                <Button type="button" variant="outline" onClick={() => { setIsEditing(false); setProfileData(user); }}>
+                                <Button type="button" variant="outline" onClick={() => { setIsEditing(false); setProfileData(user); }} disabled={isSaving}>
                                     Cancel
                                 </Button>
-                                <Button type="submit">
-                                    Save Changes
+                                <Button type="submit" disabled={isSaving}>
+                                    {isSaving ? 'Saving...' : 'Save Changes'}
                                 </Button>
                             </>
                         ) : (

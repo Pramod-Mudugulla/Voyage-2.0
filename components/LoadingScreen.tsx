@@ -1,60 +1,59 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ICONS, VOYAGE_LOGO_ICON } from '../constants';
-
-const loadingSteps = [
-    { text: "Charting the course to your next adventure...", icon: <ICONS.MountainIcon className="w-16 h-16 text-light-text-primary dark:text-dark-text-primary" /> },
-    { text: "Discovering hidden gems and local secrets...", icon: <ICONS.CityscapeIcon className="w-16 h-16 text-light-text-primary dark:text-dark-text-primary" /> },
-    { text: "Packing the perfect weather forecast...", icon: <ICONS.BeachIcon className="w-16 h-16 text-light-text-primary dark:text-dark-text-primary" /> },
-    { text: "Finalizing your personalized travel blueprint...", icon: <ICONS.MapIcon className="w-16 h-16 text-light-text-primary dark:text-dark-text-primary" /> },
-];
-
+import { LOADING_STEPS, VOYAGE_LOGO_ICON } from '../constants';
 
 const LoadingScreen: React.FC = () => {
     const [stepIndex, setStepIndex] = useState(0);
 
     useEffect(() => {
         const interval = setInterval(() => {
-            setStepIndex((prevIndex) => (prevIndex + 1) % loadingSteps.length);
-        }, 3000);
+            setStepIndex((prevIndex) => (prevIndex + 1) % LOADING_STEPS.length);
+        }, 2500);
 
         return () => clearInterval(interval);
     }, []);
 
-    const currentStep = loadingSteps[stepIndex];
+    const currentStep = LOADING_STEPS[stepIndex];
 
     return (
-        <div className="flex flex-col items-center justify-center h-[calc(100vh-12rem)] text-center">
-            <div className="w-16 h-16 text-light-text-primary dark:text-dark-text-primary animate-pulse">
+        <div className="flex flex-col items-center justify-center h-[calc(100vh-12rem)] text-center p-4">
+            <motion.div
+                animate={{ 
+                    scale: [1, 1.05, 1],
+                    rotate: [0, -2, 2, 0],
+                }}
+                transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
+                className="w-24 h-24 text-light-text-primary dark:text-dark-text-primary"
+            >
                 {VOYAGE_LOGO_ICON}
-            </div>
-            <div className="relative mt-8 h-24 w-24">
-                 <AnimatePresence mode="wait">
-                    <motion.div
+            </motion.div>
+            
+            <div className="relative mt-12 h-32 w-full max-w-md">
+                <AnimatePresence mode="wait">
+                     <motion.div
                         key={stepIndex}
-                        initial={{ opacity: 0, scale: 0.8, y: 20 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.8, y: -20 }}
-                        transition={{ duration: 0.5 }}
-                        className="absolute inset-0 flex items-center justify-center"
+                        initial={{ opacity: 0, y: 20, scale: 0.9 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -20, scale: 0.9 }}
+                        transition={{ duration: 0.5, ease: 'easeInOut' }}
+                        className="absolute inset-0 flex flex-col items-center justify-center gap-4"
                     >
-                        {currentStep.icon}
+                       {currentStep.icon}
+                       <p className="text-lg text-light-text-secondary dark:text-dark-text-secondary">
+                          {currentStep.text}
+                       </p>
                     </motion.div>
                 </AnimatePresence>
             </div>
-            <div className="relative mt-8 h-8 w-full max-w-lg">
-                <AnimatePresence mode="wait">
-                     <motion.p
-                        key={stepIndex}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.5, delay: 0.1 }}
-                        className="text-lg text-light-text-secondary dark:text-dark-text-secondary absolute inset-0"
-                    >
-                       {currentStep.text}
-                    </motion.p>
-                </AnimatePresence>
+            <div className="w-full max-w-xs mt-12">
+                <div className="w-full bg-light-card-bg dark:bg-dark-card-bg rounded-full h-4 overflow-hidden border-2 border-light-text-primary dark:border-dark-text-primary p-0.5">
+                    <motion.div
+                        className="h-full rounded-full bg-accent dark:bg-dark-accent"
+                        initial={{ x: '-100%' }}
+                        animate={{ x: '0%' }}
+                        transition={{ duration: 2.5, ease: 'linear', repeat: Infinity }}
+                    />
+                </div>
             </div>
         </div>
     );

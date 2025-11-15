@@ -7,8 +7,9 @@ import {
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
     PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon,
-    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon
+    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon
 } from './components/icons/Icons';
+import { LoadingIllustration1, LoadingIllustration2, LoadingIllustration3, LoadingIllustration4 } from './components/icons/Illustrations';
 import React from 'react';
 
 export const PLAN_TYPES = [
@@ -141,6 +142,14 @@ export const VOYAGE_LOGO_ICON = React.createElement(
     React.createElement('path', { d: "M50 20l-5 10h10L50 20zM60 35l-10 20-10-20h-5l15 30 15-30h-5zM45 70l5-10 5 10h-10z" })
 );
 
+export const LOADING_STEPS = [
+    { text: "Packing our bags with ideas...", icon: React.createElement(LoadingIllustration1, { className:"w-24 h-24 text-light-text-secondary dark:text-dark-text-secondary" }) },
+    { text: "Charting the course on our secret map...", icon: React.createElement(LoadingIllustration2, { className:"w-24 h-24 text-light-text-secondary dark:text-dark-text-secondary" }) },
+    { text: "Checking the weather forecast...", icon: React.createElement(LoadingIllustration3, { className:"w-24 h-24 text-light-text-secondary dark:text-dark-text-secondary" }) },
+    { text: "Drawing up your travel blueprint...", icon: React.createElement(LoadingIllustration4, { className:"w-24 h-24 text-light-text-secondary dark:text-dark-text-secondary" }) },
+];
+
+
 export const ICONS = {
     CalendarIcon, UsersIcon, MapPinIcon, SunIcon, DollarSignIcon, PlaneIcon, TrainIcon, BusIcon, CarIcon, BikeIcon,
     FootprintsIcon, BuildingIcon, UtensilsIcon, SparklesIcon, ShareIcon, CopyIcon, SettingsIcon, LogOutIcon, BookOpenIcon,
@@ -149,7 +158,7 @@ export const ICONS = {
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
     PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon,
-    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon,
+    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon,
 };
 
 export const CATEGORY_ICON_MAP: Record<ActivityCategory, React.ReactElement> = {

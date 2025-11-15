@@ -9,7 +9,7 @@
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
     
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -18,27 +18,58 @@
         theme: {
           extend: {
             fontFamily: {
-              sans: ['Inter', 'sans-serif'],
+              sans: ['Pixelify Sans', 'sans-serif'],
             },
             colors: {
               // Light Theme
-              'light-bg': '#F5F5F7',
+              'light-bg': '#F0F8FF',
               'light-card-bg': '#FFFFFF',
-              'light-text-primary': '#1D1D1F',
-              'light-text-secondary': '#6E6E73',
-              'light-divider': '#DCDCDD',
+              'light-text-primary': '#1E293B',
+              'light-text-secondary': '#475569',
+              'light-divider': '#94A3B8',
+              'accent': '#F59E0B',
+              'accent-hover': '#D97706',
               // Dark Theme
-              'dark-bg': '#000000',
-              'dark-card-bg': '#1C1C1E',
-              'dark-text-primary': '#F5F5F7',
-              'dark-text-secondary': '#8E8E93',
-              'dark-divider': '#3A3A3C',
+              'dark-bg': '#1A2C42',
+              'dark-card-bg': '#2A3F5A',
+              'dark-text-primary': '#F0F8FF',
+              'dark-text-secondary': '#94A3B8',
+              'dark-divider': '#334155',
+              'dark-accent': '#FBBF24',
+              'dark-accent-hover': '#F59E0B',
             }
           }
         }
       }
     </script>
     <style>
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        opacity: 0;
+        animation: fadeIn 0.5s ease-out 0.2s forwards;
+        transition: background-color 0.3s ease-in-out, color 0.3s ease-in-out;
+      }
+      @keyframes fadeIn {
+        to { opacity: 1; }
+      }
+      
+      .light body {
+          background-color: #F0F8FF;
+          background-image:
+              radial-gradient(circle at 10% 10%, #dee5ec 1px, transparent 1px),
+              radial-gradient(circle at 90% 80%, #dee5ec 1px, transparent 1px);
+          background-size: 50px 50px;
+      }
+      .dark body {
+          background-color: #1A2C42;
+          background-image:
+              radial-gradient(circle at 10% 10%, #2A3F5A 1px, transparent 1px),
+              radial-gradient(circle at 90% 80%, #2A3F5A 1px, transparent 1px);
+          background-size: 50px 50px;
+      }
+
       /* Custom scrollbar for a more premium feel */
       ::-webkit-scrollbar {
         width: 8px;
@@ -47,28 +78,19 @@
       ::-webkit-scrollbar-track {
         background: transparent;
       }
-      html.light ::-webkit-scrollbar-track {
-        background: #F5F5F7; /* light-bg */
-      }
-      html.dark ::-webkit-scrollbar-track {
-        background: #000000; /* dark-bg */
-      }
       ::-webkit-scrollbar-thumb {
-        background: #DCDCDD; /* light-divider */
+        background: #94A3B8; /* gray-300 */
         border-radius: 4px;
-        border: 2px solid transparent;
-        background-clip: padding-box;
       }
       ::-webkit-scrollbar-thumb:hover {
-        background: #AEAEB2; 
-        background-clip: padding-box;
+        background: #475569; /* gray-400 */
       }
 
       html.dark ::-webkit-scrollbar-thumb {
-        background: #3A3A3C; /* dark-divider */
+        background: #334155; /* gray-700 */
       }
       html.dark ::-webkit-scrollbar-thumb:hover {
-        background: #6E6E73;
+        background: #4B5563; /* gray-600 */
       }
 
       .hide-scrollbar::-webkit-scrollbar {
@@ -137,7 +159,7 @@
 }
 </script>
 </head>
-  <body class="bg-light-bg text-light-text-primary dark:bg-dark-bg dark:text-dark-text-primary font-sans antialiased transition-colors duration-300">
+  <body class="bg-light-bg text-light-text-primary dark:bg-dark-bg dark:text-dark-text-primary font-sans antialiased">
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
   </body>

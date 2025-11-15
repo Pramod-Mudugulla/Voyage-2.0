@@ -7,11 +7,14 @@ import MyTrips from './components/MyTrips';
 import SettingsModal from './components/SettingsModal';
 import AuthModal from './components/auth/AuthModal';
 import ProfileView from './components/auth/ProfileView';
-import { Itinerary, TripPlanForm, AppSettings, User } from './types';
+// FIX: Import `UserProfile` type to fix a type error in `handleUpdateProfile`.
+import { Itinerary, TripPlanForm, AppSettings, User, UserProfile } from './types';
 import { generateItinerary } from './services/geminiService';
 import * as storageService from './services/storageService';
 import * as authService from './services/authService';
 import Hero from './components/Hero';
+import { motion, AnimatePresence } from 'framer-motion';
+import ThemeToggle from './components/ui/ThemeToggle';
 
 type AppView = 'FORM' | 'LOADING' | 'ITINERARY' | 'MY_TRIPS' | 'PROFILE';
 
@@ -25,18 +28,34 @@ const App: React.FC = () => {
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
     const [isGenerating, setIsGenerating] = useState(false);
+    const [isAppLoading, setIsAppLoading] = useState(true);
+    const [deletingTripId, setDeletingTripId] = useState<string | null>(null);
+    const [showHero, setShowHero] = useState(true);
 
     useEffect(() => {
-        const user = authService.getCurrentUser();
-        if (user) {
-            setCurrentUser(user);
-            setSavedTrips(storageService.getSavedTrips(user.id));
-            setSettings(storageService.getSettings(user.id));
-        }
+        const loadInitialData = async () => {
+            try {
+                const user = await authService.getCurrentUser();
+                if (user) {
+                    setCurrentUser(user);
+                    const [trips, settingsData] = await Promise.all([
+                        storageService.getSavedTrips(),
+                        storageService.getSettings(),
+                    ]);
+                    setSavedTrips(trips);
+                    setSettings(settingsData);
+                }
+            } catch (error) {
+                console.error("Failed to load initial data", error);
+                // Optionally handle error in UI
+            } finally {
+                setIsAppLoading(false);
+            }
+        };
+        loadInitialData();
     }, []);
 
     const handleGeneratePlan = useCallback(async (formData: TripPlanForm | string) => {
-        if (!currentUser) return;
         setIsGenerating(true);
         setView('LOADING');
         setError(null);
@@ -44,8 +63,9 @@ const App: React.FC = () => {
         try {
             const generatedPlan = await generateItinerary(formData);
             const newItinerary = { ...generatedPlan, id: Date.now().toString() };
-            storageService.saveTrip(currentUser.id, newItinerary);
-            setSavedTrips(storageService.getSavedTrips(currentUser.id));
+            await storageService.saveTrip(newItinerary);
+            const updatedTrips = await storageService.getSavedTrips();
+            setSavedTrips(updatedTrips);
             setItinerary(newItinerary);
             setView('ITINERARY');
         } catch (err) {
@@ -56,7 +76,7 @@ const App: React.FC = () => {
         } finally {
             setIsGenerating(false);
         }
-    }, [currentUser]);
+    }, []);
     
     const handlePlanNewTrip = () => {
         setItinerary(null);
@@ -77,24 +97,42 @@ const App: React.FC = () => {
         setView('ITINERARY');
     };
 
-    const handleDeleteTrip = (tripId: string) => {
-        if (!currentUser) return;
-        storageService.deleteTrip(currentUser.id, tripId);
-        setSavedTrips(storageService.getSavedTrips(currentUser.id));
+    const handleDeleteTrip = async (tripId: string) => {
+        if (deletingTripId) return; // Prevent multiple deletions
+        setDeletingTripId(tripId);
+        try {
+            await storageService.deleteTrip(tripId);
+            const updatedTrips = await storageService.getSavedTrips();
+            setSavedTrips(updatedTrips);
+        } catch (error) {
+            console.error("Failed to delete trip:", error);
+            alert("Error: Could not delete the trip.");
+        } finally {
+            setDeletingTripId(null);
+        }
     };
     
-    const handleUpdateTrip = (updatedTrip: Itinerary) => {
-        if (!currentUser) return;
-        storageService.saveTrip(currentUser.id, updatedTrip);
-        setItinerary(updatedTrip);
-        setSavedTrips(storageService.getSavedTrips(currentUser.id));
+    const handleUpdateTrip = async (updatedTrip: Itinerary) => {
+        try {
+            await storageService.saveTrip(updatedTrip);
+            setItinerary(updatedTrip);
+            const updatedTrips = await storageService.getSavedTrips();
+            setSavedTrips(updatedTrips);
+        } catch (error) {
+            console.error("Failed to update trip:", error);
+            alert("Error: Could not update the trip.");
+        }
     };
 
-    const handleSaveSettings = (newSettings: AppSettings) => {
-        if (!currentUser) return;
-        storageService.saveSettings(currentUser.id, newSettings);
-        setSettings(newSettings);
-        setIsSettingsOpen(false);
+    const handleSaveSettings = async (newSettings: AppSettings) => {
+        try {
+            await storageService.saveSettings(newSettings);
+            setSettings(newSettings);
+            setIsSettingsOpen(false);
+        } catch (error) {
+            console.error("Failed to save settings:", error);
+            alert("Error: Could not save settings.");
+        }
     };
 
     const handleShare = async () => {
@@ -121,63 +159,115 @@ const App: React.FC = () => {
         }
     };
 
-    const handleLogin = (user: User) => {
+    const handleLogin = async (user: User) => {
         setCurrentUser(user);
-        setSavedTrips(storageService.getSavedTrips(user.id));
-        setSettings(storageService.getSettings(user.id));
         setIsAuthModalOpen(false);
+        setShowHero(false);
+        const [trips, settingsData] = await Promise.all([
+            storageService.getSavedTrips(),
+            storageService.getSettings(),
+        ]);
+        setSavedTrips(trips);
+        setSettings(settingsData);
     };
 
-    const handleSignup = (user: User) => {
+    const handleSignup = async (user: User) => {
         setCurrentUser(user);
         setSavedTrips([]); // New user has no trips
-        setSettings(storageService.getSettings(user.id)); // Get default settings
+        const settingsData = await storageService.getSettings(); // Get default settings
+        setSettings(settingsData);
         setIsAuthModalOpen(false);
+        setShowHero(false);
     };
     
-    const handleLogout = () => {
-        authService.logout();
+    const handleLogout = async () => {
+        await authService.logout();
         setCurrentUser(null);
         setView('FORM');
         setItinerary(null);
         setSavedTrips([]);
+        setShowHero(true);
     };
     
-    const handleUpdateProfile = (updatedUser: User) => {
-        const user = authService.updateUser(updatedUser);
-        if (user) {
-            setCurrentUser(user);
-            alert("Profile updated successfully!");
+    const handleUpdateProfile = async (updatedUser: UserProfile) => {
+        try {
+            const user = await authService.updateUser(updatedUser);
+            if (user) {
+                setCurrentUser(user);
+                alert("Profile updated successfully!");
+            }
+        } catch(error) {
+            console.error("Failed to update profile", error);
+            alert("Error: could not update profile.");
         }
     };
+    
+    const contentVariants = {
+        initial: { opacity: 0, scale: 0.95, y: 20 },
+        animate: { opacity: 1, scale: 1, y: 0 },
+        exit: { opacity: 0, scale: 0.95, y: -20 },
+    };
+
+    if (isAppLoading) {
+        return <LoadingScreen />;
+    }
 
     const renderContent = () => {
         if (!currentUser) return null;
 
+        let content;
         switch (view) {
             case 'LOADING':
-                return <LoadingScreen />;
+                content = <LoadingScreen />;
+                break;
             case 'ITINERARY':
-                return itinerary && <ItineraryDisplay itinerary={itinerary} onPlanNewTrip={handlePlanNewTrip} onUpdateTrip={handleUpdateTrip} />;
+                content = itinerary && <ItineraryDisplay itinerary={itinerary} onPlanNewTrip={handlePlanNewTrip} onUpdateTrip={handleUpdateTrip} />;
+                break;
             case 'MY_TRIPS':
-                return <MyTrips trips={savedTrips} onViewTrip={handleViewTrip} onDeleteTrip={handleDeleteTrip} onPlanNewTrip={handlePlanNewTrip} />;
+                content = <MyTrips trips={savedTrips} onViewTrip={handleViewTrip} onDeleteTrip={handleDeleteTrip} onPlanNewTrip={handlePlanNewTrip} deletingTripId={deletingTripId} />;
+                break;
             case 'PROFILE':
-                return <ProfileView user={currentUser} onUpdateProfile={handleUpdateProfile} />;
+                content = <ProfileView user={currentUser} onUpdateProfile={handleUpdateProfile} />;
+                break;
             case 'FORM':
             default:
-                return (
+                content = (
                     <div id="planner-form" className="max-w-screen-lg mx-auto pt-4 sm:pt-8">
                        <PlannerForm onGeneratePlan={handleGeneratePlan} isLoading={isGenerating} apiError={error} defaultCurrency={settings.defaultCurrency} />
                     </div>
                 );
         }
+
+        return (
+             <motion.div
+                key={view}
+                variants={contentVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                transition={{ type: "spring", stiffness: 260, damping: 25 }}
+             >
+                {content}
+             </motion.div>
+        )
+    };
+    
+    const handleEnterApp = () => {
+        if (currentUser) {
+            setShowHero(false);
+        } else {
+            setIsAuthModalOpen(true);
+        }
     };
 
-    if (!currentUser) {
+    if (showHero) {
         return (
             <>
+                <div className="absolute top-6 right-6 sm:top-8 sm:right-8 z-10">
+                    <ThemeToggle />
+                </div>
                 <div className="min-h-screen font-sans flex items-center justify-center p-4">
-                    <Hero onPlanTrip={() => setIsAuthModalOpen(true)} />
+                    <Hero onPlanTrip={handleEnterApp} />
                 </div>
                 <AuthModal
                     isOpen={isAuthModalOpen}
@@ -187,6 +277,12 @@ const App: React.FC = () => {
                 />
             </>
         );
+    }
+    
+    if (!currentUser) {
+        // This state should ideally not be reached if showHero is false.
+        // It's a safeguard.
+        return <LoadingScreen />;
     }
 
     return (
@@ -200,11 +296,13 @@ const App: React.FC = () => {
                 onLogout={handleLogout}
                 onShowProfile={handleViewProfile}
             />
-            <main className="p-3 sm:p-6 md:p-8 pb-12">
-                {renderContent()}
+            <main className="p-3 sm:p-6 md:p-8 pb-16">
+                <AnimatePresence mode="wait">
+                    {renderContent()}
+                </AnimatePresence>
             </main>
             <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} onSave={handleSaveSettings} currentSettings={settings} />
-            <footer className="fixed bottom-0 left-0 right-0 p-2 text-center text-xs text-light-text-secondary dark:text-dark-text-secondary bg-light-bg/80 dark:bg-dark-bg/80 backdrop-blur-sm z-30 border-t border-light-divider dark:border-dark-divider no-print">
+            <footer className="fixed bottom-0 left-0 right-0 p-2 text-center text-xs text-light-text-secondary dark:text-dark-text-secondary bg-light-bg/80 dark:bg-dark-bg/80 backdrop-blur-sm z-30 border-t border-light-text-primary/20 dark:border-dark-text-primary/20 no-print">
                 AI can make mistakes. Please verify important information.
             </footer>
         </div>

@@ -84,7 +84,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
 
 
     return (
-        <div className="bg-light-card-bg dark:bg-dark-card-bg p-4 rounded-2xl w-full max-w-sm mx-auto border border-light-divider/50 dark:border-dark-divider/50 shadow-lg">
+        <div className="bg-light-card-bg dark:bg-dark-card-bg p-4 rounded-2xl w-full max-w-sm mx-auto border-2 border-light-text-primary dark:border-dark-text-primary shadow-[4px_4px_0px_#1E293B] dark:shadow-[4px_4px_0px_#F0F8FF]">
             <div className="flex justify-between items-start mb-4">
                 <div className="flex-1">
                     <div className="flex items-center justify-between">
@@ -144,7 +144,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
                     
                     const isWeekend = date.getDay() === 0 || date.getDay() === 6;
 
-                    let dayButtonClasses = 'w-10 h-10 flex items-center justify-center transition-all duration-150 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-light-text-primary/50 dark:focus:ring-dark-text-primary/50 focus:z-10';
+                    let dayButtonClasses = 'w-10 h-10 flex items-center justify-center transition-all duration-150 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-accent/50 dark:focus:ring-dark-accent/50 focus:z-10';
 
                     if (isStartDate || isEndDate) {
                         dayButtonClasses += ' relative';
@@ -154,9 +154,9 @@ const DatePicker: React.FC<DatePickerProps> = ({
                         dayButtonClasses += ' text-light-text-secondary/30 dark:text-dark-text-secondary/30 cursor-not-allowed rounded-full';
                     } else if (isCurrentMonth) {
                          if (isStartDate || isEndDate) {
-                            dayButtonClasses += ' text-light-card-bg dark:text-dark-card-bg bg-light-text-primary dark:bg-dark-text-primary scale-105 shadow-md font-semibold rounded-full';
+                            dayButtonClasses += ' text-light-text-primary dark:text-dark-bg bg-accent dark:bg-dark-accent scale-105 shadow-md font-semibold rounded-full';
                          } else if (isWithinRange) {
-                             dayButtonClasses += ' bg-light-bg dark:bg-dark-bg rounded-none';
+                             dayButtonClasses += ' bg-accent/20 dark:bg-dark-accent/20 rounded-none';
                              dayButtonClasses += isWeekend ? ' text-light-text-primary dark:text-dark-text-primary font-medium' : ' text-light-text-primary dark:text-dark-text-primary';
                          } else {
                             dayButtonClasses += ' rounded-full';
@@ -171,7 +171,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
                         <div 
                             key={index}
                             className={`h-10 w-full flex items-center justify-center
-                                ${isWithinRange ? 'bg-light-bg dark:bg-dark-bg' : ''}
+                                ${isWithinRange ? 'bg-accent/20 dark:bg-dark-accent/20' : ''}
                                 ${isStartDate && isWithinRange ? 'rounded-l-full' : ''}
                                 ${isEndDate && isWithinRange ? 'rounded-r-full' : ''}
                             `}
@@ -192,7 +192,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
                                         animate={{ opacity: 1, scale: 1 }}
                                         className="absolute inset-0 flex items-center justify-center z-0"
                                     >
-                                        <ICONS.PlaneIcon className="w-6 h-6 text-light-card-bg/30 dark:text-dark-card-bg/30" />
+                                        <ICONS.PlaneIcon className="w-6 h-6 text-light-text-primary/30 dark:text-dark-bg/30" />
                                     </motion.div>
                                 )}
                             </button>
