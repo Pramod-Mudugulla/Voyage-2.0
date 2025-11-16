@@ -1,20 +1,23 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import Header from './components/Header';
 import PlannerForm from './components/PlannerForm';
-import ItineraryDisplay from './components/ItineraryDisplay';
 import LoadingScreen from './components/LoadingScreen';
-import MyTrips from './components/MyTrips';
-import SettingsModal from './components/SettingsModal';
-import AuthModal from './components/auth/AuthModal';
-import ProfileView from './components/auth/ProfileView';
-// FIX: Import `UserProfile` type to fix a type error in `handleUpdateProfile`.
+import Hero from './components/Hero';
 import { Itinerary, TripPlanForm, AppSettings, User, UserProfile } from './types';
 import { generateItinerary } from './services/geminiService';
 import * as storageService from './services/storageService';
 import * as authService from './services/authService';
-import Hero from './components/Hero';
 import { motion, AnimatePresence } from 'framer-motion';
 import ThemeToggle from './components/ui/ThemeToggle';
+import { useToast } from './contexts/ToastContext';
+
+// Lazy load components for better initial performance
+const ItineraryDisplay = lazy(() => import('./components/ItineraryDisplay'));
+const MyTrips = lazy(() => import('./components/MyTrips'));
+const SettingsModal = lazy(() => import('./components/SettingsModal'));
+const AuthModal = lazy(() => import('./components/auth/AuthModal'));
+const ProfileView = lazy(() => import('./components/auth/ProfileView'));
+
 
 type AppView = 'FORM' | 'LOADING' | 'ITINERARY' | 'MY_TRIPS' | 'PROFILE';
 
@@ -31,6 +34,7 @@ const App: React.FC = () => {
     const [isAppLoading, setIsAppLoading] = useState(true);
     const [deletingTripId, setDeletingTripId] = useState<string | null>(null);
     const [showHero, setShowHero] = useState(true);
+    const { addToast } = useToast();
 
     useEffect(() => {
         const loadInitialData = async () => {
@@ -38,6 +42,7 @@ const App: React.FC = () => {
                 const user = await authService.getCurrentUser();
                 if (user) {
                     setCurrentUser(user);
+                    setShowHero(false);
                     const [trips, settingsData] = await Promise.all([
                         storageService.getSavedTrips(),
                         storageService.getSettings(),
@@ -47,13 +52,13 @@ const App: React.FC = () => {
                 }
             } catch (error) {
                 console.error("Failed to load initial data", error);
-                // Optionally handle error in UI
+                addToast('Failed to load your data. Please try refreshing.', 'error');
             } finally {
                 setIsAppLoading(false);
             }
         };
         loadInitialData();
-    }, []);
+    }, [addToast]);
 
     const handleGeneratePlan = useCallback(async (formData: TripPlanForm | string) => {
         setIsGenerating(true);
@@ -68,6 +73,7 @@ const App: React.FC = () => {
             setSavedTrips(updatedTrips);
             setItinerary(newItinerary);
             setView('ITINERARY');
+            addToast('Your new trip is ready!', 'success');
         } catch (err) {
             console.error(err);
             const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred. Please try again.';
@@ -76,7 +82,7 @@ const App: React.FC = () => {
         } finally {
             setIsGenerating(false);
         }
-    }, []);
+    }, [addToast]);
     
     const handlePlanNewTrip = () => {
         setItinerary(null);
@@ -104,9 +110,10 @@ const App: React.FC = () => {
             await storageService.deleteTrip(tripId);
             const updatedTrips = await storageService.getSavedTrips();
             setSavedTrips(updatedTrips);
+            addToast('Trip deleted successfully.', 'success');
         } catch (error) {
             console.error("Failed to delete trip:", error);
-            alert("Error: Could not delete the trip.");
+            addToast('Error: Could not delete the trip.', 'error');
         } finally {
             setDeletingTripId(null);
         }
@@ -118,9 +125,10 @@ const App: React.FC = () => {
             setItinerary(updatedTrip);
             const updatedTrips = await storageService.getSavedTrips();
             setSavedTrips(updatedTrips);
+            addToast('Trip updated!', 'success');
         } catch (error) {
             console.error("Failed to update trip:", error);
-            alert("Error: Could not update the trip.");
+            addToast('Error: Could not update the trip.', 'error');
         }
     };
 
@@ -129,9 +137,10 @@ const App: React.FC = () => {
             await storageService.saveSettings(newSettings);
             setSettings(newSettings);
             setIsSettingsOpen(false);
+            addToast('Settings saved successfully.', 'success');
         } catch (error) {
             console.error("Failed to save settings:", error);
-            alert("Error: Could not save settings.");
+            addToast('Error: Could not save settings.', 'error');
         }
     };
 
@@ -146,15 +155,16 @@ const App: React.FC = () => {
                 await navigator.share(shareData);
             } else {
                 await navigator.clipboard.writeText(window.location.href);
-                alert('App link copied to clipboard!');
+                addToast('App link copied to clipboard!', 'success');
             }
         } catch (error) {
             console.error('Error sharing:', error);
             try {
                  await navigator.clipboard.writeText(window.location.href);
-                 alert('App link copied to clipboard!');
+                 addToast('App link copied to clipboard!', 'success');
             } catch(e) {
                  console.error('Failed to copy to clipboard', e);
+                 addToast('Failed to copy link.', 'error');
             }
         }
     };
@@ -194,11 +204,11 @@ const App: React.FC = () => {
             const user = await authService.updateUser(updatedUser);
             if (user) {
                 setCurrentUser(user);
-                alert("Profile updated successfully!");
+                addToast("Profile updated successfully!", 'success');
             }
         } catch(error) {
             console.error("Failed to update profile", error);
-            alert("Error: could not update profile.");
+            addToast("Error: could not update profile.", 'error');
         }
     };
     
@@ -269,12 +279,14 @@ const App: React.FC = () => {
                 <div className="min-h-screen font-sans flex items-center justify-center p-4">
                     <Hero onPlanTrip={handleEnterApp} />
                 </div>
-                <AuthModal
-                    isOpen={isAuthModalOpen}
-                    onClose={() => setIsAuthModalOpen(false)}
-                    onLogin={handleLogin}
-                    onSignup={handleSignup}
-                />
+                 <Suspense fallback={null}>
+                    <AuthModal
+                        isOpen={isAuthModalOpen}
+                        onClose={() => setIsAuthModalOpen(false)}
+                        onLogin={handleLogin}
+                        onSignup={handleSignup}
+                    />
+                </Suspense>
             </>
         );
     }
@@ -297,11 +309,15 @@ const App: React.FC = () => {
                 onShowProfile={handleViewProfile}
             />
             <main className="p-3 sm:p-6 md:p-8 pb-16">
-                <AnimatePresence mode="wait">
-                    {renderContent()}
-                </AnimatePresence>
+                <Suspense fallback={<LoadingScreen />}>
+                    <AnimatePresence mode="wait">
+                        {renderContent()}
+                    </AnimatePresence>
+                </Suspense>
             </main>
-            <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} onSave={handleSaveSettings} currentSettings={settings} />
+            <Suspense fallback={null}>
+                <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} onSave={handleSaveSettings} currentSettings={settings} />
+            </Suspense>
             <footer className="fixed bottom-0 left-0 right-0 p-2 text-center text-xs text-light-text-secondary dark:text-dark-text-secondary bg-light-bg/80 dark:bg-dark-bg/80 backdrop-blur-sm z-30 border-t border-light-text-primary/20 dark:border-dark-text-primary/20 no-print">
                 AI can make mistakes. Please verify important information.
             </footer>

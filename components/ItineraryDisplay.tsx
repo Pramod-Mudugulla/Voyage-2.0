@@ -8,7 +8,7 @@ import { regenerateEvent } from '../services/geminiService';
 
 type ItineraryView = 'itinerary' | 'map' | 'weather' | 'travel_lodging' | 'packing' | 'feedback' | 'budget';
 
-const NavItem: React.FC<{ active: boolean; onClick: () => void; icon: React.ReactElement<React.SVGProps<SVGSVGElement>>; label: string; }> = ({ active, onClick, icon, label }) => (
+const NavItem: React.FC<{ active: boolean; onClick: () => void; icon: React.ReactElement<React.SVGProps<SVGSVGElement>>; label: string; }> = React.memo(({ active, onClick, icon, label }) => (
     <motion.button
         onClick={onClick}
         className={`flex items-center gap-3 w-full text-left px-3 py-2.5 rounded-lg transition-all duration-200 text-base font-semibold ${
@@ -22,7 +22,7 @@ const NavItem: React.FC<{ active: boolean; onClick: () => void; icon: React.Reac
         {React.cloneElement(icon, { className: 'w-6 h-6 flex-shrink-0' })}
         <span>{label}</span>
     </motion.button>
-);
+));
 
 const Sidebar: React.FC<{
     itinerary: Itinerary;
@@ -116,7 +116,7 @@ const ActivityCard: React.FC<{
     onSaveEdit: (instruction: string, newDate?: string) => void;
     isUpdating: boolean;
     updateError: string | null;
-}> = ({ 
+}> = React.memo(({ 
     event, date, currencySymbol, isCompact, totalTravelCost, totalLodgingCost, peopleCount = 1,
     isEditing, onStartEdit, onCancelEdit, onSaveEdit, isUpdating, updateError 
 }) => {
@@ -287,7 +287,7 @@ const ActivityCard: React.FC<{
             </div>
         </div>
     );
-};
+});
 
 const DayPlanCard: React.FC<{ 
     plan: DailyPlan;
@@ -304,7 +304,7 @@ const DayPlanCard: React.FC<{
     onStartEdit: (dayIndex: number, eventIndex: number) => void;
     onCancelEdit: () => void;
     onSaveEdit: (instruction: string, newDate?: string) => void;
-}> = ({ plan, date, currencySymbol, isCompact, travelEventMap, stayEventMap, peopleCount, dayIndex, editingEventId, isUpdating, updateError, onStartEdit, onCancelEdit, onSaveEdit }) => {
+}> = React.memo(({ plan, date, currencySymbol, isCompact, travelEventMap, stayEventMap, peopleCount, dayIndex, editingEventId, isUpdating, updateError, onStartEdit, onCancelEdit, onSaveEdit }) => {
      return (
         <motion.div 
             layout
@@ -348,7 +348,7 @@ const DayPlanCard: React.FC<{
             </div>
         </motion.div>
     );
-}
+});
 
 const ItineraryView: React.FC<{ 
     dailyItinerary: DailyPlan[]; 
@@ -559,7 +559,6 @@ const ProgressBar: React.FC<{ value: number; max: number; colorClass: string }> 
 };
 
 const CategoryCostItem: React.FC<{
-    // FIX: Update icon type to specify it accepts a className prop to fix React.cloneElement error.
     icon: React.ReactElement<{ className?: string }>;
     label: string;
     cost: number;
@@ -864,4 +863,4 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
     );
 };
 
-export default ItineraryDisplay;
+export default React.memo(ItineraryDisplay);

@@ -5,6 +5,7 @@ import Button from '../ui/Button';
 import Input from '../ui/Input';
 import { User } from '../../types';
 import * as authService from '../../services/authService';
+import { useToast } from '../../contexts/ToastContext';
 
 interface AuthModalProps {
     isOpen: boolean;
@@ -35,6 +36,7 @@ const AuthForm: React.FC<{
         uppercase: false,
         special: false,
     });
+    const { addToast } = useToast();
 
     const isLogin = mode === 'login';
 
@@ -56,7 +58,8 @@ const AuthForm: React.FC<{
 
         if (isLogin) {
             try {
-                // In a real app, you wouldn't do this, but it's fine for the demo.
+                // In a real app, you would compare hashed passwords.
+                // For this demo, we use a predictable password.
                 const user = await authService.login(email, `password_for_${email}`); 
                 onLogin(user);
             } catch (err) {
@@ -203,7 +206,7 @@ const AuthForm: React.FC<{
                     <div className="text-right">
                         <button
                             type="button"
-                            onClick={() => alert("Password reset functionality is not implemented in this demo.")}
+                            onClick={() => addToast("Password reset is not implemented in this demo.", "info")}
                             className="text-sm font-medium text-light-text-primary dark:text-dark-text-primary hover:underline focus:outline-none"
                             disabled={isLoading}
                         >
@@ -231,7 +234,7 @@ const AuthForm: React.FC<{
                 variant="secondary"
                 className="w-full"
                 size="lg"
-                onClick={() => alert("Google Sign-In is not implemented in this demo.")}
+                onClick={() => addToast("Google Sign-In is not implemented in this demo.", "info")}
                 disabled={isLoading}
             >
                 <ICONS.GoogleIcon className="w-5 h-5 mr-3" />

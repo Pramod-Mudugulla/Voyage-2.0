@@ -13,7 +13,7 @@ interface MyTripsProps {
     deletingTripId: string | null;
 }
 
-const TripCard: React.FC<{ trip: Itinerary; onView: () => void; onDelete: () => void; isDeleting: boolean; }> = ({ trip, onView, onDelete, isDeleting }) => {
+const TripCard: React.FC<{ trip: Itinerary; onView: () => void; onDelete: () => void; isDeleting: boolean; }> = React.memo(({ trip, onView, onDelete, isDeleting }) => {
     const destinations = trip.dailyItinerary
         .flatMap(day => day.events.map(event => event.location.name))
         .filter((value, index, self) => self.indexOf(value) === index)
@@ -49,7 +49,7 @@ const TripCard: React.FC<{ trip: Itinerary; onView: () => void; onDelete: () => 
             </div>
         </motion.div>
     );
-};
+});
 
 const MyTrips: React.FC<MyTripsProps> = ({ trips, onViewTrip, onDeleteTrip, onPlanNewTrip, deletingTripId }) => {
     return (
