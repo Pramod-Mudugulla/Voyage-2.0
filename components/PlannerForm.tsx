@@ -69,11 +69,10 @@ const SelectableCard: React.FC<{ isSelected: boolean; onClick: () => void; title
         type="button" 
         onClick={onClick} 
         className={`p-6 rounded-2xl border-2 text-left w-full transition-all duration-200 ${className} ${isSelected ? 'bg-accent/20 dark:bg-dark-accent/20 border-light-text-primary dark:border-dark-text-primary shadow-[4px_4px_0px_#1E293B] dark:shadow-[4px_4px_0px_#F0F8FF]' : 'bg-light-card-bg dark:bg-dark-card-bg border-light-text-primary dark:border-dark-text-primary shadow-[2px_2px_0px_#1E293B] dark:shadow-[2px_2px_0px_#94A3B8]'}`}
-        whileHover={{ scale: 1.05, rotate: isSelected ? 1 : -2 }}
+        whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         animate={{
             scale: isSelected ? 1.05 : 1,
-            rotate: isSelected ? 1 : 0,
         }}
         transition={{ type: "spring", stiffness: 300, damping: 15 }}
     >
@@ -334,7 +333,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                     {errors.destinations && <p className="text-red-500 text-xs mt-1">{errors.destinations}</p>}
                     {formData.planType === PlanType.MultiCity && (
                         <Button type="button" onClick={addDestination} variant="secondary" size="md" className="w-full">
-                            <ICONS.PlusIcon className="mr-2"/> Add Destination
+                            <ICONS.PlusIcon className="mr-2 w-5 h-5"/> Add Destination
                         </Button>
                     )}
                 </div>
@@ -345,18 +344,21 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         { id: 'intercity', condition: isTravelIncluded, content: (
             <StepWrapper title="How will you reach your destination?" subtitle="Choose your primary mode of travel between cities for the main legs of your journey.">
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 max-w-4xl mx-auto">
-                    {INTER_CITY_TRAVEL_MODES.map(mode => (
-                        <SelectableCard 
-                            key={mode.value} 
-                            isSelected={formData.interCityTravel === mode.value} 
-                            onClick={() => setFormData(p => ({...p, interCityTravel: mode.value}))} 
-                            title={mode.label}
-                            description=""
-                            className="text-center items-center !py-8"
-                        >
-                            {React.cloneElement(mode.icon, { className: `w-12 h-12 mx-auto mb-3 transition-colors ${formData.interCityTravel === mode.value ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
-                        </SelectableCard>
-                    ))}
+                    {INTER_CITY_TRAVEL_MODES.map(mode => {
+                        const IconComponent = mode.icon;
+                        return (
+                            <SelectableCard 
+                                key={mode.value} 
+                                isSelected={formData.interCityTravel === mode.value} 
+                                onClick={() => setFormData(p => ({...p, interCityTravel: mode.value}))} 
+                                title={mode.label}
+                                description=""
+                                className="text-center items-center !py-8"
+                            >
+                                <IconComponent className={`w-12 h-12 mx-auto mb-3 transition-colors ${formData.interCityTravel === mode.value ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}`} />
+                            </SelectableCard>
+                        );
+                    })}
                 </div>
                  <motion.div 
                     key={formData.interCityTravel || 'none'}
@@ -578,11 +580,14 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                     <div>
                         <h3 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary mb-4">General Interests</h3>
                         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                            {INTERESTS.map(interest => (
-                                <SelectableCard key={interest.value} isSelected={formData.interests.includes(interest.value)} onClick={() => handleMultiToggle('interests', interest.value)} title={interest.value} description="">
-                                    {React.cloneElement(interest.icon, { className: `w-8 h-8 mb-3 transition-colors ${formData.interests.includes(interest.value) ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
-                                </SelectableCard>
-                            ))}
+                            {INTERESTS.map(interest => {
+                                const IconComponent = interest.icon;
+                                return (
+                                    <SelectableCard key={interest.value} isSelected={formData.interests.includes(interest.value)} onClick={() => handleMultiToggle('interests', interest.value)} title={interest.value} description="">
+                                        <IconComponent className={`w-8 h-8 mb-3 mx-auto transition-colors ${formData.interests.includes(interest.value) ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}`} />
+                                    </SelectableCard>
+                                );
+                            })}
                         </div>
                         <div className="mt-6 max-w-md mx-auto flex items-center gap-2">
                             <Input
@@ -611,11 +616,14 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                     <div>
                         <h3 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary mb-4">Specific Activities</h3>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            {POPULAR_ACTIVITIES.map(activity => (
+                            {POPULAR_ACTIVITIES.map(activity => {
+                                const IconComponent = activity.icon;
+                                return (
                                 <SelectableCard key={activity.value} isSelected={formData.activityPreferences.includes(activity.value)} onClick={() => handleMultiToggle('activityPreferences', activity.value)} title={activity.value} description="" className="text-center items-center">
-                                    {React.cloneElement(activity.icon, { className: `w-8 h-8 mb-3 mx-auto transition-colors ${formData.activityPreferences.includes(activity.value) ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
+                                    <IconComponent className={`w-8 h-8 mb-3 mx-auto transition-colors ${formData.activityPreferences.includes(activity.value) ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}`} />
                                 </SelectableCard>
-                            ))}
+                                );
+                            })}
                         </div>
                         <div className="mt-6 max-w-md mx-auto flex items-center gap-2">
                             <Input
@@ -653,25 +661,28 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                         <h3 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary mb-4">Rental Vehicle</h3>
                         <p className="text-light-text-secondary dark:text-dark-text-secondary mt-2 mb-6 max-w-lg mx-auto">Will you need a rental? This is great for day trips or destinations with limited public transport.</p>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-2xl mx-auto">
-                            {RENTAL_VEHICLES.map(vehicle => (
-                                <SelectableCard
-                                    key={vehicle.value}
-                                    isSelected={formData.rentalVehicle === vehicle.value}
-                                    onClick={() => setFormData(p => {
-                                        const isNone = vehicle.value === RentalVehicle.None;
-                                        return {
-                                            ...p,
-                                            rentalVehicle: vehicle.value,
-                                            rentalVehicleCount: isNone ? 0 : Math.max(1, p.rentalVehicleCount),
-                                        };
-                                    })}
-                                    title={vehicle.label}
-                                    description=""
-                                    className="text-center items-center"
-                                >
-                                    {React.cloneElement(vehicle.icon, { className: `w-10 h-10 mx-auto mb-3 transition-colors ${formData.rentalVehicle === vehicle.value ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
-                                </SelectableCard>
-                            ))}
+                            {RENTAL_VEHICLES.map(vehicle => {
+                                const IconComponent = vehicle.icon;
+                                return (
+                                    <SelectableCard
+                                        key={vehicle.value}
+                                        isSelected={formData.rentalVehicle === vehicle.value}
+                                        onClick={() => setFormData(p => {
+                                            const isNone = vehicle.value === RentalVehicle.None;
+                                            return {
+                                                ...p,
+                                                rentalVehicle: vehicle.value,
+                                                rentalVehicleCount: isNone ? 0 : Math.max(1, p.rentalVehicleCount),
+                                            };
+                                        })}
+                                        title={vehicle.label}
+                                        description=""
+                                        className="text-center items-center"
+                                    >
+                                        <IconComponent className={`${vehicle.value === RentalVehicle.None ? 'w-5 h-5' : 'w-10 h-10'} mx-auto mb-3 transition-colors ${formData.rentalVehicle === vehicle.value ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}`} />
+                                    </SelectableCard>
+                                );
+                            })}
                         </div>
                         <AnimatePresence>
                             {formData.rentalVehicle && formData.rentalVehicle !== RentalVehicle.None && (
@@ -697,7 +708,9 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                         <h3 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary mb-4">Local Commute</h3>
                         <p className="text-light-text-secondary dark:text-dark-text-secondary mt-2 mb-6 max-w-lg mx-auto">Choose your preferred ways to get around within cities.</p>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
-                            {LOCAL_COMMUTE_MODES.map(mode => (
+                            {LOCAL_COMMUTE_MODES.map(mode => {
+                                const IconComponent = mode.icon;
+                                return (
                                 <SelectableCard
                                     key={mode.value}
                                     isSelected={formData.localCommute.includes(mode.value)}
@@ -706,9 +719,10 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                                     description=""
                                     className="text-center items-center"
                                 >
-                                    {React.cloneElement(mode.icon, { className: `w-10 h-10 mx-auto mb-3 transition-colors ${formData.localCommute.includes(mode.value) ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}` })}
+                                    <IconComponent className={`w-10 h-10 mx-auto mb-3 transition-colors ${formData.localCommute.includes(mode.value) ? 'text-light-text-primary dark:text-dark-text-primary' : 'text-light-text-secondary dark:text-dark-text-secondary'}`} />
                                 </SelectableCard>
-                            ))}
+                                );
+                            })}
                         </div>
                     </div>
                 </div>

@@ -129,7 +129,7 @@ const AuthForm: React.FC<{
                 </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-5">
                 {!isLogin && (
                     <Input
                         name="name"
@@ -173,7 +173,7 @@ const AuthForm: React.FC<{
                 )}
 
                 {!isLogin && (
-                    <div className="mt-4 text-xs space-y-1.5 text-light-text-secondary dark:text-dark-text-secondary">
+                    <div className="!mt-4 text-xs space-y-1.5 text-light-text-secondary dark:text-dark-text-secondary">
                         <p className={`flex items-center gap-2 transition-colors ${passwordCriteria.length ? 'text-green-600 dark:text-green-400' : ''}`}>
                             {passwordCriteria.length ? <ICONS.CheckIcon className="w-4 h-4" /> : <ICONS.XIcon className="w-4 h-4" />}
                             At least 10 characters long
@@ -203,7 +203,7 @@ const AuthForm: React.FC<{
                 </div>
 
                 {isLogin && (
-                    <div className="text-right">
+                    <div className="!mt-2 text-right">
                         <button
                             type="button"
                             onClick={() => addToast("Password reset is not implemented in this demo.", "info")}

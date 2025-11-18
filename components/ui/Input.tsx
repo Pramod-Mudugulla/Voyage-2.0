@@ -15,7 +15,7 @@ const Input: React.FC<InputProps> = ({ label, name, id, error, className = '', r
                 <input
                     id={inputId}
                     name={name}
-                    className={`w-full bg-light-bg dark:bg-dark-card-bg border-2 border-light-text-primary dark:border-dark-text-primary rounded-lg px-4 py-2.5 text-light-text-primary dark:text-dark-text-primary placeholder-light-text-secondary/60 dark:placeholder-dark-text-secondary/60 focus:outline-none focus:ring-2 focus:ring-accent dark:focus:ring-dark-accent focus:border-transparent transition-all duration-200 text-base shadow-[2px_2px_0px_#1E293B] dark:shadow-[2px_2px_0px_#94A3B8] focus:shadow-[0px_0px_0px_#1E293B] dark:focus:shadow-[0px_0px_0px_#94A3B8] focus:translate-x-[2px] focus:translate-y-[2px] ${error ? 'border-red-500 focus:ring-red-500' : ''} ${rightElement ? 'pr-12' : ''} ${className}`}
+                    className={`w-full bg-light-bg dark:bg-dark-card-bg border-2 border-light-text-primary dark:border-dark-text-primary rounded-lg px-4 py-3 text-light-text-primary dark:text-dark-text-primary placeholder-light-text-secondary/60 dark:placeholder-dark-text-secondary/60 focus:outline-none focus:ring-2 focus:ring-accent dark:focus:ring-dark-accent focus:border-transparent transition-all duration-200 text-base shadow-[2px_2px_0px_#1E293B] dark:shadow-[2px_2px_0px_#94A3B8] focus:shadow-[0px_0px_0px_#1E293B] dark:focus:shadow-[0px_0px_0px_#94A3B8] focus:translate-x-[2px] focus:translate-y-[2px] ${error ? 'border-red-500 focus:ring-red-500' : ''} ${rightElement ? 'pr-12' : ''} ${className}`}
                     {...props}
                 />
                 {rightElement && (

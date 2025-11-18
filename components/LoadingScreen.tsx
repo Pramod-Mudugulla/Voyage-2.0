@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { LOADING_STEPS, VOYAGE_LOGO_ICON } from '../constants';
+import { LOADING_STEPS, VoyageLogoIcon } from '../constants';
 
 const LoadingScreen: React.FC = () => {
     const [stepIndex, setStepIndex] = useState(0);
@@ -14,6 +14,7 @@ const LoadingScreen: React.FC = () => {
     }, []);
 
     const currentStep = LOADING_STEPS[stepIndex];
+    const IllustrationComponent = currentStep.illustration;
 
     return (
         <div className="flex flex-col items-center justify-center h-[calc(100vh-12rem)] text-center p-4">
@@ -25,7 +26,7 @@ const LoadingScreen: React.FC = () => {
                 transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
                 className="w-24 h-24 text-light-text-primary dark:text-dark-text-primary"
             >
-                {VOYAGE_LOGO_ICON}
+                <VoyageLogoIcon />
             </motion.div>
             
             <div className="relative mt-12 h-32 w-full max-w-md">
@@ -38,7 +39,7 @@ const LoadingScreen: React.FC = () => {
                         transition={{ duration: 0.5, ease: 'easeInOut' }}
                         className="absolute inset-0 flex flex-col items-center justify-center gap-4"
                     >
-                       {currentStep.icon}
+                       <IllustrationComponent className="w-24 h-24 text-light-text-secondary dark:text-dark-text-secondary" />
                        <p className="text-lg text-light-text-secondary dark:text-dark-text-secondary">
                           {currentStep.text}
                        </p>

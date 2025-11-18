@@ -1,7 +1,7 @@
 import React from 'react';
 import Button from './ui/Button';
 import { motion } from 'framer-motion';
-import { ICONS, VOYAGE_LOGO_ICON } from '../constants';
+import { ICONS, VoyageLogoIcon } from '../constants';
 
 const Hero: React.FC<{ onPlanTrip: () => void }> = ({ onPlanTrip }) => {
     return (
@@ -15,9 +15,9 @@ const Hero: React.FC<{ onPlanTrip: () => void }> = ({ onPlanTrip }) => {
                 }}
                 className="text-center py-16 px-4 relative overflow-hidden bg-light-card-bg dark:bg-dark-card-bg rounded-3xl border-2 border-light-text-primary dark:border-dark-text-primary shadow-[8px_8px_0px_#1E293B] dark:shadow-[8px_8px_0px_#F0F8FF]"
             >
-                <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] dark:opacity-[0.05] pointer-events-none -rotate-12 scale-150">
+                <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] dark:opacity-[0.05] pointer-events-none -rotate-6 scale-125">
                     <div className="w-96 h-96 text-light-text-primary dark:text-dark-text-primary">
-                        {VOYAGE_LOGO_ICON}
+                        <VoyageLogoIcon />
                     </div>
                 </div>
 

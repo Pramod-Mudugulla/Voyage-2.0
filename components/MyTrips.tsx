@@ -23,12 +23,12 @@ const TripCard: React.FC<{ trip: Itinerary; onView: () => void; onDelete: () => 
     return (
         <motion.div
             layout
-            initial={{ opacity: 0, y: 50, rotate: -5 }}
-            animate={{ opacity: 1, y: 0, rotate: 0 }}
+            initial={{ opacity: 0, y: 50 }}
+            animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -50, transition: { duration: 0.2 } }}
-            whileHover={{ scale: 1.05, rotate: 2 }}
+            whileHover={{ scale: 1.05 }}
             transition={{ type: "spring", stiffness: 200, damping: 15 }}
-            className="bg-light-card-bg dark:bg-dark-card-bg p-4 rounded-2xl border-2 border-light-text-primary dark:border-dark-text-primary flex flex-col justify-between shadow-[4px_4px_0px_#1E293B] dark:shadow-[4px_4px_0px_#F0F8FF]"
+            className="bg-light-card-bg dark:bg-dark-card-bg p-6 rounded-2xl border-2 border-light-text-primary dark:border-dark-text-primary flex flex-col justify-between shadow-[4px_4px_0px_#1E293B] dark:shadow-[4px_4px_0px_#F0F8FF]"
         >
             <div>
                 <h3 className="text-xl font-extrabold text-light-text-primary dark:text-dark-text-primary truncate">{trip.tripTitle}</h3>
@@ -41,7 +41,7 @@ const TripCard: React.FC<{ trip: Itinerary; onView: () => void; onDelete: () => 
                     {trip.dailyItinerary.length > 0 ? `${trip.dailyItinerary[0]?.date} - ${trip.dailyItinerary[trip.dailyItinerary.length - 1]?.date}`: 'No dates'}
                 </p>
             </div>
-            <div className="mt-6 flex gap-3">
+            <div className="mt-8 flex gap-3">
                 <Button onClick={onView} className="flex-1" disabled={isDeleting}>View</Button>
                 <Button onClick={onDelete} variant="secondary" size="md" className="p-0 h-10 w-10 flex-shrink-0" disabled={isDeleting}>
                     {isDeleting ? <ICONS.LoaderIcon className="w-5 h-5 animate-spin"/> : <ICONS.XIcon className="w-5 h-5" />}
@@ -62,7 +62,7 @@ const MyTrips: React.FC<MyTripsProps> = ({ trips, onViewTrip, onDeleteTrip, onPl
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
                 <h2 className="text-4xl font-extrabold text-light-text-primary dark:text-dark-text-primary">My Trips</h2>
                 <Button onClick={onPlanNewTrip} className="w-full sm:w-auto">
-                    <ICONS.PlusIcon className="mr-2" /> Plan New Trip
+                    <ICONS.PlusIcon className="mr-2 w-5 h-5" /> Plan New Trip
                 </Button>
             </div>
             

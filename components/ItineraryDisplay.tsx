@@ -11,7 +11,7 @@ type ItineraryView = 'itinerary' | 'map' | 'weather' | 'travel_lodging' | 'packi
 const NavItem: React.FC<{ active: boolean; onClick: () => void; icon: React.ReactElement<React.SVGProps<SVGSVGElement>>; label: string; }> = React.memo(({ active, onClick, icon, label }) => (
     <motion.button
         onClick={onClick}
-        className={`flex items-center gap-3 w-full text-left px-3 py-2.5 rounded-lg transition-all duration-200 text-base font-semibold ${
+        className={`flex items-center gap-4 w-full text-left px-4 py-3 rounded-lg transition-all duration-200 text-base font-semibold ${
             active 
                 ? 'bg-accent/20 dark:bg-dark-accent/20 text-light-text-primary dark:text-dark-text-primary' 
                 : 'text-light-text-secondary dark:text-dark-text-secondary hover:bg-light-bg dark:hover:bg-dark-bg hover:text-light-text-primary dark:hover:text-dark-text-primary'
@@ -49,10 +49,10 @@ const Sidebar: React.FC<{
     ] as const;
 
     return (
-        <div className="p-4 space-y-6">
+        <div className="p-5 space-y-6">
             <div>
                 <h3 className="font-bold text-xl text-light-text-primary dark:text-dark-text-primary">Trip Summary</h3>
-                <div className="mt-3 space-y-2 text-sm border-t-2 border-light-text-primary dark:border-dark-text-primary pt-3">
+                <div className="mt-3 space-y-2 text-sm border-t-2 border-light-text-primary dark:border-dark-text-primary pt-4">
                     <p className="flex justify-between">
                         <span className="text-light-text-secondary dark:text-dark-text-secondary">Destination(s)</span>
                         <span className="font-semibold text-right">{destinations}</span>
@@ -72,7 +72,7 @@ const Sidebar: React.FC<{
                 </div>
             </div>
             
-            <nav className="space-y-1 border-t-2 border-light-text-primary dark:border-dark-text-primary pt-4">
+            <nav className="space-y-2 border-t-2 border-light-text-primary dark:border-dark-text-primary pt-5">
                 {navItems.map(item => (
                     <NavItem 
                         key={item.id} 
@@ -84,13 +84,13 @@ const Sidebar: React.FC<{
                 ))}
             </nav>
 
-            <div className="space-y-2 border-t-2 border-light-text-primary dark:border-dark-text-primary pt-4">
+            <div className="space-y-3 border-t-2 border-light-text-primary dark:border-dark-text-primary pt-5">
                  <Button onClick={onShare} variant="secondary" className="w-full">
-                    {copied ? <ICONS.CheckIcon /> : <ICONS.ShareIcon />}
+                    {copied ? <ICONS.CheckIcon className="w-5 h-5" /> : <ICONS.ShareIcon className="w-5 h-5" />}
                     <span className="ml-2">{copied ? 'Link Copied!' : 'Share Itinerary'}</span>
                 </Button>
                 <Button onClick={onPrint} variant="secondary" className="w-full">
-                    <ICONS.PrintIcon />
+                    <ICONS.PrintIcon className="w-5 h-5" />
                     <span className="ml-2">Print Itinerary</span>
                 </Button>
             </div>
@@ -182,6 +182,8 @@ const ActivityCard: React.FC<{
     const perPersonCost = (hasGroupCost && totalGroupCost !== undefined && peopleCount > 0) 
         ? totalGroupCost / peopleCount 
         : event.estimatedCost;
+        
+    const IconComponent = CATEGORY_ICON_MAP[event.category] || ICONS.MapPinIcon;
 
     return (
         <div className="flex gap-4">
@@ -190,14 +192,14 @@ const ActivityCard: React.FC<{
                 <p className="text-sm font-semibold text-light-text-secondary dark:text-dark-text-secondary h-5 whitespace-nowrap">
                     {event.startTime}{event.endTime && ` - ${event.endTime}`}
                 </p>
-                <div className="relative w-10 h-10 mt-1">
+                <div className="relative w-11 h-11 mt-1">
                     <div className="absolute inset-0 bg-light-bg dark:bg-dark-bg rounded-full z-0"></div>
                      <div className="absolute inset-0.5 bg-light-card-bg dark:bg-dark-card-bg rounded-full z-0"></div>
                     <div className="relative w-full h-full rounded-full bg-light-bg dark:bg-dark-bg flex items-center justify-center text-light-text-primary dark:text-dark-text-primary z-10 border-2 border-light-text-primary dark:border-dark-text-primary">
-                        {React.cloneElement(CATEGORY_ICON_MAP[event.category] || <ICONS.MapPinIcon />, {className: "w-5 h-5"})}
+                        <IconComponent className="w-5 h-5" />
                     </div>
                 </div>
-                <div className="w-0.5 flex-grow bg-light-divider dark:bg-dark-divider my-2"></div>
+                <div className="w-0.5 flex-grow bg-light-divider dark:bg-dark-divider my-1"></div>
             </div>
 
             {/* Content */}
@@ -311,8 +313,7 @@ const DayPlanCard: React.FC<{
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: 'easeOut' }}
-            className="bg-light-card-bg dark:bg-dark-card-bg rounded-2xl p-4 sm:p-6 border-2 border-light-text-primary dark:border-dark-text-primary shadow-[4px_4px_0px_#1E293B] dark:shadow-[4px_4px_0px_#F0F8FF]"
-            style={{ rotate: dayIndex % 2 === 0 ? '-1deg' : '1deg' }}
+            className="bg-light-card-bg dark:bg-dark-card-bg rounded-2xl p-5 sm:p-8 border-2 border-light-text-primary dark:border-dark-text-primary shadow-[4px_4px_0px_#1E293B] dark:shadow-[4px_4px_0px_#F0F8FF]"
         >
             <div className="border-b-2 border-light-text-primary/20 dark:border-dark-text-primary/20 pb-4 mb-4">
                 <p className="text-base font-semibold text-light-text-primary dark:text-dark-text-primary">{new Date(plan.date + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })} &bull; {new Date(plan.date + 'T00:00:00Z').toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</p>
@@ -320,7 +321,7 @@ const DayPlanCard: React.FC<{
                 <p className="text-light-text-secondary dark:text-dark-text-secondary mt-1">{plan.dailySummary}</p>
             </div>
              <div className="relative">
-                <div className="absolute left-[19px] top-7 bottom-0 w-0.5 bg-light-divider dark:bg-dark-divider -z-0"></div>
+                <div className="absolute left-[21px] top-11 bottom-0 w-0.5 bg-light-divider dark:bg-dark-divider -z-0"></div>
                 <div className="space-y-0">
                     {plan.events.map((event, eventIndex) => {
                         const travelDetail = travelEventMap.get(event);
@@ -516,7 +517,7 @@ const PackingListView: React.FC<{ packingList: PackingListCategory[] }> = ({ pac
         <GenericViewWrapper title="Suggested Packing List">
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {packingList.map(category => (
-                <div key={category.category} className="bg-light-bg dark:bg-dark-bg p-4 rounded-lg border-2 border-light-text-primary dark:border-dark-text-primary">
+                <div key={category.category} className="bg-light-bg dark:bg-dark-bg p-5 rounded-lg border-2 border-light-text-primary dark:border-dark-text-primary">
                     <h3 className="text-lg font-semibold text-light-text-primary dark:text-dark-text-primary mb-3">{category.category}</h3>
                     <ul className="space-y-2">
                         {category.items.map(item => (
@@ -547,7 +548,7 @@ const FeedbackView: React.FC<{ itinerary: Itinerary; onUpdateTrip: (updatedTrip:
 const ProgressBar: React.FC<{ value: number; max: number; colorClass: string }> = ({ value, max, colorClass }) => {
     const percentage = max > 0 ? (value / max) * 100 : 0;
     return (
-        <div className="w-full bg-light-divider dark:bg-dark-divider rounded-full h-4 border-2 border-light-text-primary dark:border-dark-text-primary p-0.5">
+        <div className="w-full bg-light-divider dark:bg-dark-divider rounded-full h-3.5 border-2 border-light-text-primary dark:border-dark-text-primary p-0.5">
             <motion.div
                 className={`h-full rounded-full ${colorClass}`}
                 initial={{ width: 0 }}
@@ -568,7 +569,7 @@ const CategoryCostItem: React.FC<{
 }> = ({ icon, label, cost, totalCost, currencySymbol, colorClass }) => {
     const percentage = totalCost > 0 ? ((cost / totalCost) * 100).toFixed(1) : "0.0";
     return (
-        <div className="bg-light-bg dark:bg-dark-bg p-4 rounded-lg border-2 border-light-text-primary dark:border-dark-text-primary">
+        <div className="bg-light-bg dark:bg-dark-bg p-5 rounded-lg border-2 border-light-text-primary dark:border-dark-text-primary">
             <div className="flex justify-between items-center mb-2">
                 <div className="flex items-center gap-3">
                     {React.cloneElement(icon, { className: "w-6 h-6 text-light-text-secondary dark:text-dark-text-secondary" })}
@@ -825,8 +826,8 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
                                 { id: 'travel_lodging', icon: <ICONS.TicketIcon />, label: 'Travel' },
                                 { id: 'feedback', icon: <ICONS.MessageSquareIcon />, label: 'Feedback' },
                             ].map(item => (
-                                <button key={item.id} onClick={() => setActiveView(item.id as ItineraryView)} className={`flex-shrink-0 flex items-center gap-2 px-3 py-1.5 text-xs rounded-full transition-colors font-semibold ${activeView === item.id ? 'bg-accent dark:bg-dark-accent text-light-card-bg dark:text-dark-card-bg' : 'bg-light-bg dark:bg-dark-card-bg text-light-text-secondary dark:text-dark-text-secondary'}`}>
-                                    {item.icon} {item.label}
+                                <button key={item.id} onClick={() => setActiveView(item.id as ItineraryView)} className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 text-sm rounded-full transition-colors font-semibold ${activeView === item.id ? 'bg-accent dark:bg-dark-accent text-light-card-bg dark:text-dark-card-bg' : 'bg-light-bg dark:bg-dark-card-bg text-light-text-secondary dark:text-dark-text-secondary'}`}>
+                                    {React.cloneElement(item.icon, { className: 'w-4 h-4' })} {item.label}
                                 </button>
                             ))}
                         </div>

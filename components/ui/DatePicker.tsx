@@ -90,8 +90,8 @@ const DatePicker: React.FC<DatePickerProps> = ({
                     <div className="flex items-center justify-between">
                          <h2 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary tracking-tight">Select Dates</h2>
                          <div className="flex items-center gap-1">
-                            <Button onClick={onPrevMonth} variant="secondary" size="sm" className="!p-2 rounded-full h-8 w-8"><ICONS.ChevronLeftIcon /></Button>
-                            <Button onClick={onNextMonth} variant="secondary" size="sm" className="!p-2 rounded-full h-8 w-8"><ICONS.ChevronRightIcon /></Button>
+                            <Button onClick={onPrevMonth} variant="secondary" size="sm" className="!p-2 rounded-full h-8 w-8"><ICONS.ChevronLeftIcon className="w-4 h-4" /></Button>
+                            <Button onClick={onNextMonth} variant="secondary" size="sm" className="!p-2 rounded-full h-8 w-8"><ICONS.ChevronRightIcon className="w-4 h-4" /></Button>
                         </div>
                     </div>
                     <div className="flex items-center gap-1 mt-3 text-base">

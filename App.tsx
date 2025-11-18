@@ -1,30 +1,38 @@
+
 import React, { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import Header from './components/Header';
 import PlannerForm from './components/PlannerForm';
 import LoadingScreen from './components/LoadingScreen';
-import Hero from './components/Hero';
 import { Itinerary, TripPlanForm, AppSettings, User, UserProfile } from './types';
 import { generateItinerary } from './services/geminiService';
 import * as storageService from './services/storageService';
 import * as authService from './services/authService';
 import { motion, AnimatePresence } from 'framer-motion';
-import ThemeToggle from './components/ui/ThemeToggle';
 import { useToast } from './contexts/ToastContext';
 
 // Lazy load components for better initial performance
+const LandingPage = lazy(() => import('./components/LandingPage'));
+const Hero = lazy(() => import('./components/Hero'));
 const ItineraryDisplay = lazy(() => import('./components/ItineraryDisplay'));
 const MyTrips = lazy(() => import('./components/MyTrips'));
 const SettingsModal = lazy(() => import('./components/SettingsModal'));
 const AuthModal = lazy(() => import('./components/auth/AuthModal'));
 const ProfileView = lazy(() => import('./components/auth/ProfileView'));
+const Footer = lazy(() => import('./components/Footer'));
+
+// Lazy load landing sections for Home view
+const Features = lazy(() => import('./components/landing/Features'));
+const HowItWorks = lazy(() => import('./components/landing/HowItWorks'));
+const Testimonials = lazy(() => import('./components/landing/Testimonials'));
+const Pricing = lazy(() => import('./components/landing/Pricing'));
 
 
-type AppView = 'FORM' | 'LOADING' | 'ITINERARY' | 'MY_TRIPS' | 'PROFILE';
+type AppView = 'HOME' | 'FORM' | 'LOADING' | 'ITINERARY' | 'MY_TRIPS' | 'PROFILE';
 
 const App: React.FC = () => {
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [itinerary, setItinerary] = useState<Itinerary | null>(null);
-    const [view, setView] = useState<AppView>('FORM');
+    const [view, setView] = useState<AppView>('HOME');
     const [error, setError] = useState<string | null>(null);
     const [savedTrips, setSavedTrips] = useState<Itinerary[]>([]);
     const [settings, setSettings] = useState<AppSettings>({ defaultCurrency: 'USD' });
@@ -88,6 +96,15 @@ const App: React.FC = () => {
         setItinerary(null);
         setError(null);
         setView('FORM');
+        const mainAppEl = document.getElementById('main-app-content');
+        if (mainAppEl) {
+            mainAppEl.scrollIntoView({ behavior: 'smooth' });
+        }
+    };
+
+    const handleGoHome = () => {
+        setView('HOME');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const handleViewMyTrips = () => {
@@ -173,6 +190,7 @@ const App: React.FC = () => {
         setCurrentUser(user);
         setIsAuthModalOpen(false);
         setShowHero(false);
+        setView('HOME'); // Ensure view is HOME after login
         const [trips, settingsData] = await Promise.all([
             storageService.getSavedTrips(),
             storageService.getSettings(),
@@ -188,12 +206,13 @@ const App: React.FC = () => {
         setSettings(settingsData);
         setIsAuthModalOpen(false);
         setShowHero(false);
+        setView('HOME'); // Ensure view is HOME after signup
     };
     
     const handleLogout = async () => {
         await authService.logout();
         setCurrentUser(null);
-        setView('FORM');
+        setView('HOME');
         setItinerary(null);
         setSavedTrips([]);
         setShowHero(true);
@@ -212,6 +231,19 @@ const App: React.FC = () => {
         }
     };
     
+    const handleNavigateToSection = useCallback((sectionId: string) => {
+        setView('HOME');
+        // Small delay to ensure DOM is updated if view was not HOME
+        setTimeout(() => {
+            const element = document.getElementById(sectionId);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth' });
+            } else {
+                 window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }, 100);
+    }, []);
+    
     const contentVariants = {
         initial: { opacity: 0, scale: 0.95, y: 20 },
         animate: { opacity: 1, scale: 1, y: 0 },
@@ -221,12 +253,50 @@ const App: React.FC = () => {
     if (isAppLoading) {
         return <LoadingScreen />;
     }
+    
+    const handleEnterApp = () => {
+        if (currentUser) {
+            setShowHero(false);
+            setView('HOME'); // Make sure we go to home if re-entering
+        } else {
+            setIsAuthModalOpen(true);
+        }
+    };
 
+    if (!currentUser) {
+        return (
+            <>
+                <Suspense fallback={<LoadingScreen />}>
+                    <LandingPage onEnterApp={handleEnterApp} />
+                </Suspense>
+                <Suspense fallback={null}>
+                    <AuthModal
+                        isOpen={isAuthModalOpen}
+                        onClose={() => setIsAuthModalOpen(false)}
+                        onLogin={handleLogin}
+                        onSignup={handleSignup}
+                    />
+                </Suspense>
+            </>
+        );
+    }
+    
     const renderContent = () => {
-        if (!currentUser) return null;
-
         let content;
         switch (view) {
+            case 'HOME':
+                content = (
+                    <>
+                        <Hero onPlanTrip={handlePlanNewTrip} />
+                        <Suspense fallback={null}>
+                            <Features />
+                            <HowItWorks />
+                            <Testimonials />
+                            <Pricing />
+                        </Suspense>
+                    </>
+                );
+                break;
             case 'LOADING':
                 content = <LoadingScreen />;
                 break;
@@ -261,66 +331,34 @@ const App: React.FC = () => {
              </motion.div>
         )
     };
-    
-    const handleEnterApp = () => {
-        if (currentUser) {
-            setShowHero(false);
-        } else {
-            setIsAuthModalOpen(true);
-        }
-    };
-
-    if (showHero) {
-        return (
-            <>
-                <div className="absolute top-6 right-6 sm:top-8 sm:right-8 z-10">
-                    <ThemeToggle />
-                </div>
-                <div className="min-h-screen font-sans flex items-center justify-center p-4">
-                    <Hero onPlanTrip={handleEnterApp} />
-                </div>
-                 <Suspense fallback={null}>
-                    <AuthModal
-                        isOpen={isAuthModalOpen}
-                        onClose={() => setIsAuthModalOpen(false)}
-                        onLogin={handleLogin}
-                        onSignup={handleSignup}
-                    />
-                </Suspense>
-            </>
-        );
-    }
-    
-    if (!currentUser) {
-        // This state should ideally not be reached if showHero is false.
-        // It's a safeguard.
-        return <LoadingScreen />;
-    }
 
     return (
-        <div className="min-h-screen font-sans">
+        <div className="min-h-screen font-sans flex flex-col">
             <Header
                 user={currentUser}
                 onShowMyTrips={handleViewMyTrips}
                 onShowSettings={() => setIsSettingsOpen(true)}
                 onShare={handleShare}
-                onGoHome={handlePlanNewTrip}
+                onGoHome={handleGoHome}
                 onLogout={handleLogout}
                 onShowProfile={handleViewProfile}
+                showLandingNav={view === 'HOME'}
             />
-            <main className="p-3 sm:p-6 md:p-8 pb-16">
+            <main id="main-app-content" className="p-3 sm:p-6 md:p-8 flex-grow">
                 <Suspense fallback={<LoadingScreen />}>
                     <AnimatePresence mode="wait">
                         {renderContent()}
                     </AnimatePresence>
                 </Suspense>
             </main>
+
             <Suspense fallback={null}>
                 <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} onSave={handleSaveSettings} currentSettings={settings} />
             </Suspense>
-            <footer className="fixed bottom-0 left-0 right-0 p-2 text-center text-xs text-light-text-secondary dark:text-dark-text-secondary bg-light-bg/80 dark:bg-dark-bg/80 backdrop-blur-sm z-30 border-t border-light-text-primary/20 dark:border-dark-text-primary/20 no-print">
-                AI can make mistakes. Please verify important information.
-            </footer>
+
+            <Suspense fallback={null}>
+                <Footer onNavigate={handleNavigateToSection} />
+            </Suspense>
         </div>
     );
 };
