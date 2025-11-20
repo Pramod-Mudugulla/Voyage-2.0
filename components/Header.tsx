@@ -122,6 +122,7 @@ interface HeaderProps {
 }
 
 const navLinks = [
+    { name: 'Packages', href: '#packages' },
     { name: 'Features', href: '#features' },
     { name: 'How It Works', href: '#how-it-works' },
     { name: 'Testimonials', href: '#testimonials' },

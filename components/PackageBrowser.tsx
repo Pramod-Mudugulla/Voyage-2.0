@@ -79,40 +79,42 @@ const PackageBrowser: React.FC<PackageBrowserProps> = ({ onSelectPackage }) => {
     }, [addToast]);
 
     return (
-        <div className="max-w-screen-xl mx-auto py-8">
-            <div className="text-center mb-12">
-                <h1 className="text-4xl md:text-5xl font-extrabold text-light-text-primary dark:text-dark-text-primary tracking-tight mb-4">Curated Packages</h1>
-                <p className="text-lg text-light-text-secondary dark:text-dark-text-secondary max-w-2xl mx-auto">
-                    Explore hand-picked itineraries created by our expert hosts. Ready to book and fully customizable.
-                </p>
-            </div>
+        <section id="packages" className="py-20 sm:py-32 bg-light-bg dark:bg-dark-bg transition-colors">
+            <div className="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="text-center mb-12">
+                    <h1 className="text-4xl md:text-5xl font-extrabold text-light-text-primary dark:text-dark-text-primary tracking-tight mb-4">Curated Packages</h1>
+                    <p className="text-lg text-light-text-secondary dark:text-dark-text-secondary max-w-2xl mx-auto">
+                        Explore hand-picked itineraries created by our expert hosts. Ready to book and fully customizable.
+                    </p>
+                </div>
 
-            {isLoading ? (
-                <div className="flex justify-center py-20">
-                    <ICONS.LoaderIcon className="w-10 h-10 animate-spin text-accent" />
-                </div>
-            ) : (
-                <div className="min-h-[400px]">
-                    {packages.length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                            {packages.map(pkg => (
-                                <PackageCard 
-                                    key={pkg.id} 
-                                    pkg={pkg} 
-                                    onSelect={() => onSelectPackage(pkg.itinerary)}
-                                />
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="text-center py-20 bg-light-card-bg/50 dark:bg-dark-card-bg/20 rounded-2xl border-2 border-dashed border-light-text-primary/50 dark:border-dark-text-primary/50">
-                            <EmptyStateIllustration className="mx-auto w-40 h-40 text-light-divider dark:text-dark-divider mb-6" />
-                            <h3 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary">No packages available yet</h3>
-                            <p className="text-light-text-secondary dark:text-dark-text-secondary mt-2">Check back soon for new adventures!</p>
-                        </div>
-                    )}
-                </div>
-            )}
-        </div>
+                {isLoading ? (
+                    <div className="flex justify-center py-20">
+                        <ICONS.LoaderIcon className="w-10 h-10 animate-spin text-accent" />
+                    </div>
+                ) : (
+                    <div className="min-h-[400px]">
+                        {packages.length > 0 ? (
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                                {packages.map(pkg => (
+                                    <PackageCard 
+                                        key={pkg.id} 
+                                        pkg={pkg} 
+                                        onSelect={() => onSelectPackage(pkg.itinerary)}
+                                    />
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-20 bg-light-card-bg/50 dark:bg-dark-card-bg/20 rounded-2xl border-2 border-dashed border-light-text-primary/50 dark:border-dark-text-primary/50">
+                                <EmptyStateIllustration className="mx-auto w-40 h-40 text-light-divider dark:text-dark-divider mb-6" />
+                                <h3 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary">No packages available yet</h3>
+                                <p className="text-light-text-secondary dark:text-dark-text-secondary mt-2">Check back soon for new adventures!</p>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+        </section>
     );
 };
 

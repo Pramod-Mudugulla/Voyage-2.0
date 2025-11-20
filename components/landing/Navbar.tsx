@@ -6,6 +6,7 @@ import ThemeToggle from '../ui/ThemeToggle';
 import Button from '../ui/Button';
 
 const navLinks = [
+    { name: 'Packages', href: '#packages' },
     { name: 'Features', href: '#features' },
     { name: 'How It Works', href: '#how-it-works' },
     { name: 'Testimonials', href: '#testimonials' },
@@ -51,7 +52,7 @@ const Navbar: React.FC<NavbarProps> = ({ onEnterApp }) => {
             <nav className="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex items-center justify-between h-20">
                     {/* Logo */}
-                    <a href="#" className="flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-4 focus-visible:ring-offset-light-bg dark:focus-visible:ring-offset-dark-bg focus-visible:ring-accent dark:focus-visible:ring-dark-accent rounded-lg p-1 -ml-1">
+                    <a href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({top: 0, behavior: 'smooth'}); }} className="flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-4 focus-visible:ring-offset-light-bg dark:focus-visible:ring-offset-dark-bg focus-visible:ring-accent dark:focus-visible:ring-dark-accent rounded-lg p-1 -ml-1">
                         <div className="w-10 h-10 text-light-text-primary dark:text-dark-text-primary">
                             <VoyageLogoIcon />
                         </div>
@@ -91,7 +92,7 @@ const Navbar: React.FC<NavbarProps> = ({ onEnterApp }) => {
                         initial="hidden"
                         animate="visible"
                         exit="exit"
-                        className="md:hidden bg-light-card-bg/95 dark:bg-dark-card-bg/95 backdrop-blur-lg border-b-2 border-light-divider dark:border-dark-divider pb-6"
+                        className="md:hidden bg-light-card-bg/95 dark:bg-dark-card-bg/95 backdrop-blur-lg border-b-2 border-light-divider dark:border-dark-divider pb-6 absolute top-20 w-full left-0 shadow-lg"
                     >
                         <div className="px-6 pt-2 space-y-4">
                             {navLinks.map(link => (
