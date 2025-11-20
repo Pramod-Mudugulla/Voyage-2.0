@@ -1,5 +1,6 @@
+
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, Variants } from 'framer-motion';
 import { VoyageLogoIcon, ICONS } from '../../constants';
 import ThemeToggle from '../ui/ThemeToggle';
 import Button from '../ui/Button';
@@ -27,7 +28,7 @@ const Navbar: React.FC<NavbarProps> = ({ onEnterApp }) => {
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
-    const mobileMenuVariants = {
+    const mobileMenuVariants: Variants = {
         hidden: { opacity: 0, y: -20 },
         visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 25 } },
         exit: { opacity: 0, y: -20, transition: { duration: 0.2 } },

@@ -1,5 +1,6 @@
+
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, Variants } from 'framer-motion';
 import { ICONS } from '../../constants';
 
 const testimonials = [
@@ -26,7 +27,7 @@ const testimonials = [
     }
 ];
 
-const cardVariants = {
+const cardVariants: Variants = {
     offscreen: { y: 100, opacity: 0 },
     onscreen: {
         y: 0,

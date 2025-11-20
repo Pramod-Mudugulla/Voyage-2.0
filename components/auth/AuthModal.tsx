@@ -297,7 +297,7 @@ const VerificationForm: React.FC<{
                     Check your email
                 </h2>
                 <p className="text-light-text-secondary dark:text-dark-text-secondary mt-2">
-                    Enter the 6-digit code we sent to <strong className="text-light-text-primary dark:text-dark-text-primary break-all">{email}</strong>.
+                    Enter the 6-digit code we sent to <br /><strong className="text-light-text-primary dark:text-dark-text-primary break-all">{email}</strong>.
                 </p>
                 <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary mt-2">
                     (For this demo, the code is <strong className="text-light-text-primary dark:text-dark-text-primary">123456</strong>)

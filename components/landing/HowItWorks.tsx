@@ -1,5 +1,6 @@
+
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, Variants } from 'framer-motion';
 import { ICONS } from '../../constants';
 
 const steps = [
@@ -9,7 +10,7 @@ const steps = [
         description: 'Start by telling us where you want to go, your dates, budget, and who you\'re traveling with. The more details, the better!',
     },
     {
-        icon: <ICONS.SparklesIcon className="w-12 h-12" />,
+        icon: <ICONS.BotIcon className="w-12 h-12" />,
         title: '2. Let AI Work Its Magic',
         description: 'Our intelligent planner analyzes your request and scours millions of data points to build a unique itinerary just for you.',
     },
@@ -20,7 +21,7 @@ const steps = [
     },
 ];
 
-const containerVariants = {
+const containerVariants: Variants = {
     offscreen: { },
     onscreen: {
         transition: {
@@ -29,7 +30,7 @@ const containerVariants = {
     }
 };
 
-const itemVariants = {
+const itemVariants: Variants = {
     offscreen: { y: 50, opacity: 0 },
     onscreen: {
         y: 0,

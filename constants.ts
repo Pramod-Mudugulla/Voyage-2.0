@@ -1,3 +1,6 @@
+
+
+
 import { PlanType, InterCityTravel, RentalVehicle, LocalCommute, ActivityCategory, Pace, Quality } from './types';
 import { 
     CalendarIcon, UsersIcon, MapPinIcon, SunIcon, DollarSignIcon, PlaneIcon, TrainIcon, BusIcon, CarIcon, BikeIcon, 
@@ -7,7 +10,7 @@ import {
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
     PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon,
-    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon, MenuIcon
+    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon, MenuIcon, BotIcon, MagicWandIcon, BrainCircuitIcon
 } from './components/icons/Icons';
 import { LoadingIllustration1, LoadingIllustration2, LoadingIllustration3, LoadingIllustration4 } from './components/icons/Illustrations';
 import React from 'react';
@@ -166,7 +169,7 @@ export const ICONS = {
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
     PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon,
-    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon, MenuIcon,
+    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon, MenuIcon, BotIcon, MagicWandIcon, BrainCircuitIcon
 };
 
 export const CATEGORY_ICON_MAP: Record<ActivityCategory, React.FC<React.SVGProps<SVGSVGElement>>> = {

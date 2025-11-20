@@ -146,11 +146,18 @@ const Header: React.FC<HeaderProps> = (props) => {
         }
     };
 
-    const mobileMenuVariants = {
+    const mobileMenuVariants: Variants = {
         hidden: { opacity: 0, y: -20 },
         visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 25 } },
         exit: { opacity: 0, y: -20, transition: { duration: 0.2 } },
     };
+
+    const userMenuItems = [
+        { label: 'My Trips', icon: <ICONS.BookOpenIcon className="w-5 h-5"/>, action: onShowMyTrips },
+        { label: 'My Profile', icon: <ICONS.UsersIcon className="w-5 h-5"/>, action: onShowProfile },
+        { label: 'Settings', icon: <ICONS.SettingsIcon className="w-5 h-5"/>, action: onShowSettings },
+        { label: 'Share App', icon: <ICONS.ShareIcon className="w-5 h-5"/>, action: onShare },
+    ];
 
     return (
         <header className={`sticky top-0 z-50 transition-all duration-300 no-print ${isScrolled ? 'bg-light-bg/80 dark:bg-dark-bg/80 backdrop-blur-lg border-b-2 border-light-divider dark:border-dark-divider' : 'bg-light-bg dark:bg-dark-bg border-b-2 border-light-text-primary dark:border-dark-text-primary'}`}>
@@ -171,7 +178,7 @@ const Header: React.FC<HeaderProps> = (props) => {
                         </h1>
                     </motion.button>
                     
-                    {/* Desktop Nav Links */}
+                    {/* Desktop Nav Links (Landing) */}
                     {showLandingNav && (
                         <div className="hidden md:flex items-center gap-8">
                             {navLinks.map(link => (
@@ -186,16 +193,20 @@ const Header: React.FC<HeaderProps> = (props) => {
                     <div className="flex items-center gap-3">
                         <ThemeToggle />
                         {user && (
-                            <ProfileDropdown 
-                                user={user} 
-                                onShowMyTrips={onShowMyTrips} 
-                                onShowSettings={onShowSettings} 
-                                onShare={onShare} 
-                                onLogout={onLogout}
-                                onShowProfile={onShowProfile}
-                            />
+                            <div className="hidden md:block">
+                                <ProfileDropdown 
+                                    user={user} 
+                                    onShowMyTrips={onShowMyTrips} 
+                                    onShowSettings={onShowSettings} 
+                                    onShare={onShare} 
+                                    onLogout={onLogout}
+                                    onShowProfile={onShowProfile}
+                                />
+                            </div>
                         )}
-                        {showLandingNav && (
+                        
+                        {/* Mobile Menu Button - always show on mobile if user exists OR showLandingNav */}
+                        {(user || showLandingNav) && (
                             <div className="md:hidden">
                                 <Button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} variant="secondary" size="md" className="p-0 h-10 w-10 flex-shrink-0">
                                     {isMobileMenuOpen ? <ICONS.XIcon className="w-5 h-5" /> : <ICONS.MenuIcon className="w-5 h-5" />}
@@ -205,9 +216,10 @@ const Header: React.FC<HeaderProps> = (props) => {
                     </div>
                 </div>
             </nav>
+            
             {/* Mobile Menu */}
              <AnimatePresence>
-                {showLandingNav && isMobileMenuOpen && (
+                {isMobileMenuOpen && (
                     <motion.div
                         variants={mobileMenuVariants}
                         initial="hidden"
@@ -215,13 +227,54 @@ const Header: React.FC<HeaderProps> = (props) => {
                         exit="exit"
                         className="md:hidden bg-light-card-bg/95 dark:bg-dark-card-bg/95 backdrop-blur-lg border-b-2 border-light-divider dark:border-dark-divider pb-6 absolute top-20 w-full left-0"
                     >
-                        <div className="px-6 pt-2 space-y-4">
-                            {navLinks.map(link => (
-                                <a key={link.name} href={link.href} onClick={(e) => handleLinkClick(e, link.href)} className="block py-2 text-base font-semibold text-light-text-secondary dark:text-dark-text-secondary hover:text-light-text-primary dark:hover:text-dark-text-primary cursor-pointer">
-                                    {link.name}
-                                </a>
-                            ))}
-                        </div>
+                        {/* User Menu Items */}
+                        {user && (
+                             <div className="px-6 pt-2 space-y-4">
+                                <div className="border-b-2 border-light-text-primary/20 dark:border-dark-text-primary/20 pb-4 mb-4 flex items-center gap-3">
+                                     <img src={user.profilePicUrl} alt="Profile" className="w-10 h-10 rounded-full border-2 border-light-text-primary dark:border-dark-text-primary" />
+                                     <div className="overflow-hidden">
+                                         <p className="font-bold text-light-text-primary dark:text-dark-text-primary truncate">{user.name}</p>
+                                         <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary truncate">{user.email}</p>
+                                     </div>
+                                </div>
+                                {userMenuItems.map((item, index) => (
+                                    <button
+                                        key={index}
+                                        onClick={() => {
+                                            item.action();
+                                            setIsMobileMenuOpen(false);
+                                        }}
+                                        className="w-full flex items-center gap-4 px-3 py-2.5 text-sm text-light-text-secondary dark:text-dark-text-secondary hover:bg-light-bg dark:hover:bg-dark-bg/50 hover:text-light-text-primary dark:hover:text-dark-text-primary transition-colors rounded-md"
+                                    >
+                                        {item.icon}
+                                        {item.label}
+                                    </button>
+                                ))}
+                                <div className="pt-1 mt-1 border-t-2 border-light-text-primary dark:border-dark-text-primary">
+                                    <button
+                                        onClick={() => {
+                                            onLogout();
+                                            setIsMobileMenuOpen(false);
+                                        }}
+                                        className="w-full flex items-center gap-4 px-3 py-2.5 text-sm text-red-500 hover:bg-red-500/10 hover:text-red-600 dark:hover:bg-red-400/10 dark:hover:text-red-400 transition-colors rounded-md"
+                                    >
+                                        <ICONS.LogOutIcon className="w-5 h-5"/>
+                                        Logout
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Landing Nav Items (Only if user is NOT logged in, or showLandingNav is true and we want to append them? Usually separate contexts.) */}
+                        {!user && showLandingNav && (
+                            <div className="px-6 pt-2 space-y-4">
+                                {navLinks.map(link => (
+                                    <a key={link.name} href={link.href} onClick={(e) => handleLinkClick(e, link.href)} className="block py-2 text-base font-semibold text-light-text-secondary dark:text-dark-text-secondary hover:text-light-text-primary dark:hover:text-dark-text-primary cursor-pointer">
+                                        {link.name}
+                                    </a>
+                                ))}
+                            </div>
+                        )}
                     </motion.div>
                 )}
             </AnimatePresence>

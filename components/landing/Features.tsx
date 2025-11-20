@@ -1,10 +1,13 @@
+
+
+
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, Variants } from 'framer-motion';
 import { ICONS } from '../../constants';
 
 const features = [
     {
-        icon: <ICONS.SparklesIcon className="w-10 h-10" />,
+        icon: <ICONS.BrainCircuitIcon className="w-10 h-10" />,
         title: 'AI-Powered Itineraries',
         description: 'Get a personalized trip plan in minutes. Our AI crafts unique journeys based on your interests, budget, and travel style.',
     },
@@ -25,7 +28,7 @@ const features = [
     },
 ];
 
-const cardVariants = {
+const cardVariants: Variants = {
     offscreen: { y: 50, opacity: 0 },
     onscreen: {
         y: 0,
