@@ -8,7 +8,8 @@ import {
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
     PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon,
-    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon, MenuIcon, BotIcon, MagicWandIcon, BrainCircuitIcon, LockIcon
+    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon, MenuIcon, BotIcon, MagicWandIcon, BrainCircuitIcon, LockIcon,
+    BriefcaseIcon
 } from './components/icons/Icons';
 import { LoadingIllustration1, LoadingIllustration2, LoadingIllustration3, LoadingIllustration4 } from './components/icons/Illustrations';
 import React from 'react';
@@ -165,7 +166,8 @@ export const ICONS = {
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
     PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon,
-    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon, MenuIcon, BotIcon, MagicWandIcon, BrainCircuitIcon, LockIcon
+    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon, MenuIcon, BotIcon, MagicWandIcon, BrainCircuitIcon, LockIcon,
+    BriefcaseIcon
 };
 
 export const CATEGORY_ICON_MAP: Record<ActivityCategory, React.FC<React.SVGProps<SVGSVGElement>>> = {

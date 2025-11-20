@@ -184,6 +184,7 @@ export interface UserProfile {
 }
 
 export type SubscriptionTier = 'Explorer' | 'Voyager' | 'Globetrotter';
+export type UserRole = 'traveler' | 'host';
 
 export interface UserUsage {
     plansGenerated: number;
@@ -193,5 +194,69 @@ export interface UserUsage {
 export interface User extends UserProfile {
     id: string;
     tier: SubscriptionTier;
+    role: UserRole;
     usage: UserUsage;
+}
+
+export interface PackageStats {
+    views: number;
+    bookingsCount: number;
+    revenue: number;
+    averageRating: number;
+    interestCount: number; // "Saved" or "Wishlisted"
+}
+
+export interface TravelPackage {
+    id: string;
+    hostId: string;
+    hostName: string;
+    title: string;
+    description: string;
+    price: number;
+    currency: string;
+    coverImage: string;
+    galleryImages: string[]; // Additional media
+    destinations: string[];
+    durationDays: number;
+    
+    // Logistics
+    startDate?: string;
+    endDate?: string;
+    isRecurring: boolean;
+    capacity: {
+        min: number;
+        max: number;
+        current: number;
+    };
+    
+    // Inclusions/Exclusions
+    inclusions: string[];
+    exclusions: string[];
+    
+    itinerary: Itinerary;
+    published: boolean;
+    tags: string[]; // e.g., "Adventure", "Luxury"
+    
+    stats: PackageStats;
+    createdAt: string;
+}
+
+export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed';
+
+export interface Booking {
+    id: string;
+    packageId: string;
+    packageTitle: string;
+    hostId: string;
+    travelerId: string;
+    travelerName: string;
+    travelerEmail: string;
+    travelerProfilePic: string;
+    bookingDate: string;
+    travelDate: string;
+    status: BookingStatus;
+    totalAmount: number;
+    currency: string;
+    peopleCount: number;
+    notes?: string;
 }

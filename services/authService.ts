@@ -1,5 +1,5 @@
 
-import { User, UserProfile, SubscriptionTier } from '../types';
+import { User, UserProfile, SubscriptionTier, UserRole } from '../types';
 
 // This service is now refactored to simulate asynchronous API calls to a backend.
 // In a real application, the Promise and setTimeout would be replaced with fetch() calls.
@@ -47,6 +47,10 @@ export const getCurrentUser = (): Promise<User | null> => {
                     user.tier = 'Explorer';
                     updated = true;
                 }
+                if (!user.role) {
+                    user.role = 'traveler';
+                    updated = true;
+                }
                 if (!user.usage) {
                     user.usage = { plansGenerated: 0, lastResetMonth: currentMonth };
                     updated = true;
@@ -88,7 +92,7 @@ export const login = (email: string, password: string): Promise<User> => {
     });
 };
 
-export const signup = (name: string, email: string, password: string): Promise<User> => {
+export const signup = (name: string, email: string, password: string, role: UserRole = 'traveler'): Promise<User> => {
      return new Promise((resolve, reject) => {
         setTimeout(() => {
             const users = getUsers();
@@ -105,6 +109,7 @@ export const signup = (name: string, email: string, password: string): Promise<U
                 email,
                 profilePicUrl: `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(name)}`,
                 tier: 'Explorer',
+                role,
                 usage: {
                     plansGenerated: 0,
                     lastResetMonth: currentMonth,

@@ -1,9 +1,10 @@
+
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ICONS } from '../../constants';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
-import { User } from '../../types';
+import { User, UserRole } from '../../types';
 import * as authService from '../../services/authService';
 import { useToast } from '../../contexts/ToastContext';
 
@@ -21,12 +22,13 @@ const AuthForm: React.FC<{
     mode: AuthMode;
     setMode: React.Dispatch<React.SetStateAction<AuthMode>>;
     onLogin: (user: User) => void;
-    onProceedToVerify: (data: { name: string, email: string, password: string }) => void;
+    onProceedToVerify: (data: { name: string, email: string, password: string, role: UserRole }) => void;
 }> = ({ mode, setMode, onLogin, onProceedToVerify }) => {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [role, setRole] = useState<UserRole>('traveler');
     const [honeypot, setHoneypot] = useState(''); // Honeypot state for bot detection
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
@@ -91,7 +93,7 @@ const AuthForm: React.FC<{
                 setIsLoading(false);
                 return; // Fail silently
             }
-            onProceedToVerify({ name, email, password });
+            onProceedToVerify({ name, email, password, role });
             setIsLoading(false);
         }
     };
@@ -131,10 +133,31 @@ const AuthForm: React.FC<{
 
             <form onSubmit={handleSubmit} className="space-y-5">
                 {!isLogin && (
+                    <div className="grid grid-cols-2 gap-3 mb-4">
+                        <button
+                            type="button"
+                            onClick={() => setRole('traveler')}
+                            className={`p-3 rounded-lg border-2 transition-all text-sm font-bold flex flex-col items-center gap-2 ${role === 'traveler' ? 'bg-accent/10 border-accent text-accent dark:text-dark-accent' : 'bg-light-bg dark:bg-dark-bg border-light-divider dark:border-dark-divider text-light-text-secondary'}`}
+                        >
+                            <ICONS.UsersIcon className="w-6 h-6" />
+                            Traveler
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setRole('host')}
+                            className={`p-3 rounded-lg border-2 transition-all text-sm font-bold flex flex-col items-center gap-2 ${role === 'host' ? 'bg-accent/10 border-accent text-accent dark:text-dark-accent' : 'bg-light-bg dark:bg-dark-bg border-light-divider dark:border-dark-divider text-light-text-secondary'}`}
+                        >
+                            <ICONS.BriefcaseIcon className="w-6 h-6" />
+                            Host
+                        </button>
+                    </div>
+                )}
+
+                {!isLogin && (
                     <Input
                         name="name"
                         type="text"
-                        placeholder="Full Name (min. 4 characters)"
+                        placeholder={role === 'host' ? "Organization / Host Name" : "Full Name"}
                         value={name}
                         onChange={e => setName(e.target.value)}
                         required
@@ -341,7 +364,7 @@ const VerificationForm: React.FC<{
 const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, onSignup }) => {
     const [mode, setMode] = useState<AuthMode>('login');
     const [signupStep, setSignupStep] = useState<SignupStep>('details');
-    const [pendingSignupData, setPendingSignupData] = useState<{name: string, email: string, password: string} | null>(null);
+    const [pendingSignupData, setPendingSignupData] = useState<{name: string, email: string, password: string, role: UserRole} | null>(null);
     
     // Reset to login mode when modal is opened/closed
     React.useEffect(() => {
@@ -352,7 +375,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, onSignu
         setPendingSignupData(null);
     }, [isOpen]);
 
-    const handleProceedToVerify = (data: {name: string, email: string, password: string}) => {
+    const handleProceedToVerify = (data: {name: string, email: string, password: string, role: UserRole}) => {
         setPendingSignupData(data);
         setSignupStep('verify');
     };
@@ -369,7 +392,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, onSignu
         }
         
         try {
-            const newUser = await authService.signup(pendingSignupData.name, pendingSignupData.email, pendingSignupData.password);
+            const newUser = await authService.signup(pendingSignupData.name, pendingSignupData.email, pendingSignupData.password, pendingSignupData.role);
             onSignup(newUser);
         } catch(error) {
              // This error from authService will be caught by the calling component's catch block.

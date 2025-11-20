@@ -13,9 +13,10 @@ interface ProfileDropdownProps {
     onShare: () => void;
     onLogout: () => void;
     onShowProfile: () => void;
+    onShowHostDashboard: () => void;
 }
 
-const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ user, onShowMyTrips, onShowSettings, onShare, onLogout, onShowProfile }) => {
+const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ user, onShowMyTrips, onShowSettings, onShare, onLogout, onShowProfile, onShowHostDashboard }) => {
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -30,7 +31,10 @@ const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ user, onShowMyTrips, 
     }, []);
 
     const menuItems = [
-        { label: 'My Trips', icon: <ICONS.BookOpenIcon className="w-5 h-5"/>, action: onShowMyTrips },
+        ...(user.role === 'host' 
+            ? [{ label: 'Host Dashboard', icon: <ICONS.BriefcaseIcon className="w-5 h-5"/>, action: onShowHostDashboard }]
+            : [{ label: 'My Trips', icon: <ICONS.BookOpenIcon className="w-5 h-5"/>, action: onShowMyTrips }]
+        ),
         { label: 'My Profile', icon: <ICONS.UsersIcon className="w-5 h-5"/>, action: onShowProfile },
         { label: 'Settings', icon: <ICONS.SettingsIcon className="w-5 h-5"/>, action: onShowSettings },
         { label: 'Share App', icon: <ICONS.ShareIcon className="w-5 h-5"/>, action: onShare },
@@ -64,6 +68,7 @@ const ProfileDropdown: React.FC<ProfileDropdownProps> = ({ user, onShowMyTrips, 
                              <div className="px-3 py-3 border-b-2 border-light-text-primary dark:border-dark-text-primary mb-1">
                                 <p className="text-sm font-semibold text-light-text-primary dark:text-dark-text-primary truncate">{user.name}</p>
                                 <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary truncate">{user.email}</p>
+                                <p className="text-xs text-accent dark:text-dark-accent font-bold uppercase mt-1">{user.role}</p>
                             </div>
                             <div className="py-1">
                                 {menuItems.map((item, index) => (
@@ -111,6 +116,8 @@ interface HeaderProps {
     onGoHome: () => void;
     onLogout: () => void;
     onShowProfile: () => void;
+    onShowHostDashboard: () => void;
+    onShowPackages: () => void;
     showLandingNav?: boolean;
 }
 
@@ -122,7 +129,7 @@ const navLinks = [
 ];
 
 const Header: React.FC<HeaderProps> = (props) => {
-    const { user, onGoHome, onShowMyTrips, onShowSettings, onShare, onLogout, onShowProfile, showLandingNav = false } = props;
+    const { user, onGoHome, onShowMyTrips, onShowSettings, onShare, onLogout, onShowProfile, onShowHostDashboard, onShowPackages, showLandingNav = false } = props;
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -153,7 +160,10 @@ const Header: React.FC<HeaderProps> = (props) => {
     };
 
     const userMenuItems = [
-        { label: 'My Trips', icon: <ICONS.BookOpenIcon className="w-5 h-5"/>, action: onShowMyTrips },
+        ...(user?.role === 'host' 
+            ? [{ label: 'Host Dashboard', icon: <ICONS.BriefcaseIcon className="w-5 h-5"/>, action: onShowHostDashboard }]
+            : [{ label: 'My Trips', icon: <ICONS.BookOpenIcon className="w-5 h-5"/>, action: onShowMyTrips }]
+        ),
         { label: 'My Profile', icon: <ICONS.UsersIcon className="w-5 h-5"/>, action: onShowProfile },
         { label: 'Settings', icon: <ICONS.SettingsIcon className="w-5 h-5"/>, action: onShowSettings },
         { label: 'Share App', icon: <ICONS.ShareIcon className="w-5 h-5"/>, action: onShare },
@@ -178,7 +188,7 @@ const Header: React.FC<HeaderProps> = (props) => {
                         </h1>
                     </motion.button>
                     
-                    {/* Desktop Nav Links (Landing) */}
+                    {/* Desktop Nav Links */}
                     {showLandingNav && (
                         <div className="hidden md:flex items-center gap-8">
                             {navLinks.map(link => (
@@ -186,6 +196,21 @@ const Header: React.FC<HeaderProps> = (props) => {
                                     {link.name}
                                 </a>
                             ))}
+                        </div>
+                    )}
+
+                    {/* Logged In User Nav Links */}
+                    {!showLandingNav && user && (
+                         <div className="hidden md:flex items-center gap-8">
+                            {user.role === 'traveler' && (
+                                <>
+                                    <button onClick={onGoHome} className="text-sm font-semibold text-light-text-secondary dark:text-dark-text-secondary hover:text-light-text-primary dark:hover:text-dark-text-primary transition-colors">Plan Trip</button>
+                                    <button onClick={onShowPackages} className="text-sm font-semibold text-light-text-secondary dark:text-dark-text-secondary hover:text-light-text-primary dark:hover:text-dark-text-primary transition-colors">Browse Packages</button>
+                                </>
+                            )}
+                            {user.role === 'host' && (
+                                <button onClick={onShowHostDashboard} className="text-sm font-semibold text-light-text-secondary dark:text-dark-text-secondary hover:text-light-text-primary dark:hover:text-dark-text-primary transition-colors">Manage Packages</button>
+                            )}
                         </div>
                     )}
                     
@@ -201,6 +226,7 @@ const Header: React.FC<HeaderProps> = (props) => {
                                     onShare={onShare} 
                                     onLogout={onLogout}
                                     onShowProfile={onShowProfile}
+                                    onShowHostDashboard={onShowHostDashboard}
                                 />
                             </div>
                         )}
@@ -225,7 +251,7 @@ const Header: React.FC<HeaderProps> = (props) => {
                         initial="hidden"
                         animate="visible"
                         exit="exit"
-                        className="md:hidden bg-light-card-bg/95 dark:bg-dark-card-bg/95 backdrop-blur-lg border-b-2 border-light-divider dark:border-dark-divider pb-6 absolute top-20 w-full left-0"
+                        className="md:hidden bg-light-card-bg/95 dark:bg-dark-card-bg/95 backdrop-blur-lg border-b-2 border-light-divider dark:border-dark-divider pb-6 absolute top-20 w-full left-0 shadow-lg"
                     >
                         {/* User Menu Items */}
                         {user && (
@@ -235,8 +261,21 @@ const Header: React.FC<HeaderProps> = (props) => {
                                      <div className="overflow-hidden">
                                          <p className="font-bold text-light-text-primary dark:text-dark-text-primary truncate">{user.name}</p>
                                          <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary truncate">{user.email}</p>
+                                         <p className="text-xs text-accent dark:text-dark-accent font-bold uppercase">{user.role}</p>
                                      </div>
                                 </div>
+
+                                {/* Mobile specific links */}
+                                {user.role === 'traveler' && (
+                                    <>
+                                        <button onClick={() => { onGoHome(); setIsMobileMenuOpen(false); }} className="w-full flex items-center gap-4 px-3 py-2.5 text-sm text-light-text-secondary dark:text-dark-text-secondary hover:bg-light-bg dark:hover:bg-dark-bg/50 rounded-md"><ICONS.MapPinIcon className="w-5 h-5"/> Plan Trip</button>
+                                        <button onClick={() => { onShowPackages(); setIsMobileMenuOpen(false); }} className="w-full flex items-center gap-4 px-3 py-2.5 text-sm text-light-text-secondary dark:text-dark-text-secondary hover:bg-light-bg dark:hover:bg-dark-bg/50 rounded-md"><ICONS.BriefcaseIcon className="w-5 h-5"/> Browse Packages</button>
+                                    </>
+                                )}
+                                {user.role === 'host' && (
+                                    <button onClick={() => { onShowHostDashboard(); setIsMobileMenuOpen(false); }} className="w-full flex items-center gap-4 px-3 py-2.5 text-sm text-light-text-secondary dark:text-dark-text-secondary hover:bg-light-bg dark:hover:bg-dark-bg/50 rounded-md"><ICONS.BriefcaseIcon className="w-5 h-5"/> Manage Packages</button>
+                                )}
+
                                 {userMenuItems.map((item, index) => (
                                     <button
                                         key={index}
@@ -265,7 +304,7 @@ const Header: React.FC<HeaderProps> = (props) => {
                             </div>
                         )}
 
-                        {/* Landing Nav Items (Only if user is NOT logged in, or showLandingNav is true and we want to append them? Usually separate contexts.) */}
+                        {/* Landing Nav Items */}
                         {!user && showLandingNav && (
                             <div className="px-6 pt-2 space-y-4">
                                 {navLinks.map(link => (

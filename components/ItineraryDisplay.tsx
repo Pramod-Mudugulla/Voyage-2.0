@@ -1,10 +1,13 @@
+
 import React, { useState, useMemo, useEffect } from 'react';
-import { Itinerary, DailyPlan, Event, ActivityCategory, TravelDetail, StayDetail, WeatherForecast, PackingListCategory } from '../types';
+import { Itinerary, DailyPlan, Event, ActivityCategory, TravelDetail, StayDetail, WeatherForecast, PackingListCategory, TravelPackage, User } from '../types';
 import { ICONS, CATEGORY_ICON_MAP, getCurrencySymbol } from '../constants';
 import { motion, AnimatePresence } from 'framer-motion';
 import Button from './ui/Button';
 import Input from './ui/Input';
 import { regenerateEvent } from '../services/geminiService';
+import * as storageService from '../services/storageService';
+import { useToast } from '../contexts/ToastContext';
 
 type ItineraryView = 'itinerary' | 'map' | 'weather' | 'travel_lodging' | 'packing' | 'feedback' | 'budget';
 
@@ -665,19 +668,60 @@ const BudgetTrackerView: React.FC<{
     );
 };
 
+// --- Publish Modal for Hosts ---
+const PublishPackageModal: React.FC<{ 
+    isOpen: boolean; 
+    onClose: () => void; 
+    onPublish: (data: { price: number; coverImage: string; published: boolean }) => void; 
+    itinerary: Itinerary;
+}> = ({ isOpen, onClose, onPublish, itinerary }) => {
+    const [price, setPrice] = useState(itinerary.summary.totalEstimatedCost);
+    const [coverImage, setCoverImage] = useState(`https://api.dicebear.com/8.x/shapes/svg?seed=${itinerary.tripTitle}`);
+    const [isPublished, setIsPublished] = useState(true);
+
+    if (!isOpen) return null;
+
+    return (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={onClose}>
+            <div className="bg-light-card-bg dark:bg-dark-card-bg rounded-2xl border-2 border-light-text-primary dark:border-dark-text-primary p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
+                <h2 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary mb-4">Publish Package</h2>
+                
+                <div className="space-y-4">
+                    <Input label="Package Price" type="number" value={price} onChange={e => setPrice(Number(e.target.value))} />
+                    <Input label="Cover Image URL" value={coverImage} onChange={e => setCoverImage(e.target.value)} />
+                    
+                    <label className="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" checked={isPublished} onChange={e => setIsPublished(e.target.checked)} className="w-5 h-5 accent-accent" />
+                        <span className="text-light-text-primary dark:text-dark-text-primary font-medium">Publish immediately</span>
+                    </label>
+                </div>
+
+                <div className="flex justify-end gap-3 mt-6">
+                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
+                    <Button onClick={() => onPublish({ price, coverImage, published: isPublished })}>Save Package</Button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+
 interface ItineraryDisplayProps {
     itinerary: Itinerary;
     onPlanNewTrip: () => void;
     onUpdateTrip: (updatedTrip: Itinerary) => void;
+    user?: User | null;
+    onSaveAsPackage?: (pkgData: Partial<TravelPackage>) => void;
 }
 
-const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNewTrip, onUpdateTrip }) => {
+const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNewTrip, onUpdateTrip, user, onSaveAsPackage }) => {
     const [activeView, setActiveView] = useState<ItineraryView>('itinerary');
     const [copied, setCopied] = useState(false);
     const [isCompact, setIsCompact] = useState(false);
     const [editingEventId, setEditingEventId] = useState<{ dayIndex: number; eventIndex: number } | null>(null);
     const [isUpdating, setIsUpdating] = useState(false);
     const [updateError, setUpdateError] = useState<string | null>(null);
+    const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
 
     const currencySymbol = useMemo(() => getCurrencySymbol(itinerary.summary.currency || 'USD'), [itinerary.summary.currency]);
     const peopleCount = itinerary.people || 1;
@@ -836,7 +880,12 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
                     <h2 className="text-4xl md:text-5xl font-extrabold text-light-text-primary dark:text-dark-text-primary tracking-tight">{itinerary.tripTitle}</h2>
                     <p className="mt-1 text-light-text-secondary dark:text-dark-text-secondary">{itinerary.summary.budgetFeedback}</p>
                 </div>
-                <div className="flex-shrink-0 no-print">
+                <div className="flex-shrink-0 no-print flex gap-2">
+                     {user?.role === 'host' && onSaveAsPackage && (
+                        <Button onClick={() => setIsPublishModalOpen(true)} className="w-full sm:w-auto">
+                            <ICONS.BriefcaseIcon className="mr-2 w-5 h-5" /> Publish Package
+                        </Button>
+                    )}
                     <Button onClick={onPlanNewTrip} variant="outline" className="w-full sm:w-auto">Plan a New Trip</Button>
                 </div>
             </div>
@@ -889,6 +938,26 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
                     />
                 </aside>
             </div>
+
+            <PublishPackageModal 
+                isOpen={isPublishModalOpen}
+                onClose={() => setIsPublishModalOpen(false)}
+                itinerary={itinerary}
+                onPublish={(data) => {
+                    if(onSaveAsPackage) {
+                        onSaveAsPackage({
+                            ...data,
+                            title: itinerary.tripTitle,
+                            description: itinerary.dailyItinerary[0]?.dailySummary || 'No description', // Fallback
+                            currency: itinerary.summary.currency,
+                            destinations: itinerary.summary.weatherForecasts.map(f => f.destination),
+                            durationDays: itinerary.dailyItinerary.length,
+                            itinerary: itinerary
+                        });
+                        setIsPublishModalOpen(false);
+                    }
+                }}
+            />
         </motion.div>
     );
 };
