@@ -1,6 +1,7 @@
+
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
-import { TripPlanForm, PlanType, LocalCommute, Pace, Quality, RentalVehicle, InterCityTravel } from '../types';
-import { INTERESTS, POPULAR_ACTIVITIES, QUALITY_OPTIONS, PACE_OPTIONS, LOCAL_COMMUTE_MODES, MOODS, POPULAR_DESTINATIONS, PLAN_TYPES, CURRENCIES, getCurrencySymbol, RENTAL_VEHICLES, INTER_CITY_TRAVEL_MODES } from '../constants';
+import { TripPlanForm, PlanType, LocalCommute, Pace, Quality, RentalVehicle, InterCityTravel, User } from '../types';
+import { INTERESTS, POPULAR_ACTIVITIES, QUALITY_OPTIONS, PACE_OPTIONS, LOCAL_COMMUTE_MODES, MOODS, POPULAR_DESTINATIONS, PLAN_TYPES, CURRENCIES, getCurrencySymbol, RENTAL_VEHICLES, INTER_CITY_TRAVEL_MODES, TIER_LIMITS } from '../constants';
 import Button from './ui/Button';
 import Input from './ui/Input';
 import AutocompleteInput from './ui/AutocompleteInput';
@@ -14,6 +15,7 @@ interface PlannerFormProps {
     isLoading: boolean;
     apiError: string | null;
     defaultCurrency: string;
+    user?: User; // Optional as it might be null initially, but practically always present when this is rendered
 }
 
 const ProgressDots: React.FC<{ current: number; total: number }> = ({ current, total }) => (
@@ -39,7 +41,7 @@ const StepWrapper: React.FC<{ children: React.ReactNode; title: string; subtitle
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: "spring", stiffness: 200, damping: 20, delay: 0.1 }}
-            className="text-4xl md:text-5xl font-extrabold text-light-text-primary dark:text-dark-text-primary tracking-tight"
+            className="text-4xl md:text-5xl font-extrabold text-light-text-primary dark:text-dark-text-primary tracking-tight font-display"
         >
             {title}
         </motion.h2>
@@ -98,7 +100,7 @@ const CustomTag: React.FC<{ label: string; onRemove: () => void }> = ({ label, o
 );
 
 
-const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, apiError, defaultCurrency }) => {
+const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, apiError, defaultCurrency, user }) => {
     const [currentStep, setCurrentStep] = useState(0);
     const [formData, setFormData] = useState<TripPlanForm>({
         planType: PlanType.DestinationOnly,
@@ -131,7 +133,8 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     const [currentCalendarDate, setCurrentCalendarDate] = useState(new Date());
     const [aiDecidesBudget, setAiDecidesBudget] = useState(false);
     const [radiusUnit, setRadiusUnit] = useState<'km' | 'mi'>('km');
-
+    
+    const isHiddenGemsAllowed = user ? TIER_LIMITS[user.tier].allowHiddenGems : false;
 
     useEffect(() => {
         setFormData(prev => ({ ...prev, currency: defaultCurrency }));
@@ -186,8 +189,6 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
     const removeDestination = (id: number) => setFormData(prev => ({ ...prev, destinations: prev.destinations.filter(d => d.id !== id) }));
 
     const goToStep = useCallback((step: number) => {
-        // This logic is tricky because `totalSteps` is defined later.
-        // We'll calculate it inline for this handler to avoid dependency cycles.
         // @ts-ignore
         const tempTotalSteps = allSteps.filter(s => s.condition).length;
         if (step >= 0 && step < tempTotalSteps) {
@@ -741,7 +742,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                     </div>
 
                     <div className="text-center mb-4">
-                        <span className="text-6xl font-extrabold text-light-text-primary dark:text-dark-text-primary">{displayedRadius}</span>
+                        <span className="text-6xl font-extrabold text-light-text-primary dark:text-dark-text-primary font-display">{displayedRadius}</span>
                         <span className="text-xl font-semibold text-light-text-secondary dark:text-dark-text-secondary ml-2">{radiusUnit === 'km' ? 'km' : 'miles'}</span>
                     </div>
                     <input
@@ -764,19 +765,27 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         // Step 11: Hidden Gems
         { id: 'gems', condition: true, content: (
             <StepWrapper title="Want to uncover local secrets?" subtitle="We can prioritize hidden gems over the usual tourist spots to make your story truly unique.">
-                <label className="max-w-lg mx-auto bg-light-card-bg dark:bg-dark-card-bg p-6 rounded-2xl flex items-center justify-between cursor-pointer w-full hover:border-light-text-primary/50 dark:hover:border-dark-text-primary/50 border-2 border-light-text-primary dark:border-dark-text-primary transition-colors shadow-[2px_2px_0px_#1E293B] dark:shadow-[2px_2px_0px_#94A3B8]">
+                <label 
+                    className={`max-w-lg mx-auto bg-light-card-bg dark:bg-dark-card-bg p-6 rounded-2xl flex items-center justify-between w-full border-2 border-light-text-primary dark:border-dark-text-primary transition-colors shadow-[2px_2px_0px_#1E293B] dark:shadow-[2px_2px_0px_#94A3B8] relative ${isHiddenGemsAllowed ? 'cursor-pointer hover:border-light-text-primary/50 dark:hover:border-dark-text-primary/50' : 'opacity-80 cursor-not-allowed'}`}
+                >
                     <span className="flex flex-col text-left">
-                        <span className="font-semibold text-lg text-light-text-primary dark:text-dark-text-primary">Prioritize hidden gems</span>
-                        <span className="text-sm text-light-text-secondary dark:text-dark-text-secondary">Discover spots loved by locals.</span>
+                        <span className="font-semibold text-lg text-light-text-primary dark:text-dark-text-primary flex items-center gap-2">
+                            Prioritize hidden gems
+                            {!isHiddenGemsAllowed && <ICONS.LockIcon className="w-4 h-4 text-light-text-secondary dark:text-dark-text-secondary" />}
+                        </span>
+                        <span className="text-sm text-light-text-secondary dark:text-dark-text-secondary">
+                            {isHiddenGemsAllowed ? 'Discover spots loved by locals.' : 'Available on Voyager plan and above.'}
+                        </span>
                     </span>
-                    <div className="relative inline-flex items-center cursor-pointer">
+                    <div className="relative inline-flex items-center">
                         <input 
                             type="checkbox" 
                             className="sr-only peer"
-                            checked={formData.includeUnderratedPlaces}
-                            onChange={(e) => setFormData(p => ({ ...p, includeUnderratedPlaces: e.target.checked }))}
+                            checked={isHiddenGemsAllowed && formData.includeUnderratedPlaces}
+                            onChange={(e) => isHiddenGemsAllowed && setFormData(p => ({ ...p, includeUnderratedPlaces: e.target.checked }))}
+                            disabled={!isHiddenGemsAllowed}
                         />
-                        <div className="w-14 h-8 bg-light-divider dark:bg-dark-divider rounded-full peer peer-focus:ring-4 peer-focus:ring-accent/30 dark:peer-focus:ring-dark-accent/30 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:border-light-divider after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-accent dark:peer-checked:bg-dark-accent"></div>
+                        <div className={`w-14 h-8 bg-light-divider dark:bg-dark-divider rounded-full peer peer-focus:ring-4 peer-focus:ring-accent/30 dark:peer-focus:ring-dark-accent/30 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:border-light-divider after:border after:rounded-full after:h-6 after:w-6 after:transition-all ${isHiddenGemsAllowed ? 'peer-checked:after:translate-x-full peer-checked:bg-accent dark:peer-checked:bg-dark-accent' : ''}`}></div>
                     </div>
                 </label>
             </StepWrapper>
@@ -844,7 +853,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                 )}
             </StepWrapper>
         )},
-    ], [isTravelIncluded, formData, errors, customMood, customInterest, customActivity, currentCalendarDate, today, goToStep, handleNext, aiDecidesBudget, radiusUnit, displayedRadius]);
+    ], [isTravelIncluded, formData, errors, customMood, customInterest, customActivity, currentCalendarDate, today, goToStep, handleNext, aiDecidesBudget, radiusUnit, displayedRadius, isHiddenGemsAllowed]);
     
     const visibleSteps = useMemo(() => allSteps.filter(step => step.condition), [allSteps]);
     const steps = useMemo(() => visibleSteps.map(step => step.content), [visibleSteps]);

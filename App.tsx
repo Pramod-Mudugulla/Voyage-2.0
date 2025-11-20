@@ -3,12 +3,13 @@ import React, { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import Header from './components/Header';
 import PlannerForm from './components/PlannerForm';
 import LoadingScreen from './components/LoadingScreen';
-import { Itinerary, TripPlanForm, AppSettings, User, UserProfile } from './types';
+import { Itinerary, TripPlanForm, AppSettings, User, UserProfile, SubscriptionTier } from './types';
 import { generateItinerary } from './services/geminiService';
 import * as storageService from './services/storageService';
 import * as authService from './services/authService';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useToast } from './contexts/ToastContext';
+import { TIER_LIMITS } from './constants';
 
 // Lazy load components for better initial performance
 const LandingPage = lazy(() => import('./components/LandingPage'));
@@ -69,14 +70,34 @@ const App: React.FC = () => {
     }, [addToast]);
 
     const handleGeneratePlan = useCallback(async (formData: TripPlanForm | string) => {
+        if (!currentUser) return;
+
+        // 1. Check usage limits
+        const limit = TIER_LIMITS[currentUser.tier].monthlyPlans;
+        if (currentUser.usage.plansGenerated >= limit) {
+             setError(`You have reached your monthly limit of ${limit} trips. Please upgrade your plan to generate more.`);
+             addToast(`Monthly limit reached (${limit} trips). Please upgrade to continue.`, 'error');
+             // Optionally open settings/upgrade modal here
+             return;
+        }
+
         setIsGenerating(true);
         setView('LOADING');
         setError(null);
         setItinerary(null);
+        
         try {
+            // 2. Generate the plan
             const generatedPlan = await generateItinerary(formData);
             const newItinerary = { ...generatedPlan, id: Date.now().toString() };
+            
+            // 3. Try to save (Storage service checks save limits)
             await storageService.saveTrip(newItinerary);
+            
+            // 4. Increment usage count if save successful
+            const updatedUser = await authService.checkAndIncrementUsage();
+            setCurrentUser(updatedUser);
+
             const updatedTrips = await storageService.getSavedTrips();
             setSavedTrips(updatedTrips);
             setItinerary(newItinerary);
@@ -87,10 +108,11 @@ const App: React.FC = () => {
             const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred. Please try again.';
             setError(errorMessage);
             setView('FORM');
+            addToast(errorMessage, 'error');
         } finally {
             setIsGenerating(false);
         }
-    }, [addToast]);
+    }, [addToast, currentUser]);
     
     const handlePlanNewTrip = () => {
         setItinerary(null);
@@ -158,6 +180,18 @@ const App: React.FC = () => {
         } catch (error) {
             console.error("Failed to save settings:", error);
             addToast('Error: Could not save settings.', 'error');
+        }
+    };
+
+    const handleUpgradeTier = async (tier: SubscriptionTier) => {
+        try {
+            const updatedUser = await authService.upgradeUserTier(tier);
+            setCurrentUser(updatedUser);
+            addToast(`Successfully upgraded to ${tier} plan!`, 'success');
+            // setIsSettingsOpen(false); // Optional: close modal on success
+        } catch (error) {
+            console.error("Failed to upgrade tier:", error);
+            addToast('Error: Could not upgrade plan.', 'error');
         }
     };
 
@@ -313,7 +347,13 @@ const App: React.FC = () => {
             default:
                 content = (
                     <div id="planner-form" className="max-w-screen-lg mx-auto pt-4 sm:pt-8">
-                       <PlannerForm onGeneratePlan={handleGeneratePlan} isLoading={isGenerating} apiError={error} defaultCurrency={settings.defaultCurrency} />
+                       <PlannerForm 
+                        onGeneratePlan={handleGeneratePlan} 
+                        isLoading={isGenerating} 
+                        apiError={error} 
+                        defaultCurrency={settings.defaultCurrency} 
+                        user={currentUser}
+                       />
                     </div>
                 );
         }
@@ -353,7 +393,14 @@ const App: React.FC = () => {
             </main>
 
             <Suspense fallback={null}>
-                <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} onSave={handleSaveSettings} currentSettings={settings} />
+                <SettingsModal 
+                    isOpen={isSettingsOpen} 
+                    onClose={() => setIsSettingsOpen(false)} 
+                    onSave={handleSaveSettings} 
+                    currentSettings={settings} 
+                    currentTier={currentUser.tier}
+                    onUpgrade={handleUpgradeTier}
+                />
             </Suspense>
 
             <Suspense fallback={null}>

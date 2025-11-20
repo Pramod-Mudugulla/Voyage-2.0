@@ -1,4 +1,5 @@
-import { User, UserProfile } from '../types';
+
+import { User, UserProfile, SubscriptionTier } from '../types';
 
 // This service is now refactored to simulate asynchronous API calls to a backend.
 // In a real application, the Promise and setTimeout would be replaced with fetch() calls.
@@ -36,6 +37,33 @@ export const getCurrentUser = (): Promise<User | null> => {
                 return;
             }
             const user = users.find(u => u.id === currentUserId) || null;
+            
+            // Migration/Default handling for old users without tiers/usage
+            if (user) {
+                const currentMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
+                let updated = false;
+
+                if (!user.tier) {
+                    user.tier = 'Explorer';
+                    updated = true;
+                }
+                if (!user.usage) {
+                    user.usage = { plansGenerated: 0, lastResetMonth: currentMonth };
+                    updated = true;
+                } else if (user.usage.lastResetMonth !== currentMonth) {
+                    // Reset usage if new month
+                    user.usage.plansGenerated = 0;
+                    user.usage.lastResetMonth = currentMonth;
+                    updated = true;
+                }
+
+                if (updated) {
+                    const userIndex = users.findIndex(u => u.id === user.id);
+                    users[userIndex] = user;
+                    saveUsers(users);
+                }
+            }
+            
             resolve(user);
         }, MOCK_API_LATENCY / 2); // Faster for initial load
     });
@@ -50,6 +78,8 @@ export const login = (email: string, password: string): Promise<User> => {
             // In a real app, you would compare hashed passwords.
             if (user && (password === `password_for_${email}`)) {
                 localStorage.setItem(CURRENT_USER_ID_KEY, user.id);
+                // Trigger a reload of user data to ensure migration logic runs via getCurrentUser if needed
+                // But for now, we'll just return the user, app will re-fetch
                 resolve(user);
             } else {
                 reject(new Error("Invalid email or password."));
@@ -67,11 +97,18 @@ export const signup = (name: string, email: string, password: string): Promise<U
                 return;
             }
 
+            const currentMonth = new Date().toISOString().slice(0, 7);
+
             const newUser: User = {
                 id: `user_${Date.now()}`,
                 name,
                 email,
                 profilePicUrl: `https://api.dicebear.com/8.x/initials/svg?seed=${encodeURIComponent(name)}`,
+                tier: 'Explorer',
+                usage: {
+                    plansGenerated: 0,
+                    lastResetMonth: currentMonth,
+                }
             };
 
             const updatedUsers = [...users, newUser];
@@ -119,5 +156,57 @@ export const updateUser = (updatedProfile: UserProfile): Promise<User> => {
                 reject(error);
             }
         }, MOCK_API_LATENCY);
+    });
+};
+
+export const upgradeUserTier = (tier: SubscriptionTier): Promise<User> => {
+    return new Promise((resolve, reject) => {
+        setTimeout(async () => {
+            try {
+                const users = getUsers();
+                const currentUser = await getCurrentUser();
+                if (!currentUser) {
+                    return reject(new Error("No user logged in"));
+                }
+                
+                const userIndex = users.findIndex(u => u.id === currentUser.id);
+                if (userIndex === -1) {
+                    return reject(new Error("User not found"));
+                }
+                
+                const updatedUser = { ...users[userIndex], tier };
+                users[userIndex] = updatedUser;
+                saveUsers(users);
+                resolve(updatedUser);
+            } catch (e) {
+                reject(e);
+            }
+        }, MOCK_API_LATENCY);
+    });
+};
+
+export const checkAndIncrementUsage = (): Promise<User> => {
+    return new Promise((resolve, reject) => {
+        setTimeout(async () => {
+            try {
+                 const users = getUsers();
+                 const currentUser = await getCurrentUser();
+                 
+                 if (!currentUser) {
+                     return reject(new Error("No user logged in"));
+                 }
+                 
+                 const userIndex = users.findIndex(u => u.id === currentUser.id);
+                 const user = users[userIndex];
+                 
+                 user.usage.plansGenerated += 1;
+                 
+                 users[userIndex] = user;
+                 saveUsers(users);
+                 resolve(user);
+            } catch (e) {
+                reject(e);
+            }
+        }, 100);
     });
 };

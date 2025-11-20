@@ -1,7 +1,5 @@
 
-
-
-import { PlanType, InterCityTravel, RentalVehicle, LocalCommute, ActivityCategory, Pace, Quality } from './types';
+import { PlanType, InterCityTravel, RentalVehicle, LocalCommute, ActivityCategory, Pace, Quality, SubscriptionTier } from './types';
 import { 
     CalendarIcon, UsersIcon, MapPinIcon, SunIcon, DollarSignIcon, PlaneIcon, TrainIcon, BusIcon, CarIcon, BikeIcon, 
     FootprintsIcon, BuildingIcon, UtensilsIcon, SparklesIcon, ShareIcon, CopyIcon, SettingsIcon, LogOutIcon, BookOpenIcon, 
@@ -10,7 +8,7 @@ import {
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
     PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon,
-    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon, MenuIcon, BotIcon, MagicWandIcon, BrainCircuitIcon
+    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon, MenuIcon, BotIcon, MagicWandIcon, BrainCircuitIcon, LockIcon
 } from './components/icons/Icons';
 import { LoadingIllustration1, LoadingIllustration2, LoadingIllustration3, LoadingIllustration4 } from './components/icons/Illustrations';
 import React from 'react';
@@ -138,8 +136,6 @@ export const POPULAR_DESTINATIONS = [
   'Reykjavik, Iceland',
 ];
 
-// FIX: Replaced JSX with React.createElement to be compatible with a .ts file extension.
-// JSX syntax is not allowed in .ts files and was causing compilation errors.
 export const VoyageLogoIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
     React.createElement('svg', {
         viewBox: "0 0 100 100",
@@ -169,7 +165,7 @@ export const ICONS = {
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
     PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon,
-    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon, MenuIcon, BotIcon, MagicWandIcon, BrainCircuitIcon
+    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon, MenuIcon, BotIcon, MagicWandIcon, BrainCircuitIcon, LockIcon
 };
 
 export const CATEGORY_ICON_MAP: Record<ActivityCategory, React.FC<React.SVGProps<SVGSVGElement>>> = {
@@ -179,4 +175,22 @@ export const CATEGORY_ICON_MAP: Record<ActivityCategory, React.FC<React.SVGProps
     [ActivityCategory.Travel]: PlaneIcon,
     [ActivityCategory.Lodging]: BedDoubleIcon,
     [ActivityCategory.Other]: MapPinIcon,
+};
+
+export const TIER_LIMITS: Record<SubscriptionTier, { monthlyPlans: number; savedTrips: number; allowHiddenGems: boolean }> = {
+    'Explorer': {
+        monthlyPlans: 2,
+        savedTrips: 3,
+        allowHiddenGems: false,
+    },
+    'Voyager': {
+        monthlyPlans: Infinity,
+        savedTrips: Infinity,
+        allowHiddenGems: true,
+    },
+    'Globetrotter': {
+        monthlyPlans: Infinity,
+        savedTrips: Infinity,
+        allowHiddenGems: true,
+    }
 };

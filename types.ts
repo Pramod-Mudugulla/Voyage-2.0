@@ -1,3 +1,4 @@
+
 export enum PlanType {
     DestinationOnly = 'DestinationOnly',
     FullTrip = 'FullTrip',
@@ -182,6 +183,15 @@ export interface UserProfile {
     profilePicUrl: string;
 }
 
+export type SubscriptionTier = 'Explorer' | 'Voyager' | 'Globetrotter';
+
+export interface UserUsage {
+    plansGenerated: number;
+    lastResetMonth: string; // Format: "YYYY-MM"
+}
+
 export interface User extends UserProfile {
     id: string;
+    tier: SubscriptionTier;
+    usage: UserUsage;
 }

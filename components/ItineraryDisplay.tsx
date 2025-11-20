@@ -61,58 +61,59 @@ const Sidebar: React.FC<{
     ] as const;
 
     return (
-        <div className="p-5 flex flex-col h-full">
-            <div className="flex-shrink-0 mb-6">
-                <h3 className="font-bold text-xl text-light-text-primary dark:text-dark-text-primary mb-4 flex items-center gap-2">
+        <div className="p-4 sm:p-5 flex flex-col gap-6 w-full">
+            {/* Trip Summary Card */}
+            <div>
+                 <h3 className="font-bold text-lg text-light-text-primary dark:text-dark-text-primary mb-3 flex items-center gap-2">
                     <ICONS.BookOpenIcon className="w-5 h-5"/>
                     Trip Summary
                 </h3>
                 <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-xl border-2 border-light-text-primary/20 dark:border-dark-text-primary/20 p-4 space-y-4">
-                     <div>
-                        <p className="text-xs font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-wider mb-1">Destinations</p>
-                        <p className="font-bold text-light-text-primary dark:text-dark-text-primary leading-snug">{destinations}</p>
+                     <div className="space-y-1">
+                        <p className="text-[10px] font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-widest">Destinations</p>
+                        <p className="font-bold text-sm text-light-text-primary dark:text-dark-text-primary leading-relaxed break-words">{destinations}</p>
                      </div>
                      
                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                             <p className="text-xs font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-wider mb-1">Duration</p>
-                             <p className="font-bold text-light-text-primary dark:text-dark-text-primary">{duration} Days</p>
+                        <div className="space-y-1">
+                             <p className="text-[10px] font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-widest">Duration</p>
+                             <p className="font-bold text-sm text-light-text-primary dark:text-dark-text-primary">{duration} Days</p>
                         </div>
-                        <div>
-                             <p className="text-xs font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-wider mb-1">Travelers</p>
-                             <p className="font-bold text-light-text-primary dark:text-dark-text-primary">{itinerary.people} Person{itinerary.people > 1 ? 's' : ''}</p>
+                        <div className="space-y-1">
+                             <p className="text-[10px] font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-widest">Travelers</p>
+                             <p className="font-bold text-sm text-light-text-primary dark:text-dark-text-primary">{itinerary.people} Person{itinerary.people > 1 ? 's' : ''}</p>
                         </div>
                      </div>
 
-                     <div>
-                        <p className="text-xs font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-wider mb-1">Travel Mode</p>
-                        <p className="font-bold text-light-text-primary dark:text-dark-text-primary leading-snug break-words">{travelMode}</p>
+                     <div className="space-y-1">
+                        <p className="text-[10px] font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-widest">Travel Mode</p>
+                        <p className="font-bold text-sm text-light-text-primary dark:text-dark-text-primary leading-relaxed break-words">{travelMode}</p>
                      </div>
 
                      <div className="pt-3 border-t-2 border-light-text-primary/10 dark:border-dark-text-primary/10">
-                        <p className="text-xs font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-wider mb-1">Est. Total Cost</p>
-                        <p className="text-2xl font-black text-accent dark:text-dark-accent tracking-tight">
+                        <p className="text-[10px] font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-widest mb-1">Est. Total Cost</p>
+                        <p className="text-xl font-black text-accent dark:text-dark-accent tracking-tight">
                             {currencySymbol}{itinerary.summary.totalEstimatedCost.toLocaleString()}
                         </p>
                      </div>
                 </div>
             </div>
             
-            <div className="flex-grow overflow-y-auto -mx-2 px-2 custom-scrollbar">
-                <nav className="space-y-1.5">
-                    {navItems.map(item => (
-                        <NavItem 
-                            key={item.id} 
-                            active={activeView === item.id} 
-                            onClick={() => setActiveView(item.id)} 
-                            icon={item.icon} 
-                            label={item.label} 
-                        />
-                    ))}
-                </nav>
-            </div>
+            {/* Navigation */}
+            <nav className="space-y-2">
+                {navItems.map(item => (
+                    <NavItem 
+                        key={item.id} 
+                        active={activeView === item.id} 
+                        onClick={() => setActiveView(item.id)} 
+                        icon={item.icon} 
+                        label={item.label} 
+                    />
+                ))}
+            </nav>
 
-            <div className="flex-shrink-0 pt-4 mt-4 border-t-2 border-light-text-primary/20 dark:border-dark-text-primary/20 space-y-3">
+            {/* Actions */}
+            <div className="pt-4 border-t-2 border-light-text-primary/20 dark:border-dark-text-primary/20 space-y-3">
                  <Button onClick={onShare} variant="secondary" className="w-full justify-start px-4">
                     {copied ? <ICONS.CheckIcon className="w-5 h-5 mr-3" /> : <ICONS.ShareIcon className="w-5 h-5 mr-3" />}
                     <span>{copied ? 'Link Copied!' : 'Share Itinerary'}</span>
@@ -877,7 +878,7 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
                     </div>
                 </main>
 
-                <aside className="hidden md:flex md:col-span-1 lg:col-span-1 sticky top-24 h-[calc(100vh-8rem)] bg-light-card-bg dark:bg-dark-card-bg rounded-2xl border-2 border-light-text-primary dark:border-dark-text-primary flex-col shadow-[4px_4px_0px_#1E293B] dark:shadow-[4px_4px_0px_#F0F8FF] overflow-hidden self-start no-print">
+                <aside className="hidden md:flex md:col-span-1 lg:col-span-1 sticky top-24 max-h-[calc(100vh-8rem)] bg-light-card-bg dark:bg-dark-card-bg rounded-2xl border-2 border-light-text-primary dark:border-dark-text-primary flex-col shadow-[4px_4px_0px_#1E293B] dark:shadow-[4px_4px_0px_#F0F8FF] overflow-y-auto custom-scrollbar self-start no-print">
                      <Sidebar 
                         itinerary={itinerary} 
                         activeView={activeView} 

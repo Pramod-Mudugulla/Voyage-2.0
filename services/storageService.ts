@@ -1,4 +1,7 @@
-import { Itinerary, AppSettings } from '../types';
+
+import { Itinerary, AppSettings, User } from '../types';
+import { getCurrentUser } from './authService'; // We need to know the user's tier
+import { TIER_LIMITS } from '../constants';
 
 // This service is now refactored to simulate asynchronous API calls to a backend.
 // In a real application, the Promise and setTimeout would be replaced with fetch() calls.
@@ -54,16 +57,28 @@ export const getSavedTrips = (): Promise<Itinerary[]> => {
 };
 
 export const saveTrip = (newTrip: Itinerary): Promise<Itinerary> => {
-    return new Promise((resolve, reject) => {
-        setTimeout(() => {
+    return new Promise(async (resolve, reject) => {
+        // We simulate an async check for limits here
+        setTimeout(async () => {
             const userId = getCurrentUserId();
             if (!userId) {
                 return reject(new Error("User not authenticated."));
             }
+            
+            const user = await getCurrentUser();
             const db = getFullTripDB();
             const userTrips = db[userId] || [];
             
+            // Check limits if it's a NEW trip (not an update)
             const existingIndex = userTrips.findIndex(trip => trip.id === newTrip.id);
+            
+            if (existingIndex === -1 && user) {
+                const limit = TIER_LIMITS[user.tier].savedTrips;
+                if (userTrips.length >= limit) {
+                     return reject(new Error(`You have reached the limit of ${limit} saved trips for the ${user.tier} plan. Please upgrade or delete old trips.`));
+                }
+            }
+            
             if (existingIndex > -1) {
                 userTrips[existingIndex] = newTrip;
             } else {
