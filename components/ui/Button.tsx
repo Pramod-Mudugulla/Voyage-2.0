@@ -1,13 +1,12 @@
-
 import React from 'react';
+import { motion } from 'framer-motion';
 
 type ButtonProps = {
-    variant?: 'primary' | 'secondary' | 'outline';
+    variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
     size?: 'sm' | 'md' | 'lg';
-    as?: 'button' | 'a';
 } & (
-    React.ButtonHTMLAttributes<HTMLButtonElement> & { as?: 'button' } |
-    React.AnchorHTMLAttributes<HTMLAnchorElement> & { as: 'a' }
+    ({ as?: 'button' } & React.ComponentProps<typeof motion.button>) |
+    ({ as: 'a' } & React.ComponentProps<typeof motion.a>)
 );
 
 
@@ -19,37 +18,49 @@ const Button: React.FC<ButtonProps> = ({
     as = 'button',
     ...props
 }) => {
-    const baseStyles = 'inline-flex items-center justify-center font-semibold rounded-xl focus:outline-none focus:ring-4 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed tracking-wide';
+    const baseStyles = 'inline-flex items-center justify-center font-bold rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-light-bg dark:focus-visible:ring-offset-dark-bg transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed tracking-wide border-2 border-light-text-primary dark:border-dark-text-primary shadow-[4px_4px_0px_#1E293B] dark:shadow-[4px_4px_0px_#F0F8FF] hover:shadow-[2px_2px_0px_#1E293B] dark:hover:shadow-[2px_2px_0px_#F0F8FF] active:shadow-none disabled:shadow-[4px_4px_0px_#94A3B8] dark:disabled:shadow-[4px_4px_0px_#475569]';
 
     const variantStyles = {
-        primary: 'bg-accent-blue text-white hover:bg-opacity-90 focus:ring-accent-blue/30',
-        secondary: 'bg-light-divider/60 text-light-text-primary hover:bg-light-divider focus:ring-gray-500/30 dark:bg-dark-card-bg dark:text-dark-text-primary dark:hover:bg-dark-divider focus:ring-gray-400/20',
-        outline: 'bg-transparent border border-light-divider text-light-text-secondary hover:bg-light-divider/50 focus:ring-gray-500/30 dark:border-dark-divider dark:text-dark-text-secondary dark:hover:bg-dark-card-bg',
+        primary: 'bg-accent text-light-text-primary hover:bg-accent-hover focus-visible:ring-accent dark:bg-dark-accent dark:text-light-text-primary dark:hover:bg-dark-accent-hover dark:focus-visible:ring-dark-accent',
+        secondary: 'bg-light-card-bg text-light-text-primary hover:bg-light-divider/80 focus-visible:ring-light-text-secondary/50 dark:bg-dark-card-bg dark:text-dark-text-primary dark:hover:bg-dark-divider/80 dark:focus-visible:ring-dark-text-secondary/50',
+        outline: 'bg-transparent border-2 border-light-text-primary text-light-text-primary hover:bg-light-divider/50 focus-visible:ring-light-text-secondary/50 dark:border-dark-text-primary dark:text-dark-text-primary dark:hover:bg-dark-divider/50 dark:focus-visible:ring-dark-text-secondary/50',
+        ghost: 'bg-transparent text-light-text-primary hover:bg-light-divider/50 focus-visible:ring-light-text-secondary/50 dark:text-dark-text-primary dark:hover:bg-dark-divider/50 dark:focus-visible:ring-dark-text-secondary/50 shadow-none border-transparent dark:shadow-none',
     };
 
     const sizeStyles = {
-        sm: 'px-4 py-2 text-sm',
-        md: 'px-5 py-2.5 text-base',
-        lg: 'px-8 py-4 text-lg',
+        sm: 'px-4 py-1.5 text-sm',
+        md: 'px-6 py-2.5 text-base',
+        lg: 'px-8 py-3.5 text-lg',
     };
 
     const combinedClassName = `${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${className}`;
+    
+    const motionProps = {
+        whileHover: { y: -2, x: -2 },
+        whileTap: { y: 2, x: 2 },
+        transition: { type: 'spring' as const, stiffness: 500, damping: 20 },
+    };
 
     if (as === 'a') {
         return (
-            <a className={combinedClassName} {...(props as React.AnchorHTMLAttributes<HTMLAnchorElement>)}>
+            <motion.a
+                className={combinedClassName}
+                {...motionProps}
+                {...(props as React.ComponentProps<typeof motion.a>)}
+            >
                 {children}
-            </a>
+            </motion.a>
         );
     }
 
     return (
-        <button
+        <motion.button
             className={combinedClassName}
-            {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
+            {...motionProps}
+            {...(props as React.ComponentProps<typeof motion.button>)}
         >
             {children}
-        </button>
+        </motion.button>
     );
 };
 

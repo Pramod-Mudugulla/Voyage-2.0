@@ -1,4 +1,4 @@
-// FIX: Removed self-import of 'PlanType' which was causing a conflict with its own declaration.
+
 export enum PlanType {
     DestinationOnly = 'DestinationOnly',
     FullTrip = 'FullTrip',
@@ -22,7 +22,8 @@ export enum RentalVehicle {
 export enum LocalCommute {
     PublicTransport = 'PublicTransport',
     Walking = 'Walking',
-    Cycling = 'Cycling'
+    Cycling = 'Cycling',
+    PrivateVehicle = 'PrivateVehicle'
 }
 
 export enum ActivityCategory {
@@ -56,7 +57,7 @@ export interface TripPlanForm {
     origin?: string;
     destinations: MultiCityDestination[];
     interCityTravel?: InterCityTravel;
-    budget: number;
+    budget?: number;
     currency: string;
     people: number;
     childrenCount: number;
@@ -70,6 +71,7 @@ export interface TripPlanForm {
     localCommute: LocalCommute[];
     pace: Pace;
     quality: Quality;
+    rooms: number;
     interests: string[];
     dietaryPreferences: string[];
     activityPreferences: string[];
@@ -83,7 +85,8 @@ export interface Location {
 }
 
 export interface Event {
-    time: string;
+    startTime: string;
+    endTime?: string;
     title: string;
     description: string;
     category: ActivityCategory;
@@ -101,7 +104,7 @@ export interface DailyPlan {
 }
 
 export interface TravelDetail {
-    type: 'Flight' | 'Train' | 'Bus' | 'Rental';
+    type: 'Flight' | 'Train' | 'Bus' | 'Rental' | 'Ship' | 'Car';
     details: string;
     bookingLink: string;
     cost: number;
@@ -180,6 +183,80 @@ export interface UserProfile {
     profilePicUrl: string;
 }
 
+export type SubscriptionTier = 'Explorer' | 'Voyager' | 'Globetrotter';
+export type UserRole = 'traveler' | 'host';
+
+export interface UserUsage {
+    plansGenerated: number;
+    lastResetMonth: string; // Format: "YYYY-MM"
+}
+
 export interface User extends UserProfile {
     id: string;
+    tier: SubscriptionTier;
+    role: UserRole;
+    usage: UserUsage;
+}
+
+export interface PackageStats {
+    views: number;
+    bookingsCount: number;
+    revenue: number;
+    averageRating: number;
+    interestCount: number; // "Saved" or "Wishlisted"
+}
+
+export interface TravelPackage {
+    id: string;
+    hostId: string;
+    hostName: string;
+    title: string;
+    description: string;
+    price: number;
+    currency: string;
+    coverImage: string;
+    galleryImages: string[]; // Additional media
+    destinations: string[];
+    durationDays: number;
+    
+    // Logistics
+    startDate?: string;
+    endDate?: string;
+    isRecurring: boolean;
+    capacity: {
+        min: number;
+        max: number;
+        current: number;
+    };
+    
+    // Inclusions/Exclusions
+    inclusions: string[];
+    exclusions: string[];
+    
+    itinerary: Itinerary;
+    published: boolean;
+    tags: string[]; // e.g., "Adventure", "Luxury"
+    
+    stats: PackageStats;
+    createdAt: string;
+}
+
+export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed';
+
+export interface Booking {
+    id: string;
+    packageId: string;
+    packageTitle: string;
+    hostId: string;
+    travelerId: string;
+    travelerName: string;
+    travelerEmail: string;
+    travelerProfilePic: string;
+    bookingDate: string;
+    travelDate: string;
+    status: BookingStatus;
+    totalAmount: number;
+    currency: string;
+    peopleCount: number;
+    notes?: string;
 }

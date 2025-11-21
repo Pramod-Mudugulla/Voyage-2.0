@@ -1,5 +1,5 @@
-import { PlanType, InterCityTravel, RentalVehicle, LocalCommute, ActivityCategory, Pace, Quality } from './types';
-// FIX: Add GoogleIcon, EyeIcon, and EyeOffIcon to the import to make them available for use in other components.
+
+import { PlanType, InterCityTravel, RentalVehicle, LocalCommute, ActivityCategory, Pace, Quality, SubscriptionTier } from './types';
 import { 
     CalendarIcon, UsersIcon, MapPinIcon, SunIcon, DollarSignIcon, PlaneIcon, TrainIcon, BusIcon, CarIcon, BikeIcon, 
     FootprintsIcon, BuildingIcon, UtensilsIcon, SparklesIcon, ShareIcon, CopyIcon, SettingsIcon, LogOutIcon, BookOpenIcon, 
@@ -8,8 +8,10 @@ import {
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
     PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon,
-    GoogleIcon, EyeIcon, EyeOffIcon
+    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon, MenuIcon, BotIcon, MagicWandIcon, BrainCircuitIcon, LockIcon,
+    BriefcaseIcon
 } from './components/icons/Icons';
+import { LoadingIllustration1, LoadingIllustration2, LoadingIllustration3, LoadingIllustration4 } from './components/icons/Illustrations';
 import React from 'react';
 
 export const PLAN_TYPES = [
@@ -19,23 +21,24 @@ export const PLAN_TYPES = [
 ];
 
 export const INTER_CITY_TRAVEL_MODES = [
-    { value: InterCityTravel.Flight, label: 'Flight', icon: React.createElement(PlaneIcon) },
-    { value: InterCityTravel.Train, label: 'Train', icon: React.createElement(TrainIcon) },
-    { value: InterCityTravel.Bus, label: 'Bus', icon: React.createElement(BusIcon) },
-    { value: InterCityTravel.Car, label: 'Self-Drive', icon: React.createElement(CarIcon) },
-    { value: InterCityTravel.Ship, label: 'Ship / Ferry', icon: React.createElement(ShipIcon) },
+    { value: InterCityTravel.Flight, label: 'Flight', icon: PlaneIcon },
+    { value: InterCityTravel.Train, label: 'Train', icon: TrainIcon },
+    { value: InterCityTravel.Bus, label: 'Bus', icon: BusIcon },
+    { value: InterCityTravel.Car, label: 'Self-Drive', icon: CarIcon },
+    { value: InterCityTravel.Ship, label: 'Ship / Ferry', icon: ShipIcon },
 ];
 
 export const RENTAL_VEHICLES = [
-    { value: RentalVehicle.None, label: 'None', icon: React.createElement(XIcon, { className: 'w-5 h-5' }) },
-    { value: RentalVehicle.Car, label: 'Car', icon: React.createElement(CarIcon) },
-    { value: RentalVehicle.Motorbike, label: 'Motorbike', icon: React.createElement(BikeIcon) },
+    { value: RentalVehicle.None, label: 'None', icon: XIcon },
+    { value: RentalVehicle.Car, label: 'Car', icon: CarIcon },
+    { value: RentalVehicle.Motorbike, label: 'Motorbike', icon: BikeIcon },
 ];
 
 export const LOCAL_COMMUTE_MODES = [
-    { value: LocalCommute.PublicTransport, label: 'Public Transport', icon: React.createElement(BusIcon) },
-    { value: LocalCommute.Walking, label: 'Walking', icon: React.createElement(FootprintsIcon) },
-    { value: LocalCommute.Cycling, label: 'Cycling', icon: React.createElement(BikeIcon) },
+    { value: LocalCommute.PublicTransport, label: 'Public Transport', icon: BusIcon },
+    { value: LocalCommute.Walking, label: 'Walking', icon: FootprintsIcon },
+    { value: LocalCommute.Cycling, label: 'Cycling', icon: BikeIcon },
+    { value: LocalCommute.PrivateVehicle, label: 'Private Vehicle', icon: CarIcon },
 ];
 
 export const MOODS = [
@@ -67,29 +70,29 @@ export const QUALITY_OPTIONS = [
 ];
 
 export const INTERESTS = [
-    { value: 'History & Culture', icon: React.createElement(LandmarkIcon) },
-    { value: 'Art & Museums', icon: React.createElement(PaletteIcon) },
-    { value: 'Nature & Outdoors', icon: React.createElement(MountainIcon) },
-    { value: 'Nightlife', icon: React.createElement(MoonIcon) },
-    { value: 'Shopping', icon: React.createElement(ShoppingBagIcon) },
-    { value: 'Sports & Fitness', icon: React.createElement(DumbbellIcon) },
+    { value: 'History & Culture', icon: LandmarkIcon },
+    { value: 'Art & Museums', icon: PaletteIcon },
+    { value: 'Nature & Outdoors', icon: MountainIcon },
+    { value: 'Nightlife', icon: MoonIcon },
+    { value: 'Shopping', icon: ShoppingBagIcon },
+    { value: 'Sports & Fitness', icon: DumbbellIcon },
 ];
 
 export const DIETARY_PREFERENCES = [
-    { value: 'Vegetarian', icon: React.createElement(LeafIcon) },
-    { value: 'Vegan', icon: React.createElement(LeafIcon) },
-    { value: 'Gluten-Free', icon: React.createElement(UtensilsCrossIcon) },
+    { value: 'Vegetarian', icon: LeafIcon },
+    { value: 'Vegan', icon: LeafIcon },
+    { value: 'Gluten-Free', icon: UtensilsCrossIcon },
 ];
 
 export const POPULAR_ACTIVITIES = [
-    { value: 'Hiking', icon: React.createElement(HikingIcon) },
-    { value: 'Kayaking', icon: React.createElement(KayakingIcon) },
-    { value: 'Scuba Diving', icon: React.createElement(DivingMaskIcon) },
-    { value: 'Paragliding', icon: React.createElement(ParaglidingIcon) },
-    { value: 'Surfing', icon: React.createElement(SurfingIcon) },
-    { value: 'Skiing / Snowboarding', icon: React.createElement(SkiingIcon) },
-    { value: 'Yoga & Wellness', icon: React.createElement(YogaIcon) },
-    { value: 'City Tours', icon: React.createElement(CityscapeIcon) },
+    { value: 'Hiking', icon: HikingIcon },
+    { value: 'Kayaking', icon: KayakingIcon },
+    { value: 'Scuba Diving', icon: DivingMaskIcon },
+    { value: 'Paragliding', icon: ParaglidingIcon },
+    { value: 'Surfing', icon: SurfingIcon },
+    { value: 'Skiing / Snowboarding', icon: SkiingIcon },
+    { value: 'Yoga & Wellness', icon: YogaIcon },
+    { value: 'City Tours', icon: CityscapeIcon },
 ];
 
 
@@ -109,12 +112,12 @@ export const getCurrencySymbol = (currencyCode: string): string => {
 };
 
 export const ACTIVITY_FILTERS = [
-    { value: ActivityCategory.All, label: 'All', icon: React.createElement(FilterIcon) },
-    { value: ActivityCategory.Dining, label: 'Dining', icon: React.createElement(UtensilsIcon) },
-    { value: ActivityCategory.Activity, label: 'Activity', icon: React.createElement(SparklesIcon) },
-    { value: ActivityCategory.Travel, label: 'Travel', icon: React.createElement(PlaneIcon) },
-    { value: ActivityCategory.Lodging, label: 'Lodging', icon: React.createElement(BuildingIcon) },
-    { value: ActivityCategory.Other, label: 'Other', icon: React.createElement(MapPinIcon) },
+    { value: ActivityCategory.All, label: 'All', icon: FilterIcon },
+    { value: ActivityCategory.Dining, label: 'Dining', icon: UtensilsIcon },
+    { value: ActivityCategory.Activity, label: 'Activity', icon: SparklesIcon },
+    { value: ActivityCategory.Travel, label: 'Travel', icon: PlaneIcon },
+    { value: ActivityCategory.Lodging, label: 'Lodging', icon: BedDoubleIcon },
+    { value: ActivityCategory.Other, label: 'Other', icon: MapPinIcon },
 ];
 
 export const POPULAR_DESTINATIONS = [
@@ -134,16 +137,27 @@ export const POPULAR_DESTINATIONS = [
   'Reykjavik, Iceland',
 ];
 
-
-// FIX: Replaced JSX with React.createElement to be compatible with a .ts file extension.
-export const VOYAGE_LOGO_ICON = React.createElement(
-    'svg',
-    { viewBox: "0 0 100 100", fill: "currentColor", xmlns: "http://www.w3.org/2000/svg", className: "w-full h-full" },
-    React.createElement('path', { d: "M50 0C22.38 0 0 22.38 0 50s22.38 50 50 50 50-22.38 50-50S77.62 0 50 0zm0 90C27.91 90 10 72.09 10 50S27.91 10 50 10s40 17.91 40 40-17.91 40-40 40z" }),
-    React.createElement('path', { d: "M50 20l-5 10h10L50 20zM60 35l-10 20-10-20h-5l15 30 15-30h-5zM45 70l5-10 5 10h-10z" })
+export const VoyageLogoIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
+    React.createElement('svg', {
+        viewBox: "0 0 100 100",
+        fill: "currentColor",
+        xmlns: "http://www.w3.org/2000/svg",
+        className: "w-full h-full",
+        ...props
+    },
+        React.createElement('path', { d: "M50 0C22.38 0 0 22.38 0 50s22.38 50 50 50 50-22.38 50-50S77.62 0 50 0zm0 90C27.91 90 10 72.09 10 50S27.91 10 50 10s40 17.91 40 40-17.91 40-40 40z" }),
+        React.createElement('path', { d: "M50 20l-5 10h10L50 20zM60 35l-10 20-10-20h-5l15 30 15-30h-5zM45 70l5-10 5 10h-10z" })
+    )
 );
 
-// FIX: Add GoogleIcon, EyeIcon, and EyeOffIcon to the ICONS object.
+export const LOADING_STEPS = [
+    { text: "Packing our bags with ideas...", illustration: LoadingIllustration1 },
+    { text: "Charting the course on our secret map...", illustration: LoadingIllustration2 },
+    { text: "Checking the weather forecast...", illustration: LoadingIllustration3 },
+    { text: "Drawing up your travel blueprint...", illustration: LoadingIllustration4 },
+];
+
+
 export const ICONS = {
     CalendarIcon, UsersIcon, MapPinIcon, SunIcon, DollarSignIcon, PlaneIcon, TrainIcon, BusIcon, CarIcon, BikeIcon,
     FootprintsIcon, BuildingIcon, UtensilsIcon, SparklesIcon, ShareIcon, CopyIcon, SettingsIcon, LogOutIcon, BookOpenIcon,
@@ -152,14 +166,33 @@ export const ICONS = {
     LeafIcon, UtensilsCrossIcon,
     HikingIcon, KayakingIcon, DivingMaskIcon, ParaglidingIcon, SurfingIcon, SkiingIcon, YogaIcon,
     PrintIcon, SuitcaseIcon, GemIcon, StarIcon, MessageSquareIcon, ShipIcon,
-    GoogleIcon, EyeIcon, EyeOffIcon
+    GoogleIcon, EyeIcon, EyeOffIcon, CheckIcon, EditIcon, LoaderIcon, MenuIcon, BotIcon, MagicWandIcon, BrainCircuitIcon, LockIcon,
+    BriefcaseIcon
 };
 
-export const CATEGORY_ICON_MAP: Record<ActivityCategory, React.ReactElement> = {
-    [ActivityCategory.All]: React.createElement(FilterIcon),
-    [ActivityCategory.Dining]: React.createElement(UtensilsIcon),
-    [ActivityCategory.Activity]: React.createElement(SparklesIcon),
-    [ActivityCategory.Travel]: React.createElement(PlaneIcon),
-    [ActivityCategory.Lodging]: React.createElement(BuildingIcon),
-    [ActivityCategory.Other]: React.createElement(MapPinIcon),
+export const CATEGORY_ICON_MAP: Record<ActivityCategory, React.FC<React.SVGProps<SVGSVGElement>>> = {
+    [ActivityCategory.All]: FilterIcon,
+    [ActivityCategory.Dining]: UtensilsIcon,
+    [ActivityCategory.Activity]: SparklesIcon,
+    [ActivityCategory.Travel]: PlaneIcon,
+    [ActivityCategory.Lodging]: BedDoubleIcon,
+    [ActivityCategory.Other]: MapPinIcon,
+};
+
+export const TIER_LIMITS: Record<SubscriptionTier, { monthlyPlans: number; savedTrips: number; allowHiddenGems: boolean }> = {
+    'Explorer': {
+        monthlyPlans: 2,
+        savedTrips: 3,
+        allowHiddenGems: false,
+    },
+    'Voyager': {
+        monthlyPlans: Infinity,
+        savedTrips: Infinity,
+        allowHiddenGems: true,
+    },
+    'Globetrotter': {
+        monthlyPlans: Infinity,
+        savedTrips: Infinity,
+        allowHiddenGems: true,
+    }
 };
