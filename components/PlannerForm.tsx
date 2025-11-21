@@ -730,7 +730,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         <div className="bg-light-card-bg dark:bg-dark-card-bg p-6 md:p-12 rounded-2xl border border-light-divider dark:border-dark-divider shadow-xl overflow-hidden">
             <ProgressDots current={currentStep} total={totalSteps} />
             
-            <div className="relative min-h-[500px]">
+            <div className="relative">
                 <AnimatePresence initial={false} custom={direction} mode="wait">
                     <motion.div
                         key={currentStep}
