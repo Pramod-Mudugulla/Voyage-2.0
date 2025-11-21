@@ -14,15 +14,15 @@ type ItineraryView = 'itinerary' | 'map' | 'weather' | 'travel_lodging' | 'packi
 const NavItem: React.FC<{ active: boolean; onClick: () => void; icon: React.ReactElement<React.SVGProps<SVGSVGElement>>; label: string; }> = React.memo(({ active, onClick, icon, label }) => (
     <motion.button
         onClick={onClick}
-        className={`flex items-center gap-4 w-full text-left px-4 py-3 rounded-lg transition-all duration-200 text-base font-semibold ${
+        className={`flex items-center gap-3 w-full text-left px-3 py-2 rounded-lg transition-all duration-200 text-sm font-semibold ${
             active 
-                ? 'bg-accent/20 dark:bg-dark-accent/20 text-light-text-primary dark:text-dark-text-primary' 
+                ? 'bg-accent/10 dark:bg-dark-accent/10 text-accent dark:text-dark-accent border border-accent/20 dark:border-dark-accent/20' 
                 : 'text-light-text-secondary dark:text-dark-text-secondary hover:bg-light-bg dark:hover:bg-dark-bg hover:text-light-text-primary dark:hover:text-dark-text-primary'
         }`}
-        whileHover={{ x: 5 }}
-        whileTap={{ scale: 0.95 }}
+        whileHover={{ x: 2 }}
+        whileTap={{ scale: 0.98 }}
     >
-        {React.cloneElement(icon, { className: 'w-6 h-6 flex-shrink-0' })}
+        {React.cloneElement(icon, { className: 'w-4 h-4 flex-shrink-0' })}
         <span>{label}</span>
     </motion.button>
 ));
@@ -34,7 +34,10 @@ const Sidebar: React.FC<{
     onShare: () => void;
     onPrint: () => void;
     copied: boolean;
-}> = ({ itinerary, activeView, setActiveView, onShare, onPrint, copied }) => {
+    onPlanNewTrip: () => void;
+    onSaveAsPackage?: () => void;
+    userRole: 'traveler' | 'host';
+}> = ({ itinerary, activeView, setActiveView, onShare, onPrint, copied, onPlanNewTrip, onSaveAsPackage, userRole }) => {
 
     // Robust destination extraction
     const destinations = itinerary.summary.weatherForecasts && itinerary.summary.weatherForecasts.length > 0
@@ -42,15 +45,6 @@ const Sidebar: React.FC<{
         : 'Multiple Destinations';
 
     const duration = itinerary.dailyItinerary.length;
-    
-    // Extract unique travel modes
-    const uniqueTravelModes = itinerary.travelAndStay.travel 
-        ? Array.from(new Set(itinerary.travelAndStay.travel.map(t => t.type))).filter(Boolean)
-        : [];
-    const travelMode = uniqueTravelModes.length > 0 
-        ? uniqueTravelModes.join(', ') 
-        : (itinerary.travelAndStay.stay.length > 0 ? 'Staycation' : 'Self-Guided');
-
     const currencySymbol = getCurrencySymbol(itinerary.summary.currency);
 
     const navItems = [
@@ -64,67 +58,71 @@ const Sidebar: React.FC<{
     ] as const;
 
     return (
-        <div className="p-4 sm:p-5 flex flex-col gap-6 w-full">
-            {/* Trip Summary Card */}
-            <div>
-                 <h3 className="font-bold text-lg text-light-text-primary dark:text-dark-text-primary mb-3 flex items-center gap-2">
-                    <ICONS.BookOpenIcon className="w-5 h-5"/>
-                    Trip Summary
+        <div className="bg-light-card-bg dark:bg-dark-card-bg rounded-2xl border-2 border-light-text-primary dark:border-dark-text-primary shadow-[8px_8px_0px_#1E293B] dark:shadow-[8px_8px_0px_#F0F8FF] overflow-hidden sticky top-24">
+            {/* Header / Summary Section */}
+            <div className="p-5 bg-light-bg/50 dark:bg-dark-bg/50 border-b-2 border-light-text-primary/10 dark:border-dark-text-primary/10">
+                <h3 className="font-extrabold text-xl text-light-text-primary dark:text-dark-text-primary leading-tight mb-1">
+                    {itinerary.tripTitle}
                 </h3>
-                <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-xl border-2 border-light-text-primary/20 dark:border-dark-text-primary/20 p-4 space-y-4">
-                     <div className="space-y-1">
-                        <p className="text-[10px] font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-widest">Destinations</p>
-                        <p className="font-bold text-sm text-light-text-primary dark:text-dark-text-primary leading-relaxed break-words">{destinations}</p>
-                     </div>
-                     
-                     <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-1">
-                             <p className="text-[10px] font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-widest">Duration</p>
-                             <p className="font-bold text-sm text-light-text-primary dark:text-dark-text-primary">{duration} Days</p>
-                        </div>
-                        <div className="space-y-1">
-                             <p className="text-[10px] font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-widest">Travelers</p>
-                             <p className="font-bold text-sm text-light-text-primary dark:text-dark-text-primary">{itinerary.people} Person{itinerary.people > 1 ? 's' : ''}</p>
-                        </div>
-                     </div>
-
-                     <div className="space-y-1">
-                        <p className="text-[10px] font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-widest">Travel Mode</p>
-                        <p className="font-bold text-sm text-light-text-primary dark:text-dark-text-primary leading-relaxed break-words">{travelMode}</p>
-                     </div>
-
-                     <div className="pt-3 border-t-2 border-light-text-primary/10 dark:border-dark-text-primary/10">
-                        <p className="text-[10px] font-extrabold text-light-text-secondary/80 dark:text-dark-text-secondary/80 uppercase tracking-widest mb-1">Est. Total Cost</p>
-                        <p className="text-xl font-black text-accent dark:text-dark-accent tracking-tight">
-                            {currencySymbol}{itinerary.summary.totalEstimatedCost.toLocaleString()}
-                        </p>
-                     </div>
+                <p className="text-xs font-bold text-light-text-secondary dark:text-dark-text-secondary uppercase tracking-wide mb-4">
+                    {destinations}
+                </p>
+                
+                <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="bg-light-card-bg dark:bg-dark-card-bg p-2 rounded-lg border border-light-text-primary/10 dark:border-dark-text-primary/10 shadow-sm">
+                        <p className="text-[10px] font-bold text-light-text-secondary/70 dark:text-dark-text-secondary/70 uppercase">Total</p>
+                        <p className="text-sm font-black text-accent dark:text-dark-accent">{currencySymbol}{itinerary.summary.totalEstimatedCost.toLocaleString()}</p>
+                    </div>
+                    <div className="bg-light-card-bg dark:bg-dark-card-bg p-2 rounded-lg border border-light-text-primary/10 dark:border-dark-text-primary/10 shadow-sm">
+                         <p className="text-[10px] font-bold text-light-text-secondary/70 dark:text-dark-text-secondary/70 uppercase">Days</p>
+                        <p className="text-sm font-bold text-light-text-primary dark:text-dark-text-primary">{duration}</p>
+                    </div>
+                    <div className="bg-light-card-bg dark:bg-dark-card-bg p-2 rounded-lg border border-light-text-primary/10 dark:border-dark-text-primary/10 shadow-sm">
+                         <p className="text-[10px] font-bold text-light-text-secondary/70 dark:text-dark-text-secondary/70 uppercase">Guests</p>
+                        <p className="text-sm font-bold text-light-text-primary dark:text-dark-text-primary">{itinerary.people}</p>
+                    </div>
                 </div>
             </div>
-            
-            {/* Navigation */}
-            <nav className="space-y-2">
-                {navItems.map(item => (
-                    <NavItem 
-                        key={item.id} 
-                        active={activeView === item.id} 
-                        onClick={() => setActiveView(item.id)} 
-                        icon={item.icon} 
-                        label={item.label} 
-                    />
-                ))}
-            </nav>
 
-            {/* Actions */}
-            <div className="pt-4 border-t-2 border-light-text-primary/20 dark:border-dark-text-primary/20 space-y-3">
-                 <Button onClick={onShare} variant="secondary" className="w-full justify-start px-4">
-                    {copied ? <ICONS.CheckIcon className="w-5 h-5 mr-3" /> : <ICONS.ShareIcon className="w-5 h-5 mr-3" />}
-                    <span>{copied ? 'Link Copied!' : 'Share Itinerary'}</span>
-                </Button>
-                <Button onClick={onPrint} variant="secondary" className="w-full justify-start px-4">
-                    <ICONS.PrintIcon className="w-5 h-5 mr-3" />
-                    <span>Print Itinerary</span>
-                </Button>
+            {/* Navigation */}
+            <div className="p-3">
+                <p className="px-3 text-[10px] font-bold text-light-text-secondary/50 dark:text-dark-text-secondary/50 uppercase tracking-widest mb-2 mt-1">Trip Details</p>
+                <nav className="space-y-1">
+                    {navItems.map(item => (
+                        <NavItem 
+                            key={item.id} 
+                            active={activeView === item.id} 
+                            onClick={() => setActiveView(item.id)} 
+                            icon={item.icon} 
+                            label={item.label} 
+                        />
+                    ))}
+                </nav>
+            </div>
+
+            {/* Actions Footer */}
+            <div className="p-4 bg-light-bg/30 dark:bg-dark-bg/30 border-t-2 border-light-text-primary/10 dark:border-dark-text-primary/10 space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                     <Button onClick={onShare} variant="secondary" size="sm" className="w-full justify-center">
+                        {copied ? <ICONS.CheckIcon className="w-4 h-4 mr-1" /> : <ICONS.ShareIcon className="w-4 h-4 mr-1" />}
+                        <span>{copied ? 'Copied' : 'Share'}</span>
+                    </Button>
+                    <Button onClick={onPrint} variant="secondary" size="sm" className="w-full justify-center">
+                        <ICONS.PrintIcon className="w-4 h-4 mr-1" />
+                        <span>Print</span>
+                    </Button>
+                </div>
+                
+                <div className="pt-2 border-t border-light-text-primary/5 dark:border-dark-text-primary/5 space-y-2">
+                    <Button onClick={onPlanNewTrip} variant="outline" size="sm" className="w-full justify-center">
+                        Plan New Trip
+                    </Button>
+                    {userRole === 'host' && onSaveAsPackage && (
+                         <Button onClick={onSaveAsPackage} size="sm" className="w-full justify-center">
+                            Save as Package
+                        </Button>
+                    )}
+                </div>
             </div>
         </div>
     );
@@ -148,9 +146,11 @@ const ActivityCard: React.FC<{
     onSaveEdit: (instruction: string, newDate?: string) => void;
     isUpdating: boolean;
     updateError: string | null;
+    isFirst: boolean;
+    isLast: boolean;
 }> = React.memo(({ 
     event, date, currencySymbol, isCompact, totalTravelCost, totalLodgingCost, peopleCount = 1,
-    isEditing, onStartEdit, onCancelEdit, onSaveEdit, isUpdating, updateError 
+    isEditing, onStartEdit, onCancelEdit, onSaveEdit, isUpdating, updateError, isFirst, isLast 
 }) => {
     const [editedState, setEditedState] = useState<EditedState | null>(null);
     
@@ -218,24 +218,35 @@ const ActivityCard: React.FC<{
     const IconComponent = CATEGORY_ICON_MAP[event.category] || ICONS.MapPinIcon;
 
     return (
-        <div className="flex gap-4">
-            {/* Timeline */}
-            <div className="flex flex-col items-center">
-                <p className="text-sm font-semibold text-light-text-secondary dark:text-dark-text-secondary h-5 whitespace-nowrap">
-                    {event.startTime}{event.endTime && ` - ${event.endTime}`}
-                </p>
-                <div className="relative w-11 h-11 mt-1">
-                    <div className="absolute inset-0 bg-light-bg dark:bg-dark-bg rounded-full z-0"></div>
-                     <div className="absolute inset-0.5 bg-light-card-bg dark:bg-dark-card-bg rounded-full z-0"></div>
-                    <div className="relative w-full h-full rounded-full bg-light-bg dark:bg-dark-bg flex items-center justify-center text-light-text-primary dark:text-dark-text-primary z-10 border-2 border-light-text-primary dark:border-dark-text-primary">
-                        <IconComponent className="w-5 h-5" />
-                    </div>
+        <div className="flex gap-4 relative">
+            {/* Timeline - Fixed Width w-32 for perfect alignment and text handling */}
+            <div className="flex flex-col items-center w-32 flex-shrink-0 relative">
+                
+                {/* Top Connection Line: Connects top of card to circle center (56px down) */}
+                {!isFirst && (
+                    <div className="absolute top-0 h-[56px] left-1/2 w-0.5 -translate-x-1/2 bg-light-divider dark:bg-dark-divider z-0" />
+                )}
+                
+                {/* Bottom Connection Line: Connects circle center to bottom of card */}
+                {!isLast && (
+                    <div className="absolute top-[56px] bottom-0 left-1/2 w-0.5 -translate-x-1/2 bg-light-divider dark:bg-dark-divider z-0" />
+                )}
+
+                {/* Timestamp Pill - High z-index to mask line */}
+                <div className="relative z-10 mb-2">
+                    <span className="inline-block text-xs font-bold text-light-text-secondary dark:text-dark-text-secondary bg-light-card-bg dark:bg-dark-card-bg px-3 py-1 rounded-full border border-light-divider dark:border-dark-divider shadow-sm whitespace-nowrap">
+                        {event.startTime}{event.endTime && ` - ${event.endTime}`}
+                    </span>
                 </div>
-                <div className="w-0.5 flex-grow bg-light-divider dark:bg-dark-divider my-1"></div>
+
+                {/* Icon Circle - High z-index */}
+                <div className="relative z-10 w-12 h-12 flex items-center justify-center bg-light-card-bg dark:bg-dark-card-bg rounded-full border-2 border-light-text-primary dark:border-dark-text-primary shadow-sm">
+                    <IconComponent className="w-6 h-6 text-accent dark:text-dark-accent" />
+                </div>
             </div>
 
             {/* Content */}
-            <div className="flex-1 pb-8 pt-1 relative">
+            <div className="flex-1 pb-10 pt-1 relative">
                 {!isEditing && (
                     <button
                         onClick={onStartEdit}
@@ -353,7 +364,7 @@ const DayPlanCard: React.FC<{
                 <p className="text-light-text-secondary dark:text-dark-text-secondary mt-1">{plan.dailySummary}</p>
             </div>
              <div className="relative">
-                <div className="absolute left-[21px] top-11 bottom-0 w-0.5 bg-light-divider dark:bg-dark-divider -z-0"></div>
+                {/* Timeline container - lines are now handled internally by ActivityCard for better control */}
                 <div className="space-y-0">
                     {plan.events.map((event, eventIndex) => {
                         const travelDetail = travelEventMap.get(event);
@@ -374,6 +385,8 @@ const DayPlanCard: React.FC<{
                                     onSaveEdit={onSaveEdit}
                                     isUpdating={isUpdating && isEditingThis}
                                     updateError={isEditingThis ? updateError : null}
+                                    isFirst={eventIndex === 0}
+                                    isLast={eventIndex === plan.events.length - 1}
                                 />;
                         }
                     )}
@@ -683,48 +696,139 @@ const PublishPackageModal: React.FC<{
 
     return (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={onClose}>
-            <div className="bg-light-card-bg dark:bg-dark-card-bg rounded-2xl border-2 border-light-text-primary dark:border-dark-text-primary p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
-                <h2 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary mb-4">Publish Package</h2>
-                
-                <div className="space-y-4">
-                    <Input label="Package Price" type="number" value={price} onChange={e => setPrice(Number(e.target.value))} />
-                    <Input label="Cover Image URL" value={coverImage} onChange={e => setCoverImage(e.target.value)} />
-                    
-                    <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="checkbox" checked={isPublished} onChange={e => setIsPublished(e.target.checked)} className="w-5 h-5 accent-accent" />
-                        <span className="text-light-text-primary dark:text-dark-text-primary font-medium">Publish immediately</span>
-                    </label>
-                </div>
+            <div className="bg-light-card-bg dark:bg-dark-card-bg rounded-2xl p-6 w-full max-w-md relative border-2 border-light-text-primary dark:border-dark-text-primary shadow-[8px_8px_0px_#1E293B] dark:shadow-[8px_8px_0px_#F0F8FF]" onClick={e => e.stopPropagation()}>
+                <button onClick={onClose} className="absolute top-4 right-4 p-1 text-light-text-secondary dark:text-dark-text-secondary hover:text-light-text-primary dark:hover:text-dark-text-primary">
+                    <ICONS.XIcon className="w-5 h-5" />
+                </button>
 
-                <div className="flex justify-end gap-3 mt-6">
-                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
-                    <Button onClick={() => onPublish({ price, coverImage, published: isPublished })}>Save Package</Button>
+                <h2 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary mb-6">Save as Package</h2>
+                
+                <div className="space-y-5">
+                     <Input 
+                        label="Set Price" 
+                        type="number" 
+                        value={price} 
+                        onChange={e => setPrice(Number(e.target.value))} 
+                    />
+                    
+                    <Input 
+                        label="Cover Image URL" 
+                        value={coverImage} 
+                        onChange={e => setCoverImage(e.target.value)} 
+                        placeholder="https://..."
+                    />
+
+                    <label className="flex items-center gap-3 cursor-pointer p-3 rounded-lg border-2 border-light-divider dark:border-dark-divider hover:bg-light-bg dark:hover:bg-dark-bg transition-colors">
+                        <input 
+                            type="checkbox" 
+                            checked={isPublished} 
+                            onChange={e => setIsPublished(e.target.checked)} 
+                            className="w-5 h-5 accent-accent rounded"
+                        />
+                        <span className="font-bold text-light-text-primary dark:text-dark-text-primary">Publish Immediately</span>
+                    </label>
+
+                    <div className="pt-4 flex justify-end gap-3">
+                        <Button variant="outline" onClick={onClose}>Cancel</Button>
+                        <Button onClick={() => onPublish({ price, coverImage, published: isPublished })}>
+                            Save Package
+                        </Button>
+                    </div>
                 </div>
             </div>
         </div>
     );
 };
 
+// --- Main Component ---
 
-interface ItineraryDisplayProps {
-    itinerary: Itinerary;
-    onPlanNewTrip: () => void;
-    onUpdateTrip: (updatedTrip: Itinerary) => void;
-    user?: User | null;
-    onSaveAsPackage?: (pkgData: Partial<TravelPackage>) => void;
-}
-
-const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNewTrip, onUpdateTrip, user, onSaveAsPackage }) => {
+const ItineraryDisplay: React.FC<{ 
+    itinerary: Itinerary; 
+    onPlanNewTrip: () => void; 
+    onUpdateTrip: (i: Itinerary) => void; 
+    user: User;
+    onSaveAsPackage?: (pkg: Partial<TravelPackage>) => void;
+}> = ({ itinerary, onPlanNewTrip, onUpdateTrip, user, onSaveAsPackage }) => {
     const [activeView, setActiveView] = useState<ItineraryView>('itinerary');
-    const [copied, setCopied] = useState(false);
-    const [isCompact, setIsCompact] = useState(false);
+    const [isCopied, setIsCopied] = useState(false);
     const [editingEventId, setEditingEventId] = useState<{ dayIndex: number; eventIndex: number } | null>(null);
     const [isUpdating, setIsUpdating] = useState(false);
     const [updateError, setUpdateError] = useState<string | null>(null);
     const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
+    const { addToast } = useToast();
 
-    const currencySymbol = useMemo(() => getCurrencySymbol(itinerary.summary.currency || 'USD'), [itinerary.summary.currency]);
-    const peopleCount = itinerary.people || 1;
+    const handleShare = async () => {
+        const shareData = {
+            title: `Trip to ${itinerary.summary.weatherForecasts?.[0]?.destination || 'Unknown'}`,
+            text: `Check out my trip: ${itinerary.tripTitle}`,
+            url: window.location.href,
+        };
+        try {
+            if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                await navigator.clipboard.writeText(window.location.href);
+                setIsCopied(true);
+                setTimeout(() => setIsCopied(false), 2000);
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    };
+
+    const handlePrint = () => {
+        window.print();
+    };
+
+    const travelEventMap = useMemo(() => {
+        const map = new Map<Event, TravelDetail>();
+        if (!itinerary.travelAndStay?.travel) return map;
+        
+        itinerary.dailyItinerary.forEach(day => {
+            day.events.forEach(event => {
+                if (event.category === ActivityCategory.Travel) {
+                    // Try to match logic: if event description implies a mode, find logical travel detail
+                    // This is a heuristic. For better matching, we'd need IDs.
+                    const match = itinerary.travelAndStay.travel.find(t => 
+                        event.title.includes(t.type) || event.description.includes(t.details)
+                    );
+                    if (match) map.set(event, match);
+                }
+            });
+        });
+        return map;
+    }, [itinerary]);
+
+    const stayEventMap = useMemo(() => {
+         const map = new Map<Event, StayDetail>();
+         if (!itinerary.travelAndStay?.stay) return map;
+         
+         itinerary.dailyItinerary.forEach(day => {
+            day.events.forEach(event => {
+                 if (event.category === ActivityCategory.Lodging) {
+                     // Heuristic matching
+                     const match = itinerary.travelAndStay.stay.find(s => 
+                        event.title.includes(s.name) || event.description.includes(s.name)
+                     );
+                     if (match) map.set(event, match);
+                 }
+            });
+         });
+         return map;
+    }, [itinerary]);
+
+    const categoryCosts = useMemo(() => {
+        const costs: Record<string, number> = {};
+        itinerary.dailyItinerary.forEach(day => {
+            day.events.forEach(event => {
+                if (event.estimatedCost) {
+                     costs[event.category] = (costs[event.category] || 0) + event.estimatedCost;
+                }
+            });
+        });
+        return costs;
+    }, [itinerary]);
+
 
     const handleStartEdit = (dayIndex: number, eventIndex: number) => {
         setEditingEventId({ dayIndex, eventIndex });
@@ -739,227 +843,133 @@ const ItineraryDisplay: React.FC<ItineraryDisplayProps> = ({ itinerary, onPlanNe
     const handleSaveEdit = async (instruction: string, newDate?: string) => {
         if (!editingEventId) return;
         
-        const finalInstruction = instruction.trim() === 'Update the event as specified.' ? "Update this event with the provided details and reschedule accordingly." : instruction;
-
         setIsUpdating(true);
         setUpdateError(null);
 
         try {
             const updatedItinerary = await regenerateEvent(
-                itinerary,
-                editingEventId.dayIndex,
-                editingEventId.eventIndex,
-                finalInstruction,
+                itinerary, 
+                editingEventId.dayIndex, 
+                editingEventId.eventIndex, 
+                instruction,
                 newDate
             );
+            
             onUpdateTrip(updatedItinerary);
-            setEditingEventId(null);
-        } catch (err) {
-            const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred.';
-            setUpdateError(errorMessage);
+            setEditingEventId(null); // Close edit mode on success
+            addToast("Itinerary updated successfully", "success");
+        } catch (error) {
+            console.error("Failed to update event:", error);
+            setUpdateError(error instanceof Error ? error.message : "An unknown error occurred.");
         } finally {
             setIsUpdating(false);
         }
     };
-
-
-    const budgetBreakdown = useMemo(() => {
-        const travelCost = itinerary.travelAndStay.travel.reduce((sum, t) => sum + t.cost, 0);
-        const lodgingCost = itinerary.travelAndStay.stay.reduce((sum, s) => sum + s.cost, 0);
-
-        const people = itinerary.people || 1;
-
-        let diningCost = 0;
-        let activityCost = 0;
-        let otherCost = 0;
-
-        itinerary.dailyItinerary.forEach(day => {
-            day.events.forEach(event => {
-                switch (event.category) {
-                    case ActivityCategory.Dining:
-                        diningCost += event.estimatedCost;
-                        break;
-                    case ActivityCategory.Activity:
-                        activityCost += event.estimatedCost;
-                        break;
-                    case ActivityCategory.Other:
-                        otherCost += event.estimatedCost;
-                        break;
-                    default:
-                        break;
-                }
-            });
-        });
-
-        diningCost *= people;
-        activityCost *= people;
-        otherCost *= people;
-
-        return {
-            Travel: travelCost,
-            Lodging: lodgingCost,
-            Dining: diningCost,
-            Activity: activityCost,
-            Other: otherCost,
-        };
-    }, [itinerary]);
-
-    const travelEventMap = useMemo(() => {
-        const travelEvents = itinerary.dailyItinerary.flatMap(day => day.events.filter(event => event.category === ActivityCategory.Travel));
-        const travelDetails = itinerary.travelAndStay.travel;
+    
+    const handlePublish = (data: { price: number; coverImage: string; published: boolean }) => {
+        if (!onSaveAsPackage) return;
         
-        const map = new Map<Event, TravelDetail>();
-        travelEvents.forEach((event, index) => {
-            if (travelDetails[index]) {
-                map.set(event, travelDetails[index]);
-            }
+        onSaveAsPackage({
+            title: itinerary.tripTitle,
+            description: `A ${itinerary.dailyItinerary.length}-day trip to ${itinerary.summary.weatherForecasts.map(f => f.destination).join(', ')}.`,
+            price: data.price,
+            currency: itinerary.summary.currency,
+            coverImage: data.coverImage,
+            destinations: itinerary.summary.weatherForecasts.map(f => f.destination),
+            durationDays: itinerary.dailyItinerary.length,
+            itinerary: itinerary,
+            published: data.published,
+            inclusions: [], // Default empty, can be edited later
+            exclusions: [],
+            tags: [],
+            galleryImages: [],
         });
-        return map;
-    }, [itinerary]);
-
-    const stayEventMap = useMemo(() => {
-        const map = new Map<Event, StayDetail>();
-        const allEvents = itinerary.dailyItinerary.flatMap(day => day.events);
-        const stayDetails = itinerary.travelAndStay.stay;
-    
-        stayDetails.forEach(stayDetail => {
-            const checkInEvent = allEvents.find(event => 
-                !map.has(event) &&
-                event.category === ActivityCategory.Lodging &&
-                event.title.toLowerCase().includes('check-in') &&
-                event.title.toLowerCase().includes(stayDetail.name.toLowerCase())
-            );
-            if (checkInEvent) {
-                map.set(checkInEvent, stayDetail);
-            }
-        });
-    
-        return map;
-    }, [itinerary]);
-
-
-    const handleShare = () => {
-        navigator.clipboard.writeText(window.location.href).then(() => {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-        });
+        setIsPublishModalOpen(false);
     };
 
-    const handlePrint = () => window.print();
-    
-    const renderActiveView = () => {
-        switch(activeView) {
-            case 'itinerary':
-                return <ItineraryView dailyItinerary={itinerary.dailyItinerary} currencySymbol={currencySymbol} isCompact={isCompact} travelEventMap={travelEventMap} stayEventMap={stayEventMap} peopleCount={peopleCount} editingEventId={editingEventId} isUpdating={isUpdating} updateError={updateError} onStartEdit={handleStartEdit} onCancelEdit={handleCancelEdit} onSaveEdit={handleSaveEdit} />;
-            case 'map':
-                return <MapView dailyItinerary={itinerary.dailyItinerary} />;
-            case 'weather':
-                return <WeatherView forecasts={itinerary.summary.weatherForecasts} />;
-            case 'travel_lodging':
-                return <TravelAndStayView travel={itinerary.travelAndStay.travel} stay={itinerary.travelAndStay.stay} currencySymbol={currencySymbol} />;
-            case 'packing':
-                return <PackingListView packingList={itinerary.packingList} />;
-            case 'feedback':
-                return <FeedbackView itinerary={itinerary} onUpdateTrip={onUpdateTrip} />;
-            case 'budget':
-                return <BudgetTrackerView categoryCosts={budgetBreakdown} totalEstimatedCost={itinerary.summary.totalEstimatedCost} currencySymbol={currencySymbol} />;
-            default:
-                return null;
-        }
-    }
-    
     return (
-        <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-            className="printable-content"
-        >
-            <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-6">
-                <div>
-                    <h2 className="text-4xl md:text-5xl font-extrabold text-light-text-primary dark:text-dark-text-primary tracking-tight">{itinerary.tripTitle}</h2>
-                    <p className="mt-1 text-light-text-secondary dark:text-dark-text-secondary">{itinerary.summary.budgetFeedback}</p>
-                </div>
-                <div className="flex-shrink-0 no-print flex gap-2">
-                     {user?.role === 'host' && onSaveAsPackage && (
-                        <Button onClick={() => setIsPublishModalOpen(true)} className="w-full sm:w-auto">
-                            <ICONS.BriefcaseIcon className="mr-2 w-5 h-5" /> Publish Package
-                        </Button>
-                    )}
-                    <Button onClick={onPlanNewTrip} variant="outline" className="w-full sm:w-auto">Plan a New Trip</Button>
-                </div>
-            </div>
-
-            <div className="md:grid md:grid-cols-3 lg:grid-cols-4 md:gap-8">
-                <main className="md:col-span-2 lg:col-span-3 rounded-2xl bg-light-bg/50 dark:bg-dark-bg/30 min-h-[60vh]">
-                     {/* Mobile Nav */}
-                    <div className="md:hidden p-2 border-b-2 border-light-text-primary/20 dark:border-dark-text-primary/20 no-print">
-                        <div className="flex gap-2 overflow-x-auto hide-scrollbar">
-                           {[
-                                { id: 'itinerary', icon: <ICONS.ListIcon />, label: 'Itinerary' },
-                                { id: 'budget', icon: <ICONS.DollarSignIcon />, label: 'Budget' },
-                                { id: 'packing', icon: <ICONS.SuitcaseIcon />, label: 'Packing' },
-                                { id: 'map', icon: <ICONS.MapIcon />, label: 'Map' },
-                                { id: 'weather', icon: <ICONS.CloudIcon />, label: 'Weather' },
-                                { id: 'travel_lodging', icon: <ICONS.TicketIcon />, label: 'Travel' },
-                                { id: 'feedback', icon: <ICONS.MessageSquareIcon />, label: 'Feedback' },
-                            ].map(item => (
-                                <button key={item.id} onClick={() => setActiveView(item.id as ItineraryView)} className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 text-sm rounded-full transition-colors font-semibold ${activeView === item.id ? 'bg-accent dark:bg-dark-accent text-light-card-bg dark:text-dark-card-bg' : 'bg-light-bg dark:bg-dark-card-bg text-light-text-secondary dark:text-dark-text-secondary'}`}>
-                                    {React.cloneElement(item.icon, { className: 'w-4 h-4' })} {item.label}
-                                </button>
-                            ))}
-                        </div>
+        <div className="max-w-screen-xl mx-auto">
+             {/* Mobile Header for Actions - Only visible on small screens where sidebar drops to bottom */}
+             <div className="lg:hidden mb-6 flex gap-2 overflow-x-auto pb-2">
+                <Button onClick={onPlanNewTrip} size="sm" variant="outline" className="whitespace-nowrap">New Trip</Button>
+                 {user.role === 'host' && onSaveAsPackage && (
+                     <Button onClick={() => setIsPublishModalOpen(true)} size="sm" className="whitespace-nowrap">Save as Package</Button>
+                 )}
+             </div>
+            
+            <div className="flex flex-col lg:flex-row gap-8">
+                {/* Main Content Area */}
+                <div className="flex-grow min-w-0">
+                    <div className="bg-light-bg dark:bg-dark-bg rounded-3xl min-h-[600px]">
+                        {activeView === 'itinerary' && (
+                            <ItineraryView 
+                                dailyItinerary={itinerary.dailyItinerary} 
+                                currencySymbol={getCurrencySymbol(itinerary.summary.currency)} 
+                                isCompact={false}
+                                travelEventMap={travelEventMap}
+                                stayEventMap={stayEventMap}
+                                peopleCount={itinerary.people}
+                                editingEventId={editingEventId}
+                                isUpdating={isUpdating}
+                                updateError={updateError}
+                                onStartEdit={handleStartEdit}
+                                onCancelEdit={handleCancelEdit}
+                                onSaveEdit={handleSaveEdit}
+                            />
+                        )}
+                        {activeView === 'map' && (
+                            <MapView dailyItinerary={itinerary.dailyItinerary} />
+                        )}
+                        {activeView === 'weather' && (
+                            <WeatherView forecasts={itinerary.summary.weatherForecasts} />
+                        )}
+                        {activeView === 'packing' && (
+                             <PackingListView packingList={itinerary.packingList} />
+                        )}
+                         {activeView === 'travel_lodging' && (
+                            <TravelAndStayView 
+                                travel={itinerary.travelAndStay.travel} 
+                                stay={itinerary.travelAndStay.stay} 
+                                currencySymbol={getCurrencySymbol(itinerary.summary.currency)} 
+                            />
+                        )}
+                        {activeView === 'budget' && (
+                            <BudgetTrackerView 
+                                categoryCosts={categoryCosts} 
+                                totalEstimatedCost={itinerary.summary.totalEstimatedCost}
+                                currencySymbol={getCurrencySymbol(itinerary.summary.currency)}
+                            />
+                        )}
+                        {activeView === 'feedback' && (
+                             <FeedbackView itinerary={itinerary} onUpdateTrip={onUpdateTrip} />
+                        )}
                     </div>
-                    {activeView === 'itinerary' && (
-                        <div className="flex justify-end p-4 sm:p-6 sm:pb-0 no-print">
-                             <label className="flex items-center gap-2 cursor-pointer text-sm text-light-text-secondary dark:text-dark-text-secondary">
-                                <span>Compact View</span>
-                                <div className="relative inline-flex items-center cursor-pointer">
-                                    <input type="checkbox" className="sr-only peer" checked={isCompact} onChange={() => setIsCompact(p => !p)} />
-                                    <div className="w-14 h-8 bg-light-divider dark:bg-dark-divider rounded-full peer peer-focus:ring-4 peer-focus:ring-accent/30 dark:peer-focus:ring-dark-accent/30 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:border-light-divider after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-accent dark:peer-checked:bg-dark-accent"></div>
-                                </div>
-                                <span>Expanded View</span>
-                            </label>
-                        </div>
-                    )}
-                    <div className="md:overflow-y-auto">
-                        {renderActiveView()}
-                    </div>
-                </main>
+                </div>
 
-                <aside className="hidden md:flex md:col-span-1 lg:col-span-1 sticky top-24 max-h-[calc(100vh-8rem)] bg-light-card-bg dark:bg-dark-card-bg rounded-2xl border-2 border-light-text-primary dark:border-dark-text-primary flex-col shadow-[4px_4px_0px_#1E293B] dark:shadow-[4px_4px_0px_#F0F8FF] overflow-y-auto custom-scrollbar self-start no-print">
-                     <Sidebar 
+                {/* Sidebar (Desktop) - Moved to the right side */}
+                <div className="w-full lg:w-1/3 xl:w-1/4 flex-shrink-0">
+                    <Sidebar 
                         itinerary={itinerary} 
                         activeView={activeView} 
                         setActiveView={setActiveView} 
-                        onShare={handleShare}
+                        onShare={handleShare} 
                         onPrint={handlePrint}
-                        copied={copied}
+                        copied={isCopied}
+                        onPlanNewTrip={onPlanNewTrip}
+                        onSaveAsPackage={() => setIsPublishModalOpen(true)}
+                        userRole={user.role}
                     />
-                </aside>
+                </div>
             </div>
 
             <PublishPackageModal 
-                isOpen={isPublishModalOpen}
-                onClose={() => setIsPublishModalOpen(false)}
+                isOpen={isPublishModalOpen} 
+                onClose={() => setIsPublishModalOpen(false)} 
+                onPublish={handlePublish} 
                 itinerary={itinerary}
-                onPublish={(data) => {
-                    if(onSaveAsPackage) {
-                        onSaveAsPackage({
-                            ...data,
-                            title: itinerary.tripTitle,
-                            description: itinerary.dailyItinerary[0]?.dailySummary || 'No description', // Fallback
-                            currency: itinerary.summary.currency,
-                            destinations: itinerary.summary.weatherForecasts.map(f => f.destination),
-                            durationDays: itinerary.dailyItinerary.length,
-                            itinerary: itinerary
-                        });
-                        setIsPublishModalOpen(false);
-                    }
-                }}
             />
-        </motion.div>
+        </div>
     );
 };
 
-export default React.memo(ItineraryDisplay);
+export default ItineraryDisplay;

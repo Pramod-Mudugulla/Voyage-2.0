@@ -16,166 +16,216 @@ const TRAVEL_FACTS = [
     "Did you know? You can walk from Russia to the USA in winter across the frozen Bering Strait.",
 ];
 
-const LOADING_LOGS = [
-    "Establishing secure connection...",
-    "Calibrating compass to magnetic north...",
-    "Loading topographical maps...",
-    "Scanning for hidden gems...",
-    "Cross-referencing flight paths...",
-    "Optimizing for luxury and comfort...",
-    "Finalizing itinerary details...",
-    "Ready for takeoff..."
+const LOADING_STEPS = [
+    "Analyzing your travel DNA...",
+    "Scouting hidden gems...",
+    "Checking global weather patterns...",
+    "Negotiating with airlines (virtually)...",
+    "Curating local culinary experiences...",
+    "Optimizing for maximum adventure...",
+    "Finalizing your bespoke itinerary...",
 ];
+
+const FloatingItem: React.FC<{ icon: React.ElementType; top: string; left: string; delay: number; size?: string }> = ({ icon: Icon, top, left, delay, size = "w-12 h-12" }) => (
+    <motion.div
+        className={`absolute ${size} text-light-text-primary/5 dark:text-dark-text-primary/5 pointer-events-none z-0`}
+        style={{ top, left }}
+        initial={{ y: 0, opacity: 0, rotate: 0 }}
+        animate={{ 
+            y: -100,
+            opacity: [0, 0.6, 0],
+            rotate: [0, 15, -15, 0]
+        }}
+        transition={{
+            duration: 10,
+            repeat: Infinity,
+            delay: delay,
+            ease: "easeInOut"
+        }}
+    >
+        <Icon className="w-full h-full" />
+    </motion.div>
+);
 
 const LoadingScreen: React.FC = () => {
     const [factIndex, setFactIndex] = useState(0);
-    const [logIndex, setLogIndex] = useState(0);
+    const [stepIndex, setStepIndex] = useState(0);
+    const [progress, setProgress] = useState(0);
 
     useEffect(() => {
         const factInterval = setInterval(() => {
             setFactIndex((prev) => (prev + 1) % TRAVEL_FACTS.length);
-        }, 5000);
+        }, 4000);
 
-        const logInterval = setInterval(() => {
-            setLogIndex((prev) => (prev + 1) % LOADING_LOGS.length);
-        }, 1500);
+        const stepInterval = setInterval(() => {
+            setStepIndex((prev) => (prev + 1) % LOADING_STEPS.length);
+        }, 2500);
+
+        // Simulate progress
+        const progressInterval = setInterval(() => {
+            setProgress(prev => {
+                if (prev >= 95) return 95; // Hang at 95% until actually done
+                return prev + (Math.random() * 2);
+            });
+        }, 200);
 
         return () => {
             clearInterval(factInterval);
-            clearInterval(logInterval);
+            clearInterval(stepInterval);
+            clearInterval(progressInterval);
         };
     }, []);
 
     return (
-        <div className="relative flex flex-col items-center justify-center min-h-[80vh] w-full overflow-hidden p-4 font-sans">
+        <div className="fixed inset-0 bg-light-bg dark:bg-dark-bg z-[100] flex flex-col items-center justify-center overflow-hidden">
             
-            {/* Terminal Window */}
+            {/* Ambient Background Effects */}
             <motion.div 
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5 }}
-                className="relative z-10 w-full max-w-3xl bg-[#0F172A] border-4 border-light-text-primary dark:border-dark-text-primary rounded-xl shadow-[16px_16px_0px_rgba(249,115,22,0.2)] overflow-hidden flex flex-col"
-            >
-                {/* Title Bar */}
-                <div className="h-10 bg-light-text-primary dark:bg-light-text-primary flex items-center px-4 justify-between shrink-0 border-b-2 border-gray-700">
-                    <div className="flex gap-2">
-                        <div className="w-3 h-3 rounded-full bg-red-500 border border-black/20" />
-                        <div className="w-3 h-3 rounded-full bg-yellow-500 border border-black/20" />
-                        <div className="w-3 h-3 rounded-full bg-green-500 border border-black/20" />
-                    </div>
-                    <div className="font-mono text-xs font-bold text-white tracking-widest flex items-center gap-2">
-                        <VoyageLogoIcon className="w-4 h-4" /> VOYAGE_OS v3.1
-                    </div>
-                    <div className="w-8"></div> {/* Spacer for centering */}
-                </div>
+                animate={{ 
+                    scale: [1, 1.2, 1],
+                    rotate: [0, 45, 0],
+                }}
+                transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute top-[-20%] left-[-10%] w-[60vw] h-[60vw] bg-accent/5 dark:bg-dark-accent/5 rounded-full blur-[120px]"
+            />
+            <motion.div 
+                animate={{ 
+                    scale: [1.2, 1, 1.2],
+                    rotate: [0, -45, 0],
+                }}
+                transition={{ duration: 25, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute bottom-[-20%] right-[-10%] w-[60vw] h-[60vw] bg-blue-500/5 dark:bg-blue-400/5 rounded-full blur-[120px]"
+            />
 
-                {/* Content Area */}
-                <div className="flex flex-col md:flex-row h-[400px]">
+            {/* Floating Travel Icons */}
+            <FloatingItem icon={ICONS.CloudIcon} top="20%" left="10%" delay={0} size="w-16 h-16" />
+            <FloatingItem icon={ICONS.MapPinIcon} top="60%" left="15%" delay={2} />
+            <FloatingItem icon={ICONS.PlaneIcon} top="30%" left="85%" delay={4} size="w-10 h-10" />
+            <FloatingItem icon={ICONS.SuitcaseIcon} top="70%" left="80%" delay={1} />
+            <FloatingItem icon={ICONS.TicketIcon} top="40%" left="20%" delay={6} />
+            <FloatingItem icon={ICONS.CloudIcon} top="80%" left="60%" delay={3} size="w-20 h-20" />
+
+
+            <div className="relative z-10 flex flex-col items-center w-full max-w-2xl px-6">
+                
+                {/* Central Radar/Globe Animation */}
+                <div className="relative w-48 h-48 mb-16 flex items-center justify-center">
+                    {/* Pulsing Rings */}
+                    {[0, 1, 2].map((i) => (
+                         <motion.div
+                            key={i}
+                            className="absolute inset-0 border border-accent/30 dark:border-dark-accent/30 rounded-full"
+                            initial={{ scale: 0.8, opacity: 0 }}
+                            animate={{ scale: 1.8, opacity: 0 }}
+                            transition={{ 
+                                duration: 3, 
+                                repeat: Infinity, 
+                                delay: i * 1,
+                                ease: "easeOut"
+                            }}
+                        />
+                    ))}
                     
-                    {/* Left: Visualizer */}
-                    <div className="w-full md:w-2/3 relative overflow-hidden border-b-4 md:border-b-0 md:border-r-4 border-light-text-primary dark:border-gray-700 bg-sky-900">
-                        {/* Animated Sky */}
+                    {/* Rotating Dashed Orbit */}
+                    <motion.div
+                        className="absolute inset-[-20px] border-2 border-dashed border-light-text-primary/10 dark:border-dark-text-primary/10 rounded-full"
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+                    />
+
+                    {/* Orbiting Plane */}
+                    <motion.div
+                        className="absolute inset-[-20px]"
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
+                    >
+                        <div className="absolute top-1/2 -right-3 -translate-y-1/2 transform rotate-90">
+                             <ICONS.PlaneIcon className="w-6 h-6 text-accent dark:text-dark-accent drop-shadow-lg" />
+                        </div>
+                    </motion.div>
+
+                    {/* Central Logo Container */}
+                    <motion.div 
+                        className="w-28 h-28 bg-light-card-bg dark:bg-dark-card-bg rounded-full flex items-center justify-center shadow-[0_0_30px_rgba(0,0,0,0.1)] border-4 border-light-bg dark:border-dark-bg z-20 relative overflow-hidden"
+                        animate={{ boxShadow: ["0 0 0px rgba(249, 115, 22, 0)", "0 0 30px rgba(249, 115, 22, 0.3)", "0 0 0px rgba(249, 115, 22, 0)"] }}
+                        transition={{ duration: 3, repeat: Infinity }}
+                    >
+                        <VoyageLogoIcon className="w-14 h-14 text-accent dark:text-dark-accent" />
+                        {/* Scanning overlay */}
                         <motion.div 
-                            className="absolute inset-0 bg-gradient-to-b from-sky-900 via-orange-900 to-slate-900"
-                            animate={{ backgroundPosition: ["0% 0%", "0% 100%"] }}
-                            transition={{ duration: 20, repeat: Infinity, repeatType: "reverse" }}
+                            className="absolute inset-0 bg-gradient-to-b from-transparent via-white/20 to-transparent dark:via-white/10"
+                            animate={{ top: ['-100%', '200%'] }}
+                            transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
                         />
-                        
-                        {/* Stars */}
-                        <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(white 1px, transparent 1px)', backgroundSize: '40px 40px' }}></div>
-
-                        {/* Sun/Moon Orbit */}
-                        <motion.div 
-                            className="absolute w-16 h-16 bg-orange-500 rounded-full blur-sm top-1/4 left-1/4"
-                            animate={{ y: [0, -20, 0], opacity: [0.8, 1, 0.8] }}
-                            transition={{ duration: 5, repeat: Infinity }}
-                        />
-
-                        {/* Moving Clouds/Mountains Parallax */}
-                        <div className="absolute bottom-0 w-full h-full flex flex-col justify-end">
-                            {/* Far Mountains */}
-                            <motion.div 
-                                className="w-[200%] h-32 bg-slate-800/50 absolute bottom-10"
-                                animate={{ x: ["0%", "-50%"] }}
-                                transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
-                                style={{ clipPath: 'polygon(0% 100%, 10% 40%, 20% 100%, 30% 20%, 40% 100%, 50% 30%, 60% 100%, 70% 50%, 80% 100%, 90% 10%, 100% 100%)' }}
-                            />
-                            {/* Near Mountains */}
-                            <motion.div 
-                                className="w-[200%] h-20 bg-slate-900 absolute bottom-0"
-                                animate={{ x: ["0%", "-50%"] }}
-                                transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-                                style={{ clipPath: 'polygon(0% 100%, 15% 20%, 25% 100%, 40% 10%, 55% 100%, 70% 40%, 85% 100%, 100% 0%, 100% 100%)' }}
-                            />
-                        </div>
-
-                        {/* Plane */}
-                        <div className="absolute inset-0 flex items-center justify-center z-20">
-                             <motion.div
-                                animate={{ y: [-5, 5, -5], rotate: [0, 1, 0] }}
-                                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                            >
-                                <ICONS.PlaneIcon className="w-16 h-16 text-white drop-shadow-lg transform rotate-90" />
-                                <motion.div 
-                                    className="absolute top-1/2 right-full w-20 h-1 bg-white/30 blur-sm rounded-full"
-                                    animate={{ width: [20, 40, 20], opacity: [0.2, 0.5, 0.2] }}
-                                    transition={{ duration: 1, repeat: Infinity }}
-                                />
-                            </motion.div>
-                        </div>
-
-                        {/* Grid Overlay */}
-                        <div className="absolute inset-0 bg-[linear-gradient(rgba(0,255,0,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(0,255,0,0.05)_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none"></div>
-                    </div>
-
-                    {/* Right: Console */}
-                    <div className="w-full md:w-1/3 bg-slate-950 p-4 font-mono text-sm text-green-500 flex flex-col justify-between">
-                        <div>
-                            <div className="border-b border-green-900/50 pb-2 mb-2 text-xs text-green-700 uppercase">System Logs</div>
-                            <div className="space-y-2">
-                                {LOADING_LOGS.slice(0, logIndex + 1).slice(-6).map((log, i) => (
-                                    <motion.div 
-                                        key={i} 
-                                        initial={{ opacity: 0, x: -10 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        className="flex gap-2"
-                                    >
-                                        <span className="text-green-700">{`>`}</span>
-                                        <span className={i === Math.min(logIndex, 5) ? "text-green-400 font-bold" : "text-green-600"}>{log}</span>
-                                    </motion.div>
-                                ))}
-                                <motion.span 
-                                    animate={{ opacity: [0, 1, 0] }} 
-                                    transition={{ duration: 0.8, repeat: Infinity }} 
-                                    className="inline-block w-2 h-4 bg-green-500 ml-2 align-middle"
-                                />
-                            </div>
-                        </div>
-                        
-                        <div className="mt-4 pt-4 border-t border-green-900/50">
-                            <div className="text-xs text-green-700 uppercase mb-1">Trivia Module</div>
-                            <AnimatePresence mode="wait">
-                                <motion.p 
-                                    key={factIndex}
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    exit={{ opacity: 0 }}
-                                    className="text-xs text-green-400 leading-relaxed"
-                                >
-                                    {TRAVEL_FACTS[factIndex]}
-                                </motion.p>
-                            </AnimatePresence>
-                        </div>
-                    </div>
+                    </motion.div>
                 </div>
 
-                {/* Footer Status Bar */}
-                <div className="h-8 bg-slate-800 flex items-center px-4 justify-between text-xs font-mono text-slate-400">
-                    <div>STATUS: <span className="text-orange-500 animate-pulse">PROCESSING</span></div>
-                    <div>CPU: 42%</div>
-                    <div>MEM: 1024MB</div>
-                </div>
-            </motion.div>
+                {/* Status Text */}
+                 <div className="h-24 flex flex-col items-center justify-start text-center mb-4 w-full">
+                     <AnimatePresence mode="wait">
+                        <motion.h2
+                            key={stepIndex}
+                            initial={{ opacity: 0, y: 20, filter: 'blur(5px)' }}
+                            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                            exit={{ opacity: 0, y: -20, filter: 'blur(5px)' }}
+                            transition={{ duration: 0.4 }}
+                            className="text-2xl md:text-4xl font-extrabold text-light-text-primary dark:text-dark-text-primary font-display tracking-tight"
+                        >
+                            {LOADING_STEPS[stepIndex]}
+                        </motion.h2>
+                     </AnimatePresence>
+                 </div>
+
+                 {/* Flight Path Progress Bar */}
+                 <div className="w-full max-w-md mb-12">
+                     <div className="flex justify-between text-xs font-bold text-light-text-secondary dark:text-dark-text-secondary uppercase tracking-widest mb-2">
+                         <span>Origin</span>
+                         <span>Destination</span>
+                     </div>
+                     <div className="relative h-2 bg-light-divider dark:bg-dark-divider rounded-full overflow-visible">
+                         {/* Filled bar */}
+                         <motion.div 
+                            className="absolute top-0 left-0 h-full bg-accent dark:bg-dark-accent rounded-full"
+                            style={{ width: `${progress}%` }}
+                         />
+                         {/* Plane Marker */}
+                         <motion.div 
+                            className="absolute top-1/2 -translate-y-1/2 z-10"
+                            style={{ left: `${progress}%` }}
+                         >
+                             <div className="bg-light-card-bg dark:bg-dark-card-bg p-1 rounded-full border-2 border-accent dark:border-dark-accent shadow-sm -ml-3">
+                                 <ICONS.PlaneIcon className="w-4 h-4 text-accent dark:text-dark-accent transform rotate-90" />
+                             </div>
+                         </motion.div>
+                     </div>
+                     <div className="text-right mt-2 text-xs font-mono text-light-text-secondary dark:text-dark-text-secondary">
+                         {Math.round(progress)}% COMPLETE
+                     </div>
+                 </div>
+
+                 {/* Fact Card */}
+                 <AnimatePresence mode="wait">
+                    <motion.div
+                        key={factIndex}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -20 }}
+                        transition={{ duration: 0.5 }}
+                        className="bg-light-card-bg/70 dark:bg-dark-card-bg/70 backdrop-blur-lg p-6 rounded-2xl border border-light-text-primary/10 dark:border-dark-text-primary/10 shadow-xl max-w-lg w-full text-center relative overflow-hidden group"
+                    >
+                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-accent via-purple-500 to-accent opacity-70" />
+                        <div className="absolute -right-6 -top-6 w-16 h-16 bg-accent/10 rounded-full blur-xl group-hover:bg-accent/20 transition-colors" />
+                        
+                        <div className="flex items-center justify-center gap-2 mb-3">
+                            <ICONS.SparklesIcon className="w-4 h-4 text-accent dark:text-dark-accent" />
+                            <p className="text-xs font-bold text-accent dark:text-dark-accent uppercase tracking-widest">Travel Trivia</p>
+                        </div>
+                        <p className="text-lg font-medium text-light-text-primary dark:text-dark-text-primary leading-relaxed">
+                            {TRAVEL_FACTS[factIndex]}
+                        </p>
+                    </motion.div>
+                 </AnimatePresence>
+            </div>
         </div>
     );
 };

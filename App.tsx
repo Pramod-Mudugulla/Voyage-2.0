@@ -385,16 +385,20 @@ const App: React.FC = () => {
         switch (view) {
             case 'HOME':
                 content = (
-                    <>
-                        <Hero onPlanTrip={handlePlanNewTrip} />
+                    <div className="space-y-32 pb-32">
+                        <div className="pt-20 md:pt-32 flex justify-center px-4">
+                            <Hero onPlanTrip={handlePlanNewTrip} />
+                        </div>
                         <Suspense fallback={null}>
-                            <PackageBrowser onSelectPackage={(itin) => { handleSelectPackage(itin); }} />
+                            <div id="packages-section">
+                                <PackageBrowser onSelectPackage={(itin) => { handleSelectPackage(itin); }} />
+                            </div>
                             <Features />
                             <HowItWorks />
                             <Testimonials />
                             <Pricing />
                         </Suspense>
-                    </>
+                    </div>
                 );
                 break;
             case 'LOADING':
