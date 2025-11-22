@@ -125,6 +125,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         activityPreferences: [],
         includeUnderratedPlaces: false,
     });
+    
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [direction, setDirection] = useState(1);
     const [customMood, setCustomMood] = useState('');
@@ -140,7 +141,9 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         setFormData(prev => ({ ...prev, currency: defaultCurrency }));
     }, [defaultCurrency]);
     
-    const isTravelIncluded = formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity;
+    const isTravelIncluded = useMemo(() => {
+        return formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity;
+    }, [formData.planType]);
 
     const handleMultiToggle = (field: keyof TripPlanForm, value: string) => {
         setFormData(prev => {
@@ -182,7 +185,13 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        onGeneratePlan(formData);
+        // Clean up origin/interCityTravel if travel is not included
+        const submissionData = { ...formData };
+        if (!isTravelIncluded) {
+            delete submissionData.origin;
+            delete submissionData.interCityTravel;
+        }
+        onGeneratePlan(submissionData);
     };
 
     const addDestination = () => setFormData(prev => ({ ...prev, destinations: [...prev.destinations, { id: Date.now(), name: '' }] }));
@@ -204,8 +213,8 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         const stepToValidate = visibleSteps[currentStep];
 
         if (stepToValidate?.id === 'destination') {
-            if (formData.planType !== PlanType.DestinationOnly && !formData.origin?.trim()) {
-                newErrors.origin = "An origin is required for this trip type.";
+            if (isTravelIncluded && !formData.origin?.trim()) {
+                newErrors.origin = "An origin is required when travel is included.";
             }
             if (formData.destinations.some(d => !d.name.trim())) {
                 newErrors.destinations = "At least one destination is required.";
@@ -223,7 +232,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
         }
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
-    }, [currentStep, formData, aiDecidesBudget]);
+    }, [currentStep, formData, aiDecidesBudget, isTravelIncluded]);
 
     const handleNext = useCallback(() => {
         if (validateStep()) {
@@ -317,7 +326,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                 </div>
                 <div className="max-w-lg mx-auto mt-6 space-y-4">
                     <AnimatePresence>
-                    {(formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity) && (
+                    {isTravelIncluded && (
                         <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} >
                             <AutocompleteInput label="Origin" name="origin" value={formData.origin || ''} onChange={(value) => setFormData(p => ({...p, origin: value}))} placeholder="e.g., New York" error={errors.origin} suggestions={POPULAR_DESTINATIONS} />
                         </motion.div>
@@ -797,7 +806,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
                 <div className="text-left bg-light-bg dark:bg-dark-bg p-4 sm:p-6 rounded-2xl max-w-2xl mx-auto space-y-4 border-2 border-light-text-primary dark:border-dark-text-primary">
                     {(() => {
                         const recapItems = [
-                            { id: 'destination', key: "Setting", value: `${formData.planType !== 'DestinationOnly' ? `${formData.origin} to ` : ''}${formData.destinations.map(d=>d.name).join(', ')}` },
+                            { id: 'destination', key: "Setting", value: `${(formData.planType !== PlanType.DestinationOnly) && formData.origin ? `${formData.origin} to ` : ''}${formData.destinations.map(d=>d.name).join(', ')}` },
                             isTravelIncluded && { id: 'intercity', key: "Main Travel", value: formData.interCityTravel || 'Not specified' },
                             { id: 'dates', key: "Timeline", value: `${formatDate(formData.startDate)} to ${formatDate(formData.endDate) || '...'}` },
                             { id: 'group', key: "Group", value: `${formData.people} ${formData.people > 1 ? 'travelers' : 'traveler'} in ${formData.rooms} ${formData.rooms > 1 ? 'rooms' : 'room'}, ${formData.quality} style` },
@@ -878,7 +887,7 @@ const PlannerForm: React.FC<PlannerFormProps> = ({ onGeneratePlan, isLoading, ap
 
         const destinationErrors: Record<string, string> = {};
         if (isTravelIncluded && !formData.origin?.trim()) {
-            destinationErrors.origin = "An origin is required for this trip type.";
+            destinationErrors.origin = "An origin is required for this trip.";
         }
         if (formData.destinations.some(d => !d.name.trim())) {
             destinationErrors.destinations = "At least one destination is required.";

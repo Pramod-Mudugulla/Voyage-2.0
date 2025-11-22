@@ -4,7 +4,7 @@ import Header from './components/Header';
 import PlannerForm from './components/PlannerForm';
 import LoadingScreen from './components/LoadingScreen';
 import SimpleLoadingScreen from './components/SimpleLoadingScreen';
-import { Itinerary, TripPlanForm, AppSettings, User, UserProfile, SubscriptionTier, TravelPackage } from './types';
+import { Itinerary, TripPlanForm, AppSettings, User, UserProfile, SubscriptionTier } from './types';
 import { generateItinerary } from './services/geminiService';
 import * as storageService from './services/storageService';
 import * as authService from './services/authService';
@@ -21,9 +21,6 @@ const SettingsModal = lazy(() => import('./components/SettingsModal'));
 const AuthModal = lazy(() => import('./components/auth/AuthModal'));
 const ProfileView = lazy(() => import('./components/auth/ProfileView'));
 const Footer = lazy(() => import('./components/Footer'));
-const HostDashboard = lazy(() => import('./components/HostDashboard'));
-const PackageBrowser = lazy(() => import('./components/PackageBrowser'));
-const PackageBuilder = lazy(() => import('./components/host/PackageBuilder'));
 
 // Landing sections lazy load
 const Features = lazy(() => import('./components/landing/Features'));
@@ -32,7 +29,7 @@ const Testimonials = lazy(() => import('./components/landing/Testimonials'));
 const Pricing = lazy(() => import('./components/landing/Pricing'));
 
 // Updated AppView type
-type AppView = 'HOME' | 'FORM' | 'LOADING' | 'ITINERARY' | 'MY_TRIPS' | 'PROFILE' | 'HOST_DASHBOARD' | 'BROWSE_PACKAGES' | 'HOST_BUILDER';
+type AppView = 'HOME' | 'FORM' | 'LOADING' | 'ITINERARY' | 'MY_TRIPS' | 'PROFILE';
 
 const App: React.FC = () => {
     const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -62,10 +59,6 @@ const App: React.FC = () => {
                     ]);
                     setSavedTrips(trips);
                     setSettings(settingsData);
-                    // Default view for hosts
-                    if (user.role === 'host') {
-                        setView('HOST_DASHBOARD');
-                    }
                 }
             } catch (error) {
                 console.error("Failed to load initial data", error);
@@ -80,8 +73,6 @@ const App: React.FC = () => {
     const handleGeneratePlan = useCallback(async (formData: TripPlanForm | string) => {
         if (!currentUser) return;
 
-        // 1. Check usage limits (only for travelers/saving, hosts generating packages might have different rules, 
-        // but for simplicity we keep limits or assume hosts have higher tiers)
         const limit = TIER_LIMITS[currentUser.tier].monthlyPlans;
         if (currentUser.usage.plansGenerated >= limit) {
              setError(`You have reached your monthly limit of ${limit} trips. Please upgrade your plan to generate more.`);
@@ -99,16 +90,12 @@ const App: React.FC = () => {
             const generatedPlan = await generateItinerary(formData);
             const newItinerary = { ...generatedPlan, id: Date.now().toString() };
             
-            // 3. Only save automatically if it's a traveler trip. 
-            // Hosts might want to review before "publishing" (saving as package).
-            // However, to keep existing flow consistent, we'll save it as a "trip" first for visualization.
-            if (currentUser.role === 'traveler') {
-                 await storageService.saveTrip(newItinerary);
-                 const updatedUser = await authService.checkAndIncrementUsage();
-                 setCurrentUser(updatedUser);
-                 const updatedTrips = await storageService.getSavedTrips();
-                 setSavedTrips(updatedTrips);
-            }
+            // 3. Save trip
+            await storageService.saveTrip(newItinerary);
+            const updatedUser = await authService.checkAndIncrementUsage();
+            setCurrentUser(updatedUser);
+            const updatedTrips = await storageService.getSavedTrips();
+            setSavedTrips(updatedTrips);
 
             setItinerary(newItinerary);
             setView('ITINERARY');
@@ -135,11 +122,7 @@ const App: React.FC = () => {
     };
 
     const handleGoHome = () => {
-        if (currentUser?.role === 'host') {
-            setView('HOST_DASHBOARD');
-        } else {
-            setView('HOME');
-        }
+        setView('HOME');
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -174,12 +157,9 @@ const App: React.FC = () => {
     
     const handleUpdateTrip = async (updatedTrip: Itinerary) => {
         try {
-            // Only save to "Saved Trips" if traveler.
-            if (currentUser?.role === 'traveler') {
-                await storageService.saveTrip(updatedTrip);
-                const updatedTrips = await storageService.getSavedTrips();
-                setSavedTrips(updatedTrips);
-            }
+            await storageService.saveTrip(updatedTrip);
+            const updatedTrips = await storageService.getSavedTrips();
+            setSavedTrips(updatedTrips);
             setItinerary(updatedTrip);
             addToast('Trip updated!', 'success');
         } catch (error) {
@@ -205,7 +185,6 @@ const App: React.FC = () => {
             const updatedUser = await authService.upgradeUserTier(tier);
             setCurrentUser(updatedUser);
             addToast(`Successfully upgraded to ${tier} plan!`, 'success');
-            // setIsSettingsOpen(false); // Optional: close modal on success
         } catch (error) {
             console.error("Failed to upgrade tier:", error);
             addToast('Error: Could not upgrade plan.', 'error');
@@ -248,13 +227,7 @@ const App: React.FC = () => {
         ]);
         setSavedTrips(trips);
         setSettings(settingsData);
-        
-        // Route based on role
-        if (user.role === 'host') {
-            setView('HOST_DASHBOARD');
-        } else {
-            setView('HOME'); 
-        }
+        setView('HOME'); 
     };
 
     const handleSignup = async (user: User) => {
@@ -264,12 +237,7 @@ const App: React.FC = () => {
         setSettings(settingsData);
         setIsAuthModalOpen(false);
         setShowHero(false);
-        
-        if (user.role === 'host') {
-            setView('HOST_DASHBOARD');
-        } else {
-            setView('HOME');
-        }
+        setView('HOME');
     };
     
     const handleLogout = async () => {
@@ -294,43 +262,8 @@ const App: React.FC = () => {
         }
     };
 
-    // --- Host Functions ---
-    const handleSaveAsPackage = async (pkgData: Partial<TravelPackage>) => {
-        try {
-             const newPkg = {
-                 id: `pkg_${Date.now()}`,
-                 ...pkgData
-             } as TravelPackage;
-             
-             await storageService.savePackage(newPkg);
-             addToast('Package published successfully!', 'success');
-             setView('HOST_DASHBOARD');
-        } catch (error) {
-             console.error("Failed to save package", error);
-             addToast('Failed to save package.', 'error');
-        }
-    };
-
-    const handleSelectPackage = async (itinerary: Itinerary) => {
-        // Clone the itinerary with a new ID for the user
-        const clonedItinerary = { ...itinerary, id: `booked_${Date.now()}` };
-        try {
-            await storageService.saveTrip(clonedItinerary);
-             // Increment usage logic can be here or separate
-            const updatedTrips = await storageService.getSavedTrips();
-            setSavedTrips(updatedTrips);
-            setItinerary(clonedItinerary);
-            setView('ITINERARY');
-            addToast('Package booked! It is now in My Trips.', 'success');
-        } catch (error) {
-            console.error("Failed to book package", error);
-            addToast("Failed to book package", "error");
-        }
-    };
-    
     const handleNavigateToSection = useCallback((sectionId: string) => {
         setView('HOME');
-        // Small delay to ensure DOM is updated if view was not HOME
         setTimeout(() => {
             const element = document.getElementById(sectionId);
             if (element) {
@@ -354,11 +287,7 @@ const App: React.FC = () => {
     const handleEnterApp = () => {
         if (currentUser) {
             setShowHero(false);
-            if (currentUser.role === 'host') {
-                setView('HOST_DASHBOARD');
-            } else {
-                setView('HOME');
-            }
+            setView('HOME');
         } else {
             setIsAuthModalOpen(true);
         }
@@ -392,9 +321,6 @@ const App: React.FC = () => {
                             <Hero onPlanTrip={handlePlanNewTrip} />
                         </div>
                         <Suspense fallback={null}>
-                            <div id="packages-section">
-                                <PackageBrowser onSelectPackage={(itin) => { handleSelectPackage(itin); }} />
-                            </div>
                             <Features />
                             <HowItWorks />
                             <Testimonials />
@@ -413,7 +339,6 @@ const App: React.FC = () => {
                         onPlanNewTrip={handlePlanNewTrip} 
                         onUpdateTrip={handleUpdateTrip} 
                         user={currentUser}
-                        onSaveAsPackage={currentUser.role === 'host' ? handleSaveAsPackage : undefined}
                     />
                 );
                 break;
@@ -422,22 +347,6 @@ const App: React.FC = () => {
                 break;
             case 'PROFILE':
                 content = <ProfileView user={currentUser} onUpdateProfile={handleUpdateProfile} />;
-                break;
-            case 'HOST_DASHBOARD':
-                content = <HostDashboard user={currentUser} onCreatePackage={(mode: 'ai' | 'manual') => {
-                    if (mode === 'ai') setView('FORM');
-                    else setView('HOST_BUILDER');
-                }} />;
-                break;
-            case 'HOST_BUILDER':
-                content = <PackageBuilder 
-                            hostName={currentUser.name} 
-                            onSave={handleSaveAsPackage} 
-                            onCancel={() => setView('HOST_DASHBOARD')} 
-                          />;
-                break;
-            case 'BROWSE_PACKAGES':
-                content = <PackageBrowser onSelectPackage={handleSelectPackage} />;
                 break;
             case 'FORM':
             default:
@@ -478,8 +387,6 @@ const App: React.FC = () => {
                 onGoHome={handleGoHome}
                 onLogout={handleLogout}
                 onShowProfile={handleViewProfile}
-                onShowHostDashboard={() => setView('HOST_DASHBOARD')}
-                onShowPackages={() => setView('BROWSE_PACKAGES')}
                 showLandingNav={view === 'HOME'}
             />
             <main id="main-app-content" className="p-3 sm:p-6 md:p-8 flex-grow">

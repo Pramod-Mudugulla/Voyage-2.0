@@ -1,5 +1,5 @@
 
-import { Itinerary, AppSettings, User, TravelPackage, Booking, BookingStatus } from '../types';
+import { Itinerary, AppSettings, TravelPackage, Booking } from '../types';
 import { getCurrentUser } from './authService'; // We need to know the user's tier
 import { TIER_LIMITS } from '../constants';
 
@@ -11,7 +11,7 @@ const MOCK_API_LATENCY = 500; // ms
 
 const TRIPS_DB_KEY = 'voyage-trips-db'; // Mock 'trips' table, keyed by userId
 const SETTINGS_DB_KEY = 'voyage-settings-db'; // Mock 'settings' table, keyed by userId
-const PACKAGES_DB_KEY = 'voyage-packages-db'; // Mock 'packages' table, array of TravelPackage
+const PACKAGES_DB_KEY = 'voyage-packages-db'; // Mock 'packages' table
 const BOOKINGS_DB_KEY = 'voyage-bookings-db'; // Mock 'bookings' table
 const CURRENT_USER_ID_KEY = 'voyage-current-user-id';
 
@@ -42,22 +42,26 @@ const saveFullSettingsDB = (db: Record<string, AppSettings>) => {
     localStorage.setItem(SETTINGS_DB_KEY, JSON.stringify(db));
 };
 
+// Mock Package DB Helpers
 const getPackagesDB = (): TravelPackage[] => {
     try {
-        const dbJson = localStorage.getItem(PACKAGES_DB_KEY);
-        return dbJson ? JSON.parse(dbJson) : [];
-    } catch (e) { return []; }
+        const json = localStorage.getItem(PACKAGES_DB_KEY);
+        // If empty, return some mock data for demo purposes if needed
+        if (!json) return mockPackages;
+        return JSON.parse(json);
+    } catch { return []; }
 };
 
 const savePackagesDB = (packages: TravelPackage[]) => {
     localStorage.setItem(PACKAGES_DB_KEY, JSON.stringify(packages));
 };
 
+// Mock Bookings DB Helpers
 const getBookingsDB = (): Booking[] => {
     try {
-        const dbJson = localStorage.getItem(BOOKINGS_DB_KEY);
-        return dbJson ? JSON.parse(dbJson) : [];
-    } catch (e) { return []; }
+        const json = localStorage.getItem(BOOKINGS_DB_KEY);
+        return json ? JSON.parse(json) : [];
+    } catch { return []; }
 };
 
 const saveBookingsDB = (bookings: Booking[]) => {
@@ -162,133 +166,118 @@ export const saveSettings = (settings: AppSettings): Promise<AppSettings> => {
     });
 };
 
-// --- Packages Operations ---
+// --- Packages Service ---
 
 export const getPackages = (hostId?: string): Promise<TravelPackage[]> => {
     return new Promise((resolve) => {
         setTimeout(() => {
-            const allPackages = getPackagesDB();
+            let packages = getPackagesDB();
             if (hostId) {
-                // Return all packages for a specific host (drafts included)
-                resolve(allPackages.filter(pkg => pkg.hostId === hostId));
-            } else {
-                // Only return published packages for travelers
-                resolve(allPackages.filter(pkg => pkg.published));
+                packages = packages.filter(p => p.hostId === hostId);
             }
+            resolve(packages);
         }, MOCK_API_LATENCY);
     });
 };
 
 export const savePackage = (pkg: TravelPackage): Promise<TravelPackage> => {
-    return new Promise((resolve, reject) => {
-        setTimeout(async () => {
-            const userId = getCurrentUserId();
-            if (!userId) {
-                return reject(new Error("User not authenticated."));
-            }
+     return new Promise((resolve) => {
+        setTimeout(() => {
+            const packages = getPackagesDB();
+            const index = packages.findIndex(p => p.id === pkg.id);
             
-            const user = await getCurrentUser();
-            if (!user || user.role !== 'host') {
-                return reject(new Error("Only hosts can create packages."));
-            }
-
-            const allPackages = getPackagesDB();
-            const existingIndex = allPackages.findIndex(p => p.id === pkg.id);
-
-            // Ensure defaults for new fields
-            pkg.stats = pkg.stats || { views: 0, bookingsCount: 0, revenue: 0, averageRating: 0, interestCount: 0 };
-            pkg.galleryImages = pkg.galleryImages || [];
-            pkg.tags = pkg.tags || [];
-            pkg.inclusions = pkg.inclusions || [];
-            pkg.exclusions = pkg.exclusions || [];
-            pkg.capacity = pkg.capacity || { min: 1, max: 20, current: 0 };
-
-            if (existingIndex > -1) {
-                if (allPackages[existingIndex].hostId !== userId) {
-                    return reject(new Error("You do not own this package."));
-                }
-                // Preserve existing stats if not provided in update
-                pkg.stats = { ...allPackages[existingIndex].stats, ...pkg.stats };
-                allPackages[existingIndex] = pkg;
+            // Ensure necessary fields for new packages
+            if (!pkg.id) pkg.id = `pkg_${Date.now()}`;
+            if (!pkg.stats) pkg.stats = { revenue: 0, bookingsCount: 0, views: 0, averageRating: 0 };
+            if (!pkg.hostId && getCurrentUserId()) pkg.hostId = getCurrentUserId()!;
+            
+            if (index >= 0) {
+                packages[index] = pkg;
             } else {
-                pkg.hostId = userId;
-                pkg.hostName = user.name;
-                pkg.createdAt = new Date().toISOString();
-                allPackages.unshift(pkg);
+                packages.push(pkg);
             }
-
-            savePackagesDB(allPackages);
+            savePackagesDB(packages);
             resolve(pkg);
         }, MOCK_API_LATENCY);
     });
 };
 
-export const deletePackage = (packageId: string): Promise<void> => {
-    return new Promise((resolve, reject) => {
-        setTimeout(async () => {
-            const userId = getCurrentUserId();
-            if (!userId) return reject(new Error("User not authenticated."));
-
-            const allPackages = getPackagesDB();
-            const pkg = allPackages.find(p => p.id === packageId);
-            
-            if (!pkg) return reject(new Error("Package not found."));
-            if (pkg.hostId !== userId) return reject(new Error("You do not own this package."));
-
-            const newPackages = allPackages.filter(p => p.id !== packageId);
-            savePackagesDB(newPackages);
+export const deletePackage = (id: string): Promise<void> => {
+    return new Promise((resolve) => {
+        setTimeout(() => {
+            let packages = getPackagesDB();
+            packages = packages.filter(p => p.id !== id);
+            savePackagesDB(packages);
             resolve();
         }, MOCK_API_LATENCY);
     });
 };
 
-// --- Bookings Operations ---
+// --- Bookings Service ---
 
 export const getBookingsForHost = (hostId: string): Promise<Booking[]> => {
     return new Promise((resolve) => {
         setTimeout(() => {
-            const allBookings = getBookingsDB();
-            resolve(allBookings.filter(b => b.hostId === hostId));
+            const bookings = getBookingsDB();
+            resolve(bookings.filter(b => b.hostId === hostId));
         }, MOCK_API_LATENCY);
     });
 };
 
-export const updateBookingStatus = (bookingId: string, status: BookingStatus): Promise<Booking> => {
-     return new Promise((resolve, reject) => {
+export const updateBookingStatus = (id: string, status: 'confirmed' | 'cancelled'): Promise<Booking> => {
+    return new Promise((resolve, reject) => {
         setTimeout(() => {
-             const allBookings = getBookingsDB();
-             const index = allBookings.findIndex(b => b.id === bookingId);
-             if (index === -1) return reject(new Error("Booking not found"));
-             
-             allBookings[index].status = status;
-             saveBookingsDB(allBookings);
-             
-             // If confirmed, update package stats and revenue
-             if (status === 'confirmed') {
-                 const allPackages = getPackagesDB();
-                 const pkgIndex = allPackages.findIndex(p => p.id === allBookings[index].packageId);
-                 if (pkgIndex > -1) {
-                     const pkg = allPackages[pkgIndex];
-                     pkg.stats.bookingsCount += 1;
-                     pkg.stats.revenue += allBookings[index].totalAmount;
-                     pkg.capacity.current += allBookings[index].peopleCount;
-                     savePackagesDB(allPackages);
-                 }
-             }
-             
-             resolve(allBookings[index]);
+            const bookings = getBookingsDB();
+            const booking = bookings.find(b => b.id === id);
+            if (booking) {
+                booking.status = status;
+                saveBookingsDB(bookings);
+                resolve(booking);
+            } else {
+                reject(new Error("Booking not found"));
+            }
         }, MOCK_API_LATENCY);
-     });
+    });
 };
 
-// Mock: Create a booking (used by traveler side logic or to generate mock data)
-export const createBooking = (booking: Booking): Promise<Booking> => {
-     return new Promise((resolve) => {
-         setTimeout(() => {
-             const allBookings = getBookingsDB();
-             allBookings.unshift(booking);
-             saveBookingsDB(allBookings);
-             resolve(booking);
-         }, MOCK_API_LATENCY);
-     });
-};
+// Mock Data for Packages
+const mockPackages: TravelPackage[] = [
+    {
+        id: 'pkg_1',
+        hostId: 'user_123',
+        hostName: 'Elena Explorer',
+        title: 'Hidden Gems of Kyoto',
+        description: 'Discover the secret temples and bamboo groves away from the crowds.',
+        price: 1200,
+        currency: 'USD',
+        coverImage: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&q=80&w=800',
+        galleryImages: [],
+        destinations: ['Kyoto', 'Nara'],
+        durationDays: 5,
+        capacity: { min: 2, max: 8, current: 3 },
+        published: true,
+        inclusions: ['Accommodation', 'Guide', 'Breakfast'],
+        exclusions: ['Flights', 'Dinner'],
+        tags: ['Culture', 'History'],
+        stats: { revenue: 3600, bookingsCount: 3, views: 1240, averageRating: 4.8 }
+    },
+     {
+        id: 'pkg_2',
+        hostId: 'user_123',
+        hostName: 'Elena Explorer',
+        title: 'Bali Wellness Retreat',
+        description: 'Yoga, meditation, and organic food in the heart of Ubud.',
+        price: 850,
+        currency: 'USD',
+        coverImage: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&q=80&w=800',
+        galleryImages: [],
+        destinations: ['Ubud', 'Canggu'],
+        durationDays: 7,
+        capacity: { min: 1, max: 15, current: 8 },
+        published: true,
+        inclusions: ['Yoga Classes', 'All Meals', 'Villa'],
+        exclusions: ['Flights', 'Spa Treatments'],
+        tags: ['Wellness', 'Relaxation'],
+        stats: { revenue: 6800, bookingsCount: 8, views: 2100, averageRating: 4.9 }
+    }
+];

@@ -1,3 +1,4 @@
+
 import { GoogleGenAI, Type } from "@google/genai";
 import { Itinerary, TripPlanForm, PlanType, Review } from '../types';
 
@@ -32,19 +33,21 @@ function buildPrompt(formData: TripPlanForm): string {
 
 *   **Trip Type:** ${formData.planType}`;
 
-    if (formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity) {
-        prompt += `
-*   **Origin:** ${formData.origin}`;
+    if (formData.origin) {
+        prompt += `\n*   **Origin:** ${formData.origin}`;
     }
 
     const destinationNames = formData.destinations.map(d => d.name).join(', ');
     prompt += `
 *   **Destination(s):** ${destinationNames}`;
 
-    if (formData.planType === PlanType.FullTrip || formData.planType === PlanType.MultiCity) {
+    if (formData.planType !== PlanType.DestinationOnly && formData.origin && formData.interCityTravel) {
         prompt += `
 *   **Inter-City Travel Preference:** ${formData.interCityTravel}. (Base the main travel legs between cities on this choice, providing realistic details and costs in the 'travelAndStay' section.)
 *   **Practicality Check:** If the user's chosen Inter-City Travel Preference is impractical for the given origin and destination(s) (e.g., choosing 'Car' for travel from New York to London), you MUST state this in the \`budgetFeedback\` field (e.g., "Note: Car travel is not possible for this route; we have planned flights instead.") and then proceed to create the itinerary using the most logical and practical alternative (e.g., 'Flight'). You must provide all necessary details and costs for this new, corrected mode of transport.`;
+    } else if (formData.planType === PlanType.DestinationOnly) {
+        prompt += `
+*   **Travel to Destination:** The user has requested a "Destination Only" plan. Therefore, you MUST NOT include the cost of getting to the destination (e.g. international flights or long-distance trains from home) in the budget. The \`totalEstimatedCost\` should only reflect costs incurred *during* the trip (accommodation, food, activities, local transport). Do not list inbound/outbound flights in \`travelAndStay.travel\`. Focus on the experience once they arrive.`;
     }
 
     const hasUserBudget = formData.budget !== undefined && formData.budget > 0;
@@ -59,7 +62,7 @@ function buildPrompt(formData: TripPlanForm): string {
 *   **Total Budget:** ${formData.budget} ${formData.currency} (This is a strict constraint)`;
     } else {
         prompt += `
-*   **Total Budget:** You, the AI, must decide the budget in **${formData.currency}**. Determine a realistic budget in **${formData.currency}** based on all other preferences (quality, destination, etc.), place this value in \`summary.suggestedBudget\`, and then build the itinerary to strictly adhere to that budget. The \`totalEstimatedCost\` must be less than or equal to your suggested budget. In the \`budgetFeedback\`, state that you've determined the budget and briefly explain it. This instruction overrides the "Handling Insufficient Budgets" rule.`;
+*   **Total Budget:** You, the AI, must decide the budget in **${formData.currency}**. Determine a realistic budget in **${formData.currency}** based on all other preferences (quality, destination, etc.), place this value in \`summary.suggestedBudget\`, and then build the itinerary to strictly adhere to that budget. The \`totalEstimatedCost\` must be less than or equal to your suggested budget. In the \`budgetFeedback\` field, state that you've determined the budget and briefly explain it. This instruction overrides the "Handling Insufficient Budgets" rule.`;
     }
 
     prompt += `
