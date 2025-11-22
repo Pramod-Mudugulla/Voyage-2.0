@@ -3,6 +3,7 @@ import React, { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import Header from './components/Header';
 import PlannerForm from './components/PlannerForm';
 import LoadingScreen from './components/LoadingScreen';
+import SimpleLoadingScreen from './components/SimpleLoadingScreen';
 import { Itinerary, TripPlanForm, AppSettings, User, UserProfile, SubscriptionTier, TravelPackage } from './types';
 import { generateItinerary } from './services/geminiService';
 import * as storageService from './services/storageService';
@@ -22,6 +23,7 @@ const ProfileView = lazy(() => import('./components/auth/ProfileView'));
 const Footer = lazy(() => import('./components/Footer'));
 const HostDashboard = lazy(() => import('./components/HostDashboard'));
 const PackageBrowser = lazy(() => import('./components/PackageBrowser'));
+const PackageBuilder = lazy(() => import('./components/host/PackageBuilder'));
 
 // Landing sections lazy load
 const Features = lazy(() => import('./components/landing/Features'));
@@ -30,7 +32,7 @@ const Testimonials = lazy(() => import('./components/landing/Testimonials'));
 const Pricing = lazy(() => import('./components/landing/Pricing'));
 
 // Updated AppView type
-type AppView = 'HOME' | 'FORM' | 'LOADING' | 'ITINERARY' | 'MY_TRIPS' | 'PROFILE' | 'HOST_DASHBOARD' | 'BROWSE_PACKAGES';
+type AppView = 'HOME' | 'FORM' | 'LOADING' | 'ITINERARY' | 'MY_TRIPS' | 'PROFILE' | 'HOST_DASHBOARD' | 'BROWSE_PACKAGES' | 'HOST_BUILDER';
 
 const App: React.FC = () => {
     const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -346,7 +348,7 @@ const App: React.FC = () => {
     };
 
     if (isAppLoading) {
-        return <LoadingScreen />;
+        return <SimpleLoadingScreen />;
     }
     
     const handleEnterApp = () => {
@@ -365,7 +367,7 @@ const App: React.FC = () => {
     if (!currentUser) {
         return (
             <>
-                <Suspense fallback={<LoadingScreen />}>
+                <Suspense fallback={<SimpleLoadingScreen />}>
                     <LandingPage onEnterApp={handleEnterApp} />
                 </Suspense>
                 <Suspense fallback={null}>
@@ -422,7 +424,17 @@ const App: React.FC = () => {
                 content = <ProfileView user={currentUser} onUpdateProfile={handleUpdateProfile} />;
                 break;
             case 'HOST_DASHBOARD':
-                content = <HostDashboard user={currentUser} onCreatePackage={() => setView('FORM')} />;
+                content = <HostDashboard user={currentUser} onCreatePackage={(mode: 'ai' | 'manual') => {
+                    if (mode === 'ai') setView('FORM');
+                    else setView('HOST_BUILDER');
+                }} />;
+                break;
+            case 'HOST_BUILDER':
+                content = <PackageBuilder 
+                            hostName={currentUser.name} 
+                            onSave={handleSaveAsPackage} 
+                            onCancel={() => setView('HOST_DASHBOARD')} 
+                          />;
                 break;
             case 'BROWSE_PACKAGES':
                 content = <PackageBrowser onSelectPackage={handleSelectPackage} />;
@@ -471,7 +483,7 @@ const App: React.FC = () => {
                 showLandingNav={view === 'HOME'}
             />
             <main id="main-app-content" className="p-3 sm:p-6 md:p-8 flex-grow">
-                <Suspense fallback={<LoadingScreen />}>
+                <Suspense fallback={<SimpleLoadingScreen />}>
                     <AnimatePresence mode="wait">
                         {renderContent()}
                     </AnimatePresence>

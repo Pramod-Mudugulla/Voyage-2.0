@@ -26,6 +26,14 @@ const saveUsers = (users: User[]): void => {
 };
 // --- End Mock Database Helpers ---
 
+export const checkEmailExists = (email: string): Promise<boolean> => {
+    return new Promise((resolve) => {
+        setTimeout(() => {
+            const users = getUsers();
+            resolve(users.some(u => u.email === email));
+        }, MOCK_API_LATENCY);
+    });
+};
 
 export const getCurrentUser = (): Promise<User | null> => {
     return new Promise((resolve) => {

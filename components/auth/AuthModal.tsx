@@ -45,14 +45,15 @@ const AuthForm: React.FC<{
     signupStep: SignupStep;
     setMode: (mode: AuthMode) => void;
     setSignupStep: (step: SignupStep) => void;
+    role: UserRole;
+    setRole: (role: UserRole) => void;
     onLogin: (user: User) => void;
     onProceedToVerify: (data: { name: string, email: string, password: string, role: UserRole }) => void;
-}> = ({ mode, signupStep, setMode, setSignupStep, onLogin, onProceedToVerify }) => {
+}> = ({ mode, signupStep, setMode, setSignupStep, role, setRole, onLogin, onProceedToVerify }) => {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
-    const [role, setRole] = useState<UserRole>('traveler');
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -108,9 +109,22 @@ const AuthForm: React.FC<{
             }
 
             setIsLoading(true);
-            // Proceed to verification simulation
-            onProceedToVerify({ name, email, password, role });
-            setIsLoading(false);
+            
+            try {
+                const exists = await authService.checkEmailExists(email);
+                
+                if (exists) {
+                    setError("An account with this email already exists.");
+                    setIsLoading(false);
+                    return;
+                }
+
+                // Proceed to verification simulation
+                onProceedToVerify({ name, email, password, role });
+            } catch (err) {
+                setError("Failed to check email availability.");
+                setIsLoading(false);
+            }
         }
     };
 
@@ -366,6 +380,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, onSignu
     const [mode, setMode] = useState<AuthMode>('login');
     const [signupStep, setSignupStep] = useState<SignupStep>('role_selection');
     const [pendingSignupData, setPendingSignupData] = useState<{name: string, email: string, password: string, role: UserRole} | null>(null);
+    const [selectedRole, setSelectedRole] = useState<UserRole>('traveler');
     
     // Reset to login mode when modal is opened/closed
     React.useEffect(() => {
@@ -373,6 +388,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, onSignu
             setMode('login');
             setSignupStep('role_selection');
             setPendingSignupData(null);
+            setSelectedRole('traveler');
         }
     }, [isOpen]);
 
@@ -442,6 +458,8 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, onSignu
                                             signupStep={signupStep}
                                             setMode={setMode}
                                             setSignupStep={setSignupStep}
+                                            role={selectedRole}
+                                            setRole={setSelectedRole}
                                             onLogin={onLogin}
                                             onProceedToVerify={handleProceedToVerify}
                                     />
