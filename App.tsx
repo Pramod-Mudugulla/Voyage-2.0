@@ -44,6 +44,8 @@ const App: React.FC = () => {
     const [isAppLoading, setIsAppLoading] = useState(true);
     const [deletingTripId, setDeletingTripId] = useState<string | null>(null);
     const [showHero, setShowHero] = useState(true);
+    const [targetUpgradeTier, setTargetUpgradeTier] = useState<SubscriptionTier | null>(null);
+    const [pendingUpgradeTier, setPendingUpgradeTier] = useState<SubscriptionTier | null>(null);
     const { addToast } = useToast();
 
     useEffect(() => {
@@ -173,11 +175,17 @@ const App: React.FC = () => {
             await storageService.saveSettings(newSettings);
             setSettings(newSettings);
             setIsSettingsOpen(false);
+            setTargetUpgradeTier(null); // Clear target on save/close
             addToast('Settings saved successfully.', 'success');
         } catch (error) {
             console.error("Failed to save settings:", error);
             addToast('Error: Could not save settings.', 'error');
         }
+    };
+    
+    const handleSettingsClose = () => {
+        setIsSettingsOpen(false);
+        setTargetUpgradeTier(null);
     };
 
     const handleUpgradeTier = async (tier: SubscriptionTier) => {
@@ -185,6 +193,8 @@ const App: React.FC = () => {
             const updatedUser = await authService.upgradeUserTier(tier);
             setCurrentUser(updatedUser);
             addToast(`Successfully upgraded to ${tier} plan!`, 'success');
+            // We keep the modal open or let the user close it, but usually close after success or show success state
+            // For now, let's keep it open to show the updated status
         } catch (error) {
             console.error("Failed to upgrade tier:", error);
             addToast('Error: Could not upgrade plan.', 'error');
@@ -228,6 +238,13 @@ const App: React.FC = () => {
         setSavedTrips(trips);
         setSettings(settingsData);
         setView('HOME'); 
+
+        // Handle pending upgrade
+        if (pendingUpgradeTier) {
+            setTargetUpgradeTier(pendingUpgradeTier);
+            setIsSettingsOpen(true);
+            setPendingUpgradeTier(null);
+        }
     };
 
     const handleSignup = async (user: User) => {
@@ -238,6 +255,13 @@ const App: React.FC = () => {
         setIsAuthModalOpen(false);
         setShowHero(false);
         setView('HOME');
+
+        // Handle pending upgrade
+        if (pendingUpgradeTier) {
+            setTargetUpgradeTier(pendingUpgradeTier);
+            setIsSettingsOpen(true);
+            setPendingUpgradeTier(null);
+        }
     };
     
     const handleLogout = async () => {
@@ -274,6 +298,11 @@ const App: React.FC = () => {
         }, 100);
     }, []);
     
+    const handlePricingAction = useCallback((tier: string) => {
+        setTargetUpgradeTier(tier as SubscriptionTier);
+        setIsSettingsOpen(true);
+    }, []);
+
     const contentVariants = {
         initial: { opacity: 0, scale: 0.95, y: 20 },
         animate: { opacity: 1, scale: 1, y: 0 },
@@ -284,10 +313,18 @@ const App: React.FC = () => {
         return <SimpleLoadingScreen />;
     }
     
-    const handleEnterApp = () => {
+    const handleEnterApp = (tier?: string) => {
+        if (tier) {
+            setPendingUpgradeTier(tier as SubscriptionTier);
+        }
         if (currentUser) {
             setShowHero(false);
             setView('HOME');
+            if (tier) {
+                 setTargetUpgradeTier(tier as SubscriptionTier);
+                 setIsSettingsOpen(true);
+                 setPendingUpgradeTier(null);
+            }
         } else {
             setIsAuthModalOpen(true);
         }
@@ -324,7 +361,7 @@ const App: React.FC = () => {
                             <Features />
                             <HowItWorks />
                             <Testimonials />
-                            <Pricing />
+                            <Pricing onPlanSelect={handlePricingAction} />
                         </Suspense>
                     </div>
                 );
@@ -400,10 +437,11 @@ const App: React.FC = () => {
             <Suspense fallback={null}>
                 <SettingsModal 
                     isOpen={isSettingsOpen} 
-                    onClose={() => setIsSettingsOpen(false)} 
+                    onClose={handleSettingsClose} 
                     onSave={handleSaveSettings} 
                     currentSettings={settings} 
                     currentTier={currentUser.tier}
+                    targetTier={targetUpgradeTier}
                     onUpgrade={handleUpgradeTier}
                 />
             </Suspense>
