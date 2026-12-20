@@ -184,7 +184,6 @@ export interface UserProfile {
 }
 
 export type SubscriptionTier = 'Explorer' | 'Voyager' | 'Globetrotter';
-export type UserRole = 'traveler' | 'host';
 
 export interface UserUsage {
     plansGenerated: number;
@@ -194,16 +193,14 @@ export interface UserUsage {
 export interface User extends UserProfile {
     id: string;
     tier: SubscriptionTier;
-    role: UserRole;
     usage: UserUsage;
 }
 
 export interface PackageStats {
-    views: number;
-    bookingsCount: number;
     revenue: number;
+    bookingsCount: number;
+    views: number;
     averageRating: number;
-    interestCount: number; // "Saved" or "Wishlisted"
 }
 
 export interface TravelPackage {
@@ -215,48 +212,79 @@ export interface TravelPackage {
     price: number;
     currency: string;
     coverImage: string;
-    galleryImages: string[]; // Additional media
+    galleryImages: string[];
     destinations: string[];
     durationDays: number;
-    
-    // Logistics
-    startDate?: string;
-    endDate?: string;
-    isRecurring: boolean;
     capacity: {
         min: number;
         max: number;
         current: number;
     };
-    
-    // Inclusions/Exclusions
+    published: boolean;
     inclusions: string[];
     exclusions: string[];
-    
-    itinerary: Itinerary;
-    published: boolean;
-    tags: string[]; // e.g., "Adventure", "Luxury"
-    
+    tags: string[];
+    startDate?: string;
+    endDate?: string;
+    itinerary?: Itinerary;
     stats: PackageStats;
-    createdAt: string;
 }
-
-export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed';
 
 export interface Booking {
     id: string;
-    packageId: string;
-    packageTitle: string;
     hostId: string;
+    packageId: string;
     travelerId: string;
     travelerName: string;
-    travelerEmail: string;
     travelerProfilePic: string;
-    bookingDate: string;
+    packageTitle: string;
     travelDate: string;
-    status: BookingStatus;
+    peopleCount: number;
+    status: 'pending' | 'confirmed' | 'cancelled' | 'completed';
     totalAmount: number;
     currency: string;
-    peopleCount: number;
-    notes?: string;
+}
+
+// --- Razorpay Types ---
+
+export interface RazorpayOrder {
+    id: string;
+    entity: string;
+    amount: number;
+    amount_paid: number;
+    amount_due: number;
+    currency: string;
+    receipt: string;
+    status: string;
+    attempts: number;
+    notes: any[];
+    created_at: number;
+}
+
+export interface RazorpayResponse {
+    razorpay_payment_id: string;
+    razorpay_order_id: string;
+    razorpay_signature: string;
+}
+
+export interface RazorpayOptions {
+    key: string;
+    amount: number;
+    currency: string;
+    name: string;
+    description: string;
+    image?: string;
+    order_id: string;
+    handler: (response: RazorpayResponse) => void;
+    prefill?: {
+        name?: string;
+        email?: string;
+        contact?: string;
+    };
+    theme?: {
+        color?: string;
+    };
+    modal?: {
+        ondismiss?: () => void;
+    };
 }

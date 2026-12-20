@@ -34,7 +34,7 @@ export const saveSettings = async (settings: AppSettings): Promise<AppSettings> 
     });
 };
 
-// --- Packages Operations ---
+// --- Packages Service ---
 
 export const getPackages = async (hostId?: string): Promise<TravelPackage[]> => {
     const query = hostId ? `?hostId=${encodeURIComponent(hostId)}` : '';
@@ -54,7 +54,7 @@ export const deletePackage = async (packageId: string): Promise<void> => {
     });
 };
 
-// --- Bookings Operations ---
+// --- Bookings Service ---
 
 export const getBookingsForHost = async (_hostId: string): Promise<Booking[]> => {
     return apiRequest<Booking[]>('/bookings/host');

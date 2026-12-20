@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ICONS } from '../../constants';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
-import { User, UserRole } from '../../types';
+import { User } from '../../types';
 import * as authService from '../../services/authService';
 import { useToast } from '../../contexts/ToastContext';
 
@@ -16,29 +16,7 @@ interface AuthModalProps {
 }
 
 type AuthMode = 'login' | 'signup';
-type SignupStep = 'role_selection' | 'details' | 'verify';
-
-const RoleSelectionCard: React.FC<{ 
-    role: UserRole; 
-    icon: React.ReactNode; 
-    title: string; 
-    description: string; 
-    onClick: () => void;
-}> = ({ role, icon, title, description, onClick }) => (
-    <button 
-        type="button"
-        onClick={onClick}
-        className="w-full p-4 rounded-xl border-2 border-light-divider dark:border-dark-divider hover:border-accent dark:hover:border-dark-accent hover:bg-light-bg dark:hover:bg-dark-bg/50 transition-all group text-left flex items-start gap-4"
-    >
-        <div className="p-3 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-divider dark:border-dark-divider group-hover:border-accent dark:group-hover:border-dark-accent group-hover:text-accent dark:group-hover:text-dark-accent transition-colors">
-            {icon}
-        </div>
-        <div>
-            <h4 className="font-bold text-lg text-light-text-primary dark:text-dark-text-primary group-hover:text-accent dark:group-hover:text-dark-accent transition-colors">{title}</h4>
-            <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary mt-1 leading-relaxed">{description}</p>
-        </div>
-    </button>
-);
+type SignupStep = 'details' | 'verify';
 
 const AuthForm: React.FC<{
     mode: AuthMode;
@@ -46,13 +24,12 @@ const AuthForm: React.FC<{
     setMode: (mode: AuthMode) => void;
     setSignupStep: (step: SignupStep) => void;
     onLogin: (user: User) => void;
-    onProceedToVerify: (data: { name: string, email: string, password: string, role: UserRole }) => void;
+    onProceedToVerify: (data: { name: string, email: string, password: string }) => void;
 }> = ({ mode, signupStep, setMode, setSignupStep, onLogin, onProceedToVerify }) => {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
-    const [role, setRole] = useState<UserRole>('traveler');
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -108,15 +85,23 @@ const AuthForm: React.FC<{
             }
 
             setIsLoading(true);
-            // Proceed to verification simulation
-            onProceedToVerify({ name, email, password, role });
-            setIsLoading(false);
-        }
-    };
+            
+            try {
+                const exists = await authService.checkEmailExists(email);
+                
+                if (exists) {
+                    setError("An account with this email already exists.");
+                    setIsLoading(false);
+                    return;
+                }
 
-    const handleRoleSelect = (selectedRole: UserRole) => {
-        setRole(selectedRole);
-        setSignupStep('details');
+                // Proceed to verification simulation
+                onProceedToVerify({ name, email, password });
+            } catch (err) {
+                setError("Failed to check email availability.");
+                setIsLoading(false);
+            }
+        }
     };
 
     const togglePasswordVisibility = () => setIsPasswordVisible(prev => !prev);
@@ -127,41 +112,6 @@ const AuthForm: React.FC<{
         </button>
     );
 
-    // Render Role Selection Step
-    if (!isLogin && signupStep === 'role_selection') {
-        return (
-            <div className="space-y-6">
-                <div className="text-center mb-6">
-                    <h2 className="text-3xl font-extrabold text-light-text-primary dark:text-dark-text-primary tracking-tight">Join VOYAGE</h2>
-                    <p className="text-light-text-secondary dark:text-dark-text-secondary mt-2">How will you use the platform?</p>
-                </div>
-                <div className="space-y-3">
-                    <RoleSelectionCard 
-                        role="traveler"
-                        icon={<ICONS.PlaneIcon className="w-6 h-6" />}
-                        title="I'm a Traveler"
-                        description="I want to discover new places and plan trips with AI."
-                        onClick={() => handleRoleSelect('traveler')}
-                    />
-                    <RoleSelectionCard 
-                        role="host"
-                        icon={<ICONS.BriefcaseIcon className="w-6 h-6" />}
-                        title="I'm a Host"
-                        description="I want to create and sell travel packages to others."
-                        onClick={() => handleRoleSelect('host')}
-                    />
-                </div>
-                <div className="text-center mt-6">
-                    <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary">
-                        Already have an account? 
-                        <button onClick={() => setMode('login')} className="ml-2 font-bold text-accent dark:text-dark-accent hover:underline">Sign In</button>
-                    </p>
-                </div>
-            </div>
-        );
-    }
-
-    // Render Login or Signup Details Form
     return (
         <div className="w-full">
             <div className="text-center mb-8">
@@ -169,7 +119,7 @@ const AuthForm: React.FC<{
                     {isLogin ? 'Welcome Back' : 'Create Account'}
                 </h2>
                 <p className="text-light-text-secondary dark:text-dark-text-secondary mt-2">
-                    {isLogin ? 'Sign in to continue your journey.' : `Sign up as a ${role === 'host' ? 'Host' : 'Traveler'}.`}
+                    {isLogin ? 'Sign in to continue your journey.' : 'Sign up to plan your dream trip.'}
                 </p>
             </div>
 
@@ -178,7 +128,7 @@ const AuthForm: React.FC<{
                     <Input
                         name="name"
                         type="text"
-                        placeholder={role === 'host' ? "Organization / Host Name" : "Full Name"}
+                        placeholder="Full Name"
                         value={name}
                         onChange={e => setName(e.target.value)}
                         required
@@ -251,11 +201,6 @@ const AuthForm: React.FC<{
                     <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
                         {isLoading ? (isLogin ? 'Signing In...' : 'Creating Account...') : (isLogin ? 'Sign In' : 'Create Account')}
                     </Button>
-                    {!isLogin && (
-                        <button type="button" onClick={() => setSignupStep('role_selection')} className="w-full text-sm text-light-text-secondary dark:text-dark-text-secondary hover:underline">
-                            Back to Role Selection
-                        </button>
-                    )}
                 </div>
             </form>
 
@@ -282,7 +227,7 @@ const AuthForm: React.FC<{
             <div className="mt-8 text-center">
                 <p className="text-sm text-light-text-secondary dark:text-dark-text-secondary">
                     {isLogin ? "Don't have an account?" : "Already have an account?"}
-                    <button onClick={() => { setMode(isLogin ? 'signup' : 'login'); setSignupStep('role_selection'); }} className="font-bold text-accent dark:text-dark-accent hover:underline ml-2 focus:outline-none" disabled={isLoading}>
+                    <button onClick={() => { setMode(isLogin ? 'signup' : 'login'); }} className="font-bold text-accent dark:text-dark-accent hover:underline ml-2 focus:outline-none" disabled={isLoading}>
                         {isLogin ? 'Sign Up' : 'Sign In'}
                     </button>
                 </p>
@@ -364,19 +309,19 @@ const VerificationForm: React.FC<{
 
 const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, onSignup }) => {
     const [mode, setMode] = useState<AuthMode>('login');
-    const [signupStep, setSignupStep] = useState<SignupStep>('role_selection');
-    const [pendingSignupData, setPendingSignupData] = useState<{name: string, email: string, password: string, role: UserRole} | null>(null);
+    const [signupStep, setSignupStep] = useState<SignupStep>('details');
+    const [pendingSignupData, setPendingSignupData] = useState<{name: string, email: string, password: string} | null>(null);
     
     // Reset to login mode when modal is opened/closed
     React.useEffect(() => {
         if (isOpen) {
             setMode('login');
-            setSignupStep('role_selection');
+            setSignupStep('details');
             setPendingSignupData(null);
         }
     }, [isOpen]);
 
-    const handleProceedToVerify = (data: {name: string, email: string, password: string, role: UserRole}) => {
+    const handleProceedToVerify = (data: {name: string, email: string, password: string}) => {
         setPendingSignupData(data);
         setSignupStep('verify');
     };
@@ -392,7 +337,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin, onSignu
         }
         
         try {
-            const newUser = await authService.signup(pendingSignupData.name, pendingSignupData.email, pendingSignupData.password, pendingSignupData.role);
+            const newUser = await authService.signup(pendingSignupData.name, pendingSignupData.email, pendingSignupData.password);
             onSignup(newUser);
         } catch(error) {
             setSignupStep('details');

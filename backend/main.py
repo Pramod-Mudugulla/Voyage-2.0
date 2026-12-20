@@ -159,6 +159,14 @@ def health() -> dict[str, Any]:
 # Auth & User
 # ---------------------------------------------------------------------------
 
+@app.get("/api/auth/check-email")
+def check_email(email: str = Query(min_length=3)) -> dict[str, bool]:
+    normalized = email.strip().lower()
+    with get_db() as conn:
+        exists = conn.execute("SELECT 1 FROM users WHERE email = ?", (normalized,)).fetchone() is not None
+    return {"exists": exists}
+
+
 @app.post("/api/auth/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 def signup(payload: SignupRequest) -> AuthResponse:
     email = payload.email.strip().lower()

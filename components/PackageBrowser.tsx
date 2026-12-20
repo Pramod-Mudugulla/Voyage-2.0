@@ -1,15 +1,15 @@
 
 import React, { useState, useEffect } from 'react';
-import { TravelPackage, Itinerary } from '../types';
+import { TravelPackage } from '../types';
 import { ICONS, getCurrencySymbol } from '../constants';
 import Button from './ui/Button';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import * as storageService from '../services/storageService';
 import { useToast } from '../contexts/ToastContext';
 import { EmptyStateIllustration } from './icons/Illustrations';
 
 interface PackageBrowserProps {
-    onSelectPackage: (itinerary: Itinerary) => void;
+    onSelectPackage: (pkg: TravelPackage) => void;
 }
 
 const PackageCard: React.FC<{ pkg: TravelPackage; onSelect: () => void }> = ({ pkg, onSelect }) => {
@@ -110,7 +110,7 @@ const PackageBrowser: React.FC<PackageBrowserProps> = ({ onSelectPackage }) => {
                                     <PackageCard 
                                         key={pkg.id} 
                                         pkg={pkg} 
-                                        onSelect={() => onSelectPackage(pkg.itinerary)}
+                                        onSelect={() => onSelectPackage(pkg)}
                                     />
                                 ))}
                             </div>

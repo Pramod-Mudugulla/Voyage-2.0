@@ -1,10 +1,19 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AppSettings, SubscriptionTier } from '../types';
+import { AppSettings, SubscriptionTier, RazorpayOptions, RazorpayResponse } from '../types';
 import { CURRENCIES, ICONS, TIER_LIMITS } from '../constants';
 import Select from './ui/Select';
 import Button from './ui/Button';
+import * as paymentService from '../services/paymentService';
+import { useToast } from '../contexts/ToastContext';
+
+// Extend window to include Razorpay
+declare global {
+    interface Window {
+        Razorpay: any;
+    }
+}
 
 interface SettingsModalProps {
     isOpen: boolean;
@@ -12,15 +21,25 @@ interface SettingsModalProps {
     onSave: (settings: AppSettings) => void;
     currentSettings: AppSettings;
     currentTier: SubscriptionTier;
+    targetTier?: SubscriptionTier | null;
     onUpgrade: (tier: SubscriptionTier) => void;
 }
 
-const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onSave, currentSettings, currentTier, onUpgrade }) => {
+const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onSave, currentSettings, currentTier, targetTier, onUpgrade }) => {
     const [settings, setSettings] = useState<AppSettings>(currentSettings);
+    const [isProcessing, setIsProcessing] = useState(false);
+    const { addToast } = useToast();
 
     useEffect(() => {
         setSettings(currentSettings);
     }, [currentSettings, isOpen]);
+
+    useEffect(() => {
+        if (isOpen && targetTier && targetTier !== currentTier && !isProcessing) {
+             // Auto-trigger upgrade if targetTier is passed and valid
+             handleUpgradeClick(targetTier);
+        }
+    }, [isOpen, targetTier]);
 
     const handleSave = () => {
         onSave(settings);
@@ -32,6 +51,83 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onSave, 
         if (tier === 'Voyager') return 'Unlimited trips, advanced search, priority support.';
         if (tier === 'Globetrotter') return 'For professionals. Collaboration & API access.';
         return '';
+    };
+
+    const handleUpgradeClick = async (tier: SubscriptionTier) => {
+        if (tier === currentTier) return;
+        
+        // If downgrading to free tier, just do it without payment
+        if (tier === 'Explorer') {
+            onUpgrade(tier);
+            return;
+        }
+
+        setIsProcessing(true);
+
+        try {
+            // 1. Load Script
+            const isLoaded = await paymentService.loadRazorpayScript();
+            if (!isLoaded) {
+                throw new Error("Razorpay SDK failed to load. Check your connection.");
+            }
+
+            // 2. Create Order (Mock Backend Call)
+            const order = await paymentService.createOrder(tier);
+
+            // 3. Initialize Options
+            const options: RazorpayOptions = {
+                key: "YOUR_RAZORPAY_KEY_ID", // Replace with actual key or env variable
+                amount: order.amount,
+                currency: order.currency,
+                name: "VOYAGE AI",
+                description: `Upgrade to ${tier} Plan`,
+                image: "https://api.dicebear.com/8.x/initials/svg?seed=Voyage", // Optional Logo
+                order_id: order.id,
+                handler: async function (response: RazorpayResponse) {
+                    try {
+                        // 4. Verify Payment (Mock Backend Call)
+                        const isValid = await paymentService.verifyPayment(response);
+                        if (isValid) {
+                            addToast("Payment Successful!", "success");
+                            onUpgrade(tier);
+                        } else {
+                            addToast("Payment verification failed.", "error");
+                        }
+                    } catch (error) {
+                         addToast("An error occurred during verification.", "error");
+                    } finally {
+                        setIsProcessing(false);
+                    }
+                },
+                prefill: {
+                    name: "Traveler", // You could pass user.name here if available
+                    email: "traveler@example.com",
+                    contact: "9999999999"
+                },
+                theme: {
+                    color: "#F97316" // Matches 'accent' color
+                },
+                modal: {
+                    ondismiss: () => {
+                         setIsProcessing(false);
+                         addToast("Payment cancelled.", "info");
+                    }
+                }
+            };
+
+            // 5. Open Razorpay Modal
+            const rzp = new window.Razorpay(options);
+            rzp.on('payment.failed', function (response: any) {
+                addToast(response.error.description || "Payment failed", "error");
+                setIsProcessing(false);
+            });
+            rzp.open();
+
+        } catch (error) {
+            console.error(error);
+            addToast(error instanceof Error ? error.message : "Failed to initiate payment", "error");
+            setIsProcessing(false);
+        }
     };
 
     return (
@@ -67,15 +163,15 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onSave, 
                                 
                                 <div className="flex gap-2 flex-wrap">
                                     {currentTier !== 'Explorer' && (
-                                        <Button size="sm" variant="outline" onClick={() => onUpgrade('Explorer')}>Downgrade to Explorer</Button>
+                                        <Button size="sm" variant="outline" onClick={() => handleUpgradeClick('Explorer')} disabled={isProcessing}>Downgrade to Explorer</Button>
                                     )}
                                     {currentTier !== 'Voyager' && (
-                                        <Button size="sm" variant={currentTier === 'Explorer' ? 'primary' : 'outline'} onClick={() => onUpgrade('Voyager')}>
+                                        <Button size="sm" variant={currentTier === 'Explorer' ? 'primary' : 'outline'} onClick={() => handleUpgradeClick('Voyager')} disabled={isProcessing}>
                                             {currentTier === 'Explorer' ? 'Upgrade to Voyager ($9/mo)' : 'Switch to Voyager'}
                                         </Button>
                                     )}
                                     {currentTier !== 'Globetrotter' && (
-                                         <Button size="sm" variant={currentTier === 'Voyager' ? 'primary' : 'outline'} onClick={() => onUpgrade('Globetrotter')}>
+                                         <Button size="sm" variant={currentTier === 'Voyager' ? 'primary' : 'outline'} onClick={() => handleUpgradeClick('Globetrotter')} disabled={isProcessing}>
                                             Upgrade to Globetrotter ($19/mo)
                                          </Button>
                                     )}
@@ -93,8 +189,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onSave, 
                         </div>
 
                         <div className="mt-8 flex justify-end gap-3">
-                            <Button variant="outline" onClick={onClose}>Cancel</Button>
-                            <Button onClick={handleSave}>Save Changes</Button>
+                            <Button variant="outline" onClick={onClose} disabled={isProcessing}>Cancel</Button>
+                            <Button onClick={handleSave} disabled={isProcessing}>Save Changes</Button>
                         </div>
                     </motion.div>
                 </motion.div>

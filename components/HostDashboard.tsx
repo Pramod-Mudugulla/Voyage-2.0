@@ -9,11 +9,11 @@ import * as storageService from '../services/storageService';
 import { useToast } from '../contexts/ToastContext';
 import HostAnalytics from './host/HostAnalytics';
 import HostBookings from './host/HostBookings';
-import PackageEditor from './host/PackageEditor';
+import PackageBuilder from './host/PackageBuilder';
 
 interface HostDashboardProps {
     user: User;
-    onCreatePackage: () => void; // Redirects to PlannerForm (AI Flow)
+    onCreatePackage: (mode: 'ai' | 'manual') => void;
 }
 
 const PackageCard: React.FC<{ 
@@ -79,6 +79,7 @@ const HostDashboard: React.FC<HostDashboardProps> = ({ user, onCreatePackage }) 
     const [isLoading, setIsLoading] = useState(true);
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const [editingPkg, setEditingPkg] = useState<TravelPackage | null>(null);
+    const [showCreateOptions, setShowCreateOptions] = useState(false);
     const { addToast } = useToast();
 
     useEffect(() => {
@@ -109,10 +110,10 @@ const HostDashboard: React.FC<HostDashboardProps> = ({ user, onCreatePackage }) 
         }
     };
 
-    const handleSavePackage = async (updatedPkg: TravelPackage) => {
+    const handleSavePackage = async (updatedPkg: Partial<TravelPackage>) => {
         try {
-            await storageService.savePackage(updatedPkg);
-            setPackages(prev => prev.map(p => p.id === updatedPkg.id ? updatedPkg : p));
+            await storageService.savePackage(updatedPkg as TravelPackage);
+            setPackages(prev => prev.map(p => p.id === updatedPkg.id ? (updatedPkg as TravelPackage) : p));
             setEditingPkg(null);
             addToast("Package details updated", "success");
         } catch (error) {
@@ -122,8 +123,9 @@ const HostDashboard: React.FC<HostDashboardProps> = ({ user, onCreatePackage }) 
 
     if (editingPkg) {
         return (
-            <PackageEditor 
-                pkg={editingPkg} 
+            <PackageBuilder 
+                hostName={user.name}
+                initialPackage={editingPkg} 
                 onSave={handleSavePackage} 
                 onCancel={() => setEditingPkg(null)} 
             />
@@ -137,10 +139,41 @@ const HostDashboard: React.FC<HostDashboardProps> = ({ user, onCreatePackage }) 
                     <h1 className="text-4xl font-extrabold text-light-text-primary dark:text-dark-text-primary tracking-tight">Host Dashboard</h1>
                     <p className="text-light-text-secondary dark:text-dark-text-secondary mt-2">Welcome back, {user.name}.</p>
                 </div>
-                <Button onClick={onCreatePackage} size="lg">
-                    <ICONS.SparklesIcon className="w-5 h-5 mr-2" />
-                    Create New Package with AI
-                </Button>
+                <div className="relative">
+                    <Button onClick={() => setShowCreateOptions(!showCreateOptions)} size="lg">
+                        <ICONS.PlusIcon className="w-5 h-5 mr-2" />
+                        Create New Package
+                    </Button>
+                    <AnimatePresence>
+                        {showCreateOptions && (
+                            <motion.div
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: 10 }}
+                                className="absolute right-0 mt-2 w-64 bg-light-card-bg dark:bg-dark-card-bg border-2 border-light-text-primary dark:border-dark-text-primary rounded-xl shadow-lg z-10 p-2"
+                            >
+                                <button onClick={() => onCreatePackage('ai')} className="w-full text-left px-4 py-3 hover:bg-light-bg dark:hover:bg-dark-bg rounded-lg flex items-center gap-3 transition-colors">
+                                    <div className="p-2 bg-accent/10 dark:bg-dark-accent/10 rounded-lg text-accent dark:text-dark-accent">
+                                        <ICONS.SparklesIcon className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <p className="font-bold text-light-text-primary dark:text-dark-text-primary">Use AI Generator</p>
+                                        <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary">Automated full itinerary</p>
+                                    </div>
+                                </button>
+                                <button onClick={() => onCreatePackage('manual')} className="w-full text-left px-4 py-3 hover:bg-light-bg dark:hover:bg-dark-bg rounded-lg flex items-center gap-3 transition-colors">
+                                    <div className="p-2 bg-blue-100 dark:bg-blue-900/20 rounded-lg text-blue-600 dark:text-blue-400">
+                                        <ICONS.EditIcon className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <p className="font-bold text-light-text-primary dark:text-dark-text-primary">Build Manually</p>
+                                        <p className="text-xs text-light-text-secondary dark:text-dark-text-secondary">Start with a skeleton</p>
+                                    </div>
+                                </button>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
             </div>
 
             {/* Tabs */}
@@ -197,7 +230,7 @@ const HostDashboard: React.FC<HostDashboardProps> = ({ user, onCreatePackage }) 
                                     <EmptyStateIllustration className="mx-auto w-40 h-40 text-light-divider dark:text-dark-divider mb-6" />
                                     <h3 className="text-2xl font-bold text-light-text-primary dark:text-dark-text-primary">No packages yet</h3>
                                     <p className="text-light-text-secondary dark:text-dark-text-secondary mt-2 mb-6">Create your first package to start offering trips to travelers.</p>
-                                    <Button onClick={onCreatePackage}>Create Package</Button>
+                                    <Button onClick={() => onCreatePackage('ai')}>Create Package</Button>
                                 </div>
                             )}
                         </motion.div>

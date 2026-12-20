@@ -4,6 +4,10 @@ import { motion, Variants } from 'framer-motion';
 import { ICONS } from '../../constants';
 import Button from '../ui/Button';
 
+interface PricingProps {
+    onPlanSelect?: (tier: string) => void;
+}
+
 const tiers = [
     {
         name: 'Explorer',
@@ -64,7 +68,7 @@ const cardVariants: Variants = {
     }
 };
 
-const Pricing: React.FC = () => {
+const Pricing: React.FC<PricingProps> = ({ onPlanSelect }) => {
     return (
         <section id="pricing" className="min-h-screen flex items-center justify-center py-20 sm:py-32 bg-light-bg dark:bg-dark-bg">
             <div className="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -101,7 +105,12 @@ const Pricing: React.FC = () => {
                                     </li>
                                 ))}
                             </ul>
-                            <Button variant={tier.primary ? 'primary' : 'secondary'} size="lg" className="w-full mt-10">
+                            <Button 
+                                variant={tier.primary ? 'primary' : 'secondary'} 
+                                size="lg" 
+                                className="w-full mt-10"
+                                onClick={() => onPlanSelect && onPlanSelect(tier.name)}
+                            >
                                 {tier.cta}
                             </Button>
                         </motion.div>

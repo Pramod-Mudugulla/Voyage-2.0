@@ -18,6 +18,13 @@ export const getCurrentUser = async (): Promise<User | null> => {
     }
 };
 
+export const checkEmailExists = async (email: string): Promise<boolean> => {
+    const data = await apiRequest<{ exists: boolean }>(
+        `/auth/check-email?email=${encodeURIComponent(email)}`,
+    );
+    return data.exists;
+};
+
 export const login = async (email: string, password: string): Promise<User> => {
     const data = await apiRequest<AuthResponse>('/auth/login', {
         method: 'POST',
