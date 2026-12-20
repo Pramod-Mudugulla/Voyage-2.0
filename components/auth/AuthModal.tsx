@@ -82,7 +82,7 @@ const AuthForm: React.FC<{
         if (isLogin) {
             setIsLoading(true);
             try {
-                const user = await authService.login(email, `password_for_${email}`); 
+                const user = await authService.login(email, password); 
                 onLogin(user);
             } catch (err) {
                 setError(err instanceof Error ? err.message : "An unknown error occurred.");

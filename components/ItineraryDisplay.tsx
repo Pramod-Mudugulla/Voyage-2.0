@@ -33,11 +33,12 @@ const Sidebar: React.FC<{
     setActiveView: (view: ItineraryView) => void;
     onShare: () => void;
     onPrint: () => void;
+    onExportCalendar: () => void;
     copied: boolean;
     onPlanNewTrip: () => void;
     onSaveAsPackage?: () => void;
     userRole: 'traveler' | 'host';
-}> = ({ itinerary, activeView, setActiveView, onShare, onPrint, copied, onPlanNewTrip, onSaveAsPackage, userRole }) => {
+}> = ({ itinerary, activeView, setActiveView, onShare, onPrint, onExportCalendar, copied, onPlanNewTrip, onSaveAsPackage, userRole }) => {
 
     // Robust destination extraction
     const destinations = itinerary.summary.weatherForecasts && itinerary.summary.weatherForecasts.length > 0
@@ -112,6 +113,10 @@ const Sidebar: React.FC<{
                         <span>Print</span>
                     </Button>
                 </div>
+                <Button onClick={onExportCalendar} variant="secondary" size="sm" className="w-full justify-center">
+                    <ICONS.CalendarIcon className="w-4 h-4 mr-1" />
+                    <span>Export Calendar (.ics)</span>
+                </Button>
                 
                 <div className="pt-2 border-t border-light-text-primary/5 dark:border-dark-text-primary/5 space-y-2">
                     <Button onClick={onPlanNewTrip} variant="outline" size="sm" className="w-full justify-center">
@@ -492,10 +497,47 @@ const MapView: React.FC<{ dailyItinerary: DailyPlan[] }> = ({ dailyItinerary }) 
     }, [allLocations]);
 
     const isDisabled = allLocations.length === 0;
+    const osmEmbedUrl = useMemo(() => {
+        if (allLocations.length === 0) return null;
+        const lats = allLocations.map(l => l.latitude);
+        const lons = allLocations.map(l => l.longitude);
+        const minLat = Math.min(...lats);
+        const maxLat = Math.max(...lats);
+        const minLon = Math.min(...lons);
+        const maxLon = Math.max(...lons);
+        const latPad = Math.max((maxLat - minLat) * 0.25, 0.02);
+        const lonPad = Math.max((maxLon - minLon) * 0.25, 0.02);
+        const bbox = `${(minLon - lonPad).toFixed(5)},${(minLat - latPad).toFixed(5)},${(maxLon + lonPad).toFixed(5)},${(maxLat + latPad).toFixed(5)}`;
+        const centerLat = ((minLat + maxLat) / 2).toFixed(5);
+        const centerLon = ((minLon + maxLon) / 2).toFixed(5);
+        return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${centerLat},${centerLon}`;
+    }, [allLocations]);
 
     return (
         <GenericViewWrapper title="Map Overview">
             <div className="space-y-4">
+                {osmEmbedUrl && (
+                    <div className="overflow-hidden rounded-xl border-2 border-light-text-primary dark:border-dark-text-primary bg-light-bg dark:bg-dark-bg">
+                        <iframe
+                            title="Interactive OpenStreetMap"
+                            src={osmEmbedUrl}
+                            className="w-full h-72 sm:h-80 border-0"
+                            loading="lazy"
+                            referrerPolicy="no-referrer-when-downgrade"
+                        />
+                        <div className="px-3 py-1.5 text-[11px] text-light-text-secondary dark:text-dark-text-secondary flex justify-between items-center border-t border-light-divider dark:border-dark-divider">
+                            <span>Free interactive map powered by OpenStreetMap</span>
+                            <a
+                                href={`https://www.openstreetmap.org/#map=12/${allLocations[0].latitude}/${allLocations[0].longitude}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-semibold text-accent dark:text-dark-accent hover:underline"
+                            >
+                                View larger map
+                            </a>
+                        </div>
+                    </div>
+                )}
                 {isDisabled ?
                     <Button as="button" disabled className="w-full">
                         Open Route in Google Maps
@@ -780,6 +822,16 @@ const ItineraryDisplay: React.FC<{
         window.print();
     };
 
+    const handleExportCalendar = async () => {
+        try {
+            await storageService.exportTripIcs(itinerary.id, itinerary.tripTitle);
+            addToast('Calendar (.ics) file downloaded!', 'success');
+        } catch (err) {
+            console.error(err);
+            addToast('Save the trip first to export its calendar file.', 'error');
+        }
+    };
+
     const travelEventMap = useMemo(() => {
         const map = new Map<Event, TravelDetail>();
         if (!itinerary.travelAndStay?.travel) return map;
@@ -954,6 +1006,7 @@ const ItineraryDisplay: React.FC<{
                         setActiveView={setActiveView} 
                         onShare={handleShare} 
                         onPrint={handlePrint}
+                        onExportCalendar={handleExportCalendar}
                         copied={isCopied}
                         onPlanNewTrip={onPlanNewTrip}
                         onSaveAsPackage={() => setIsPublishModalOpen(true)}

@@ -11,6 +11,10 @@ interface State {
 }
 
 class ErrorBoundary extends React.Component<Props, State> {
+  constructor(props: Props) {
+    super(props);
+  }
+
   public state: State = {
     hasError: false
   };
