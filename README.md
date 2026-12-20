@@ -66,8 +66,8 @@ Voyage-2.0/
 | Layer | Technology |
 | :--- | :--- |
 | **Frontend** | React 19, TypeScript, Vite 6, Framer Motion, Tailwind CSS |
-| **Backend** | Python 3.13+, FastAPI, Uvicorn, Pydantic v2, `pydantic-settings` |
-| **AI** | Google Gemini 2.5 Flash via official `google-genai` SDK (free tier) |
+| **Backend** | Python 3.13+, FastAPI, Uvicorn, **LangGraph**, **LangSmith**, Pydantic v2, `pydantic-settings` |
+| **AI** | Google Gemini 2.5 Flash via `langchain-google-genai` (free tier) |
 | **Database** | SQLite (stdlib `sqlite3`, WAL mode) |
 | **Auth** | stdlib `hashlib.scrypt` + HMAC-SHA256 signed bearer tokens |
 | **Weather** | [Open-Meteo](https://open-meteo.com/) (free, no API key) |
@@ -75,6 +75,21 @@ Voyage-2.0/
 | **Maps & Geocoding** | [OpenStreetMap](https://www.openstreetmap.org/) + [Nominatim](https://nominatim.openstreetmap.org/) (free, no API key) |
 
 ---
+
+## LangGraph Multi-Agent Workflow & LangSmith Tracing
+
+Trip generation runs through a simple 3-node **LangGraph** state graph in `backend/services/graph.py`:
+
+```mermaid
+flowchart LR
+    START((START)) --> P[planner_agent<br/>Gemini structured itinerary]
+    P --> E[enrichment_node<br/>Exact cost math + Open-Meteo weather]
+    E --> A[budget_auditor_agent<br/>Checks budget vs. target]
+    A -->|over budget > 5% & retries < 1| P
+    A -->|within budget| END((END))
+```
+
+- **LangSmith Tracing (Optional, Free Tier)**: Add `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY=...` (from [smith.langchain.com](https://smith.langchain.com)) to `backend/.env` or `.env.local` to trace every planner, enrichment, auditor, regenerate, and review-summary run. When disabled or unset, tracing safely no-ops.
 
 ## Quick Start
 

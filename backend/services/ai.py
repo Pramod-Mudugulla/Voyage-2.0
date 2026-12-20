@@ -1,12 +1,11 @@
-"""Modern Google GenAI SDK service with Pydantic structured output & deterministic cost math."""
+"""AI service facade backed by LangGraph multi-agent workflow & LangSmith tracing."""
 
-import json
 import time
 from typing import Any
 
 from fastapi import HTTPException
-from google import genai
-from google.genai import types
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langsmith import traceable
 
 from config import get_settings
 from schemas import (
@@ -15,44 +14,30 @@ from schemas import (
     ReviewModel,
     TripPlanForm,
 )
-from services.travel_apis import enrich_weather_forecasts
+from services.graph import recalculate_total_cost, run_trip_planner_graph
+
+__all__ = [
+    "build_prompt",
+    "build_prompt_from_text",
+    "generate_itinerary",
+    "recalculate_total_cost",
+    "regenerate_event",
+    "summarize_reviews",
+]
 
 
-def _get_client() -> genai.Client:
-    api_key = get_settings().gemini_api_key
-    if not api_key or api_key == "your_gemini_api_key_here":
+def _get_llm(temperature: float = 0.3) -> ChatGoogleGenerativeAI:
+    settings = get_settings()
+    if not settings.gemini_api_key or settings.gemini_api_key == "your_gemini_api_key_here":
         raise HTTPException(
             status_code=503,
             detail="GEMINI_API_KEY is not configured on the backend. Add it to .env.local or backend/.env.",
         )
-    return genai.Client(api_key=api_key)
-
-
-def recalculate_total_cost(itinerary: dict[str, Any]) -> dict[str, Any]:
-    """Deterministically fix AI math drift by summing real item costs.
-
-    Matches Voyage's data contract: dailyItinerary events carry per-person costs
-    for Travel/Lodging and individual costs for Dining/Activity/Other, while
-    travelAndStay carries group totals. We sum travelAndStay (group) +
-    non-Travel/non-Lodging daily events * people so totalEstimatedCost is honest
-    and never undercounted or hallucinated.
-    """
-    people = max(int(itinerary.get("people") or 1), 1)
-    travel_and_stay = itinerary.get("travelAndStay") or {}
-    travel_total = sum(float(t.get("cost") or 0) for t in travel_and_stay.get("travel") or [])
-    stay_total = sum(float(s.get("cost") or 0) for s in travel_and_stay.get("stay") or [])
-
-    event_total = 0.0
-    for day in itinerary.get("dailyItinerary") or []:
-        for ev in day.get("events") or []:
-            cat = str(ev.get("category") or "")
-            if cat not in ("Travel", "Lodging"):
-                event_total += float(ev.get("estimatedCost") or 0) * people
-
-    computed = round(travel_total + stay_total + event_total, 2)
-    if computed > 0:
-        itinerary.setdefault("summary", {})["totalEstimatedCost"] = computed
-    return itinerary
+    return ChatGoogleGenerativeAI(
+        model=settings.gemini_model,
+        google_api_key=settings.gemini_api_key,
+        temperature=temperature,
+    )
 
 
 def build_prompt(form: TripPlanForm) -> str:
@@ -141,7 +126,9 @@ def build_prompt_from_text(prompt_text: str) -> str:
     )
 
 
-def _handle_gemini_error(exc: Exception, default_msg: str) -> None:
+def _handle_ai_error(exc: Exception, default_msg: str) -> None:
+    if isinstance(exc, HTTPException):
+        raise exc
     msg = str(exc)
     if "SAFETY" in msg.upper():
         raise HTTPException(
@@ -160,35 +147,20 @@ async def generate_itinerary(
     form_data: TripPlanForm | None = None,
     prompt_text: str | None = None,
 ) -> dict[str, Any]:
-    client = _get_client()
     prompt = build_prompt_from_text(prompt_text) if prompt_text else build_prompt(form_data)  # type: ignore[arg-type]
-
+    target_budget = form_data.budget if form_data and form_data.budget and form_data.budget > 0 else None
+    currency = form_data.currency if form_data else "USD"
     try:
-        response = client.models.generate_content(
-            model=get_settings().gemini_model,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=GeneratedItinerarySchema,
-                temperature=0.4,
-            ),
+        return await run_trip_planner_graph(
+            base_prompt=prompt,
+            target_budget=target_budget,
+            currency=currency,
         )
-        parsed = response.parsed
-        if isinstance(parsed, GeneratedItinerarySchema):
-            data = parsed.model_dump()
-        else:
-            data = json.loads(response.text.strip())
-    except HTTPException:
-        raise
     except Exception as exc:
-        _handle_gemini_error(exc, "Failed to generate itinerary")
-
-    data["id"] = str(int(time.time() * 1000))
-    data = recalculate_total_cost(data)
-    data = await enrich_weather_forecasts(data)
-    return data
+        _handle_ai_error(exc, "Failed to generate itinerary")
 
 
+@traceable(name="voyage_regenerate_event", run_type="chain")
 async def regenerate_event(
     itinerary: ItineraryModel,
     day_index: int,
@@ -196,7 +168,6 @@ async def regenerate_event(
     instruction: str,
     new_date: str | None = None,
 ) -> dict[str, Any]:
-    client = _get_client()
     if new_date:
         task = (
             f"2. Move and update the event to date **{new_date}**: remove from `dailyItinerary[{day_index}]`, "
@@ -221,35 +192,21 @@ async def regenerate_event(
     )
 
     try:
-        response = client.models.generate_content(
-            model=get_settings().gemini_model,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=GeneratedItinerarySchema,
-                temperature=0.3,
-            ),
-        )
-        parsed = response.parsed
-        if isinstance(parsed, GeneratedItinerarySchema):
-            data = parsed.model_dump()
-        else:
-            data = json.loads(response.text.strip())
-    except HTTPException:
-        raise
+        llm = _get_llm(temperature=0.3).with_structured_output(GeneratedItinerarySchema)
+        result = await llm.ainvoke(prompt)
+        data = result.model_dump() if isinstance(result, GeneratedItinerarySchema) else dict(result)
     except Exception as exc:
-        _handle_gemini_error(exc, "Failed to regenerate event")
+        _handle_ai_error(exc, "Failed to regenerate event")
 
     data["id"] = itinerary.id or str(int(time.time() * 1000))
-    data = recalculate_total_cost(data)
-    return data
+    return recalculate_total_cost(data)
 
 
+@traceable(name="voyage_summarize_reviews", run_type="chain")
 async def summarize_reviews(reviews: list[ReviewModel]) -> str:
     if not reviews:
         return "No reviews available to summarize."
 
-    client = _get_client()
     reviews_text = "\n\n---\n\n".join(
         f"Rating: {r.rating}/5\nReview: {r.text}" for r in reviews
     )
@@ -260,10 +217,8 @@ async def summarize_reviews(reviews: list[ReviewModel]) -> str:
     )
 
     try:
-        response = client.models.generate_content(
-            model=get_settings().gemini_model,
-            contents=prompt,
-        )
-        return (response.text or "").strip()
+        llm = _get_llm(temperature=0.2)
+        response = await llm.ainvoke(prompt)
+        return str(response.content).strip()
     except Exception as exc:
-        _handle_gemini_error(exc, "Failed to summarize reviews")
+        _handle_ai_error(exc, "Failed to summarize reviews")

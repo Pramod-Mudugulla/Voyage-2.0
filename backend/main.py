@@ -13,7 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from config import get_settings
+from config import configure_langsmith, get_settings
 from database import get_db, init_db
 from schemas import (
     TIER_LIMITS,
@@ -48,6 +48,7 @@ from services.travel_apis import convert_currency, fetch_real_weather, geocode_p
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    configure_langsmith()
     init_db()
     yield
 
@@ -152,6 +153,9 @@ def health() -> dict[str, Any]:
         "status": "ok",
         "version": "2.0.0",
         "aiConfigured": bool(settings.gemini_api_key and settings.gemini_api_key != "your_gemini_api_key_here"),
+        "langgraphEnabled": True,
+        "langsmithTracing": settings.is_langsmith_active,
+        "langsmithProject": settings.langsmith_project if settings.is_langsmith_active else None,
     }
 
 
